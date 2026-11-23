@@ -1,17 +1,21 @@
 
-import { useState, useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
+import { getmyprofile } from "../../services/AuthService";
 
 export default function UserHeader() {
   const navigate = useNavigate();
   const location = useLocation();
 
   const [menuOpen, setMenuOpen] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
+  const [profile, setProfile] = useState(null);
 
   const [isLoggedIn, setIsLoggedIn] = useState(
     () => !!localStorage.getItem("token")
   );
 
+  // LOGIN STATUS
   useEffect(() => {
     const updateLoginStatus = () => {
       setIsLoggedIn(!!localStorage.getItem("token"));
@@ -28,23 +32,141 @@ export default function UserHeader() {
     };
   }, [location.pathname]);
 
+  // FETCH LOGGED-IN USER PROFILE
+  useEffect(() => {
+    const fetchProfile = async () => {
+      try {
+        const token = localStorage.getItem("token");
+
+        if (!token) {
+          setProfile(null);
+          return;
+        }
+
+        const response = await getmyprofile();
+
+        if (response.data.success) {
+          setProfile(response.data.data);
+        }
+      } catch (error) {
+        console.log("Profile fetching error:", error);
+      }
+    };
+
+    if (isLoggedIn) {
+      fetchProfile();
+    } else {
+      setProfile(null);
+    }
+  }, [isLoggedIn, location.pathname]);
+
+  // CLOSE MENUS ON ROUTE CHANGE
   useEffect(() => {
     setMenuOpen(false);
+    setProfileOpen(false);
   }, [location.pathname]);
 
+  // LOGOUT
   const handleLogout = () => {
     localStorage.removeItem("token");
     localStorage.removeItem("email");
     localStorage.removeItem("userType");
     localStorage.removeItem("name");
 
+    setProfile(null);
+    setProfileOpen(false);
     setIsLoggedIn(false);
+
     window.dispatchEvent(new Event("authChanged"));
 
     navigate("/login");
   };
 
   const closeMenu = () => setMenuOpen(false);
+
+  // USER ROLE
+  const userType = Number(
+    profile?.userType || localStorage.getItem("userType")
+  );
+
+  // ROLE BASED PROFILE MENU
+  const profileMenus = {
+    1: [
+      { name: "My Profile", path: "/profile" },
+      { name: "Admin Dashboard", path: "/admin" }
+    ],
+
+    2: [
+      { name: "My Profile", path: "/profile" },
+      { name: "My Appointments", path: "/my-appointments" },
+      { name: "My Beautician", path: "/my-beautician" }
+    ],
+
+    3: [
+      { name: "My Profile", path: "/profile" },
+      { name: "My Courses", path: "/my-courses" },
+      { name: "My Enrollments", path: "/my-enrollments" },
+      { name: "My Trainer", path: "/my-trainer" }
+    ],
+
+    4: [
+      { name: "My Profile", path: "/profile" },
+      { name: "My Appointments", path: "/my-appointments" },
+      { name: "My Students", path: "/my-students" }
+    ]
+  };
+
+  // REUSABLE PROFILE BUTTON
+  const ProfileButton = () => (
+    <button
+      className="elora-profile-btn"
+      onClick={() => setProfileOpen(!profileOpen)}
+      type="button"
+      title="Profile"
+      aria-label="Open profile menu"
+    >
+      {profile?.profileImage ? (
+        <img
+          src={profile.profileImage}
+          alt="Profile"
+          className="elora-profile-image"
+        />
+      ) : (
+        <span className="elora-profile-icon">👤</span>
+      )}
+    </button>
+  );
+
+  // REUSABLE PROFILE DROPDOWN
+  const ProfileDropdown = ({ mobile = false }) => (
+    profileOpen && (
+      <div className="elora-profile-menu">
+        {profile && (
+          <div className="elora-profile-info">
+            <strong>{profile.name}</strong>
+            <span>{profile.email}</span>
+          </div>
+        )}
+
+        {profileMenus[userType]?.map((item) => (
+          <Link
+            key={item.path}
+            to={item.path}
+            onClick={() => {
+              setProfileOpen(false);
+              if (mobile) closeMenu();
+            }}
+          >
+            {item.name}
+          </Link>
+        ))}
+
+        <button onClick={handleLogout} type="button">
+          Logout
+        </button>
+      </div>
+    )
+  );
 
   return (
     <>
@@ -89,9 +211,12 @@ export default function UserHeader() {
           {/* MOBILE ACTIONS */}
           <div className="elora-mobile-actions">
             {isLoggedIn ? (
-              <button onClick={handleLogout} className="elora-book-btn">
-                Logout
-              </button>
+              <>
+                <div className="elora-mobile-profile">
+                  <ProfileButton />
+                  <ProfileDropdown mobile={true} />
+                </div>
+              </>
             ) : (
               <>
                 <Link
@@ -117,9 +242,10 @@ export default function UserHeader() {
         {/* DESKTOP ACTIONS */}
         <div className="elora-actions">
           {isLoggedIn ? (
-            <button onClick={handleLogout} className="elora-book-btn">
-              Logout
-            </button>
+            <div className="elora-profile-wrapper">
+              <ProfileButton />
+              <ProfileDropdown />
+            </div>
           ) : (
             <>
               <Link to="/login" className="elora-login">
@@ -132,48 +258,36 @@ export default function UserHeader() {
             </>
           )}
         </div>
+
       </header>
 
       <style>{`
-
-        /* =========================
-           GLOBAL HEADER
-        ========================= */
-
         .elora-header,
         .elora-header * {
           box-sizing: border-box;
-    
         }
 
-              body {
-  padding-top: 80px;
-}
-        
+        body {
+          padding-top: 80px;
+        }
 
-.elora-header {
-  width: 100%;
-  min-height: 80px;
-  padding: 8px 4%;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 20px;
-
-  background: #fbf5ec;
-  border-bottom: 1px solid #e8d9c6;
-  box-shadow: 0 7px 20px rgba(74,48,30,0.10);
-
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  z-index: 9999;
-}
-
-        /* =========================
-           LOGO
-        ========================= */
+        .elora-header {
+          width: 100%;
+          min-height: 78px;
+          padding: 8px 5%;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 20px;
+          background: #fffaf3;
+          border-bottom: 1px solid #eadcc9;
+          box-shadow: 0 3px 15px rgba(74,48,30,0.07);
+          position: fixed;
+          top: 0;
+          left: 0;
+          right: 0;
+          z-index: 9999;
+        }
 
         .elora-logo {
           display: flex;
@@ -183,50 +297,41 @@ export default function UserHeader() {
         }
 
         .elora-logo img {
-          width: 220px;
+          width: 230px;
           height: 65px;
           object-fit: contain;
           display: block;
         }
 
-        /* =========================
-           NAVIGATION
-        ========================= */
-
         .elora-nav {
           display: flex;
           align-items: center;
           justify-content: center;
-          gap: 8px;
+          gap: 15px;
           flex: 1;
         }
 
-        .elora-nav a {
+        .elora-nav > a {
           text-decoration: none;
           color: #493529;
           font-family: Georgia, serif;
           font-size: 16px;
-          font-weight: 500;
-          padding: 11px 14px;
-          border-radius: 30px;
+          padding: 10px 8px;
+          border-bottom: 2px solid transparent;
           white-space: nowrap;
           transition: all 0.3s ease;
         }
 
-        .elora-nav a:hover,
-        .elora-nav a.active {
-          background: #ead2a6;
-          color: #3e291c;
+        .elora-nav > a:hover,
+        .elora-nav > a.active {
+          color: #a77b43;
+          border-bottom-color: #c5a16d;
         }
-
-        /* =========================
-           LOGIN / REGISTER BUTTONS
-        ========================= */
 
         .elora-actions {
           display: flex;
           align-items: center;
-          gap: 8px;
+          gap: 10px;
           flex-shrink: 0;
         }
 
@@ -237,12 +342,10 @@ export default function UserHeader() {
           display: inline-flex;
           align-items: center;
           justify-content: center;
-
           color: #58371f;
           background: transparent;
           border: 1px solid #b89462;
           border-radius: 30px;
-
           font-family: Georgia, serif;
           font-size: 15px;
           text-decoration: none;
@@ -266,36 +369,119 @@ export default function UserHeader() {
           color: #3e291c;
         }
 
-        /* =========================
-           MOBILE TOGGLE
-        ========================= */
-
-        .elora-toggle {
-          display: none;
-          background: #58371f;
-          color: white;
-          border: none;
-          border-radius: 6px;
-          padding: 7px 12px;
-          font-size: 23px;
-          cursor: pointer;
-          line-height: 1.2;
+        /* PROFILE BUTTON */
+        .elora-profile-wrapper,
+        .elora-mobile-profile {
+          position: relative;
         }
 
+        .elora-profile-btn {
+          width: 44px;
+          height: 44px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          padding: 0;
+          border: 1px solid #c5a16d;
+          border-radius: 50%;
+          background: #fffaf3;
+          color: #58371f;
+          cursor: pointer;
+          transition: 0.3s ease;
+          overflow: hidden;
+        }
+
+        .elora-profile-btn:hover {
+          background: #ead2a6;
+          transform: translateY(-2px);
+        }
+
+        .elora-profile-image {
+          width: 100%;
+          height: 100%;
+          border-radius: 50%;
+          object-fit: cover;
+        }
+
+        .elora-profile-icon {
+          font-size: 22px;
+        }
+
+        /* PROFILE DROPDOWN */
+        .elora-profile-menu {
+          position: absolute;
+          top: 120%;
+          right: 0;
+          width: 235px;
+          background: #fffaf3;
+          border: 1px solid #e8d9c6;
+          border-radius: 13px;
+          box-shadow: 0 8px 25px rgba(74,48,30,0.15);
+          padding: 10px;
+          display: flex;
+          flex-direction: column;
+          z-index: 10000;
+        }
+
+        .elora-profile-menu a {
+          padding: 11px 12px;
+          color: #493529;
+          text-decoration: none;
+          border-radius: 7px;
+          font-family: Georgia, serif;
+          font-size: 14px;
+          transition: 0.2s;
+        }
+
+        .elora-profile-menu a:hover {
+          background: #ead2a6;
+          color: #58371f;
+        }
+
+        .elora-profile-info {
+          display: flex;
+          flex-direction: column;
+          gap: 5px;
+          padding: 10px;
+          margin-bottom: 6px;
+          border-bottom: 1px solid #e8d9c6;
+          overflow-wrap: anywhere;
+        }
+
+        .elora-profile-info strong {
+          color: #58371f;
+        }
+
+        .elora-profile-info span {
+          font-size: 12px;
+          color: #806b58;
+        }
+
+        .elora-profile-menu button {
+          padding: 11px;
+          border: none;
+          background: #58371f;
+          color: white;
+          border-radius: 7px;
+          cursor: pointer;
+          margin-top: 6px;
+          font-family: Georgia, serif;
+          font-size: 14px;
+          transition: 0.3s;
+        }
+
+        .elora-profile-menu button:hover {
+          background: #a77b43;
+        }
+
+        .elora-toggle,
         .elora-mobile-actions {
           display: none;
         }
 
-        /* =========================
-           LAPTOP
-           1200px - 1440px+
-        ========================= */
-
         @media (min-width: 1200px) {
-
           .elora-header {
-            min-height: 85px;
-            padding: 8px 5%;
+            min-height: 82px;
           }
 
           .elora-logo img {
@@ -304,22 +490,11 @@ export default function UserHeader() {
           }
 
           .elora-nav {
-            gap: 12px;
-          }
-
-          .elora-nav a {
-            font-size: 16px;
-            padding: 12px 15px;
+            gap: 18px;
           }
         }
 
-        /* =========================
-           SMALL LAPTOP
-           1025px - 1199px
-        ========================= */
-
-        @media (min-width: 1025px) and (max-width: 1199px) {
-
+        @media (min-width: 769px) and (max-width: 1199px) {
           .elora-header {
             padding: 8px 2%;
             gap: 10px;
@@ -331,63 +506,16 @@ export default function UserHeader() {
           }
 
           .elora-nav {
-            gap: 2px;
+            gap: 5px;
           }
 
-          .elora-nav a {
+          .elora-nav > a {
             font-size: 14px;
-            padding: 10px 9px;
-          }
-
-          .elora-book-btn,
-          .elora-login {
-            padding: 0 14px;
-            font-size: 14px;
+            padding: 10px 7px;
           }
         }
-
-        /* =========================
-           TABLET
-           769px - 1024px
-        ========================= */
-
-        @media (min-width: 769px) and (max-width: 1024px) {
-
-          .elora-header {
-            min-height: 75px;
-            padding: 8px 3%;
-            gap: 10px;
-          }
-
-          .elora-logo img {
-            width: 160px;
-            height: 55px;
-          }
-
-          .elora-nav {
-            gap: 0;
-          }
-
-          .elora-nav a {
-            font-size: 13px;
-            padding: 9px 7px;
-          }
-
-          .elora-book-btn,
-          .elora-login {
-            min-height: 38px;
-            padding: 0 11px;
-            font-size: 13px;
-          }
-        }
-
-        /* =========================
-           MOBILE
-           481px - 768px
-        ========================= */
 
         @media (max-width: 768px) {
-
           .elora-header {
             min-height: 72px;
             padding: 7px 20px;
@@ -402,7 +530,13 @@ export default function UserHeader() {
 
           .elora-toggle {
             display: block;
-            flex-shrink: 0;
+            background: #58371f;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            padding: 7px 12px;
+            font-size: 23px;
+            cursor: pointer;
           }
 
           .elora-actions {
@@ -417,11 +551,9 @@ export default function UserHeader() {
             width: 100%;
             flex-direction: column;
             align-items: stretch;
-            justify-content: flex-start;
             gap: 3px;
-
             padding: 15px 20px 20px;
-            background: #fbf5ec;
+            background: #fffaf3;
             border-top: 1px solid #e8d9c6;
             box-shadow: 0 10px 18px rgba(74,48,30,0.12);
           }
@@ -434,7 +566,6 @@ export default function UserHeader() {
             width: 100%;
             text-align: center;
             padding: 12px;
-            font-size: 16px;
           }
 
           .elora-mobile-actions {
@@ -448,21 +579,30 @@ export default function UserHeader() {
             margin-top: 8px;
           }
 
-          .elora-mobile-actions a,
-          .elora-mobile-actions button {
+          .elora-mobile-profile {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            width: 100%;
+          }
+
+          .elora-mobile-profile .elora-profile-menu {
+            position: static;
             width: 85%;
+            margin-top: 10px;
+          }
+
+          .elora-mobile-actions .elora-profile-btn {
+            width: 44px;
+            height: 44px;
+          }
+
+          .elora-mobile-actions > a {
             max-width: 250px;
-            min-height: 42px;
           }
         }
 
-        /* =========================
-           SMALL MOBILE
-           361px - 480px
-        ========================= */
-
         @media (max-width: 480px) {
-
           .elora-header {
             min-height: 65px;
             padding: 6px 14px;
@@ -472,60 +612,19 @@ export default function UserHeader() {
             width: 145px;
             height: 50px;
           }
-
-          .elora-toggle {
-            font-size: 21px;
-            padding: 7px 10px;
-          }
-
-          .elora-nav {
-            padding: 12px 15px 18px;
-          }
-
-          .elora-nav > a {
-            font-size: 15px;
-            padding: 11px;
-          }
-
-          .elora-mobile-actions a,
-          .elora-mobile-actions button {
-            font-size: 14px;
-          }
         }
 
-        /* =========================
-           EXTRA SMALL MOBILE
-           320px - 360px
-        ========================= */
-
         @media (max-width: 360px) {
-
           .elora-header {
             min-height: 60px;
             padding: 5px 10px;
-            gap: 5px;
           }
 
           .elora-logo img {
             width: 125px;
             height: 45px;
           }
-
-          .elora-toggle {
-            font-size: 19px;
-            padding: 6px 9px;
-          }
-
-          .elora-nav {
-            padding: 10px 12px 15px;
-          }
-
-          .elora-nav > a {
-            font-size: 14px;
-            padding: 10px;
-          }
         }
-
       `}</style>
     </>
   );

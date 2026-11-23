@@ -38,5 +38,8 @@ export const ALLCATEGORY = "/all";
 // User APIs
 export const ALLUSERS = "/user/all";
 
+// PROFILE APIs
+export const MYPROFILE = "/profile";
+
 // Instructor / Beautician API
 export const INSTRUCTORS = "/user/instructors";

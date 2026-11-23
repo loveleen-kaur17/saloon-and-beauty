@@ -1,4 +1,3 @@
-
 import { Link } from "react-router-dom";
 
 export default function AboutSection() {
@@ -117,31 +116,61 @@ export default function AboutSection() {
           line-height: 2;
         }
 
-        /* VIDEO SECTION */
+        /* MIRROR VIDEO SECTION */
 
         .about-learning {
           padding: 85px 7%;
           display: grid;
-          grid-template-columns: 1fr 1fr;
-          gap: 55px;
+          grid-template-columns: 0.9fr 1.1fr;
+          gap: 65px;
           align-items: center;
         }
 
         .about-video {
           position: relative;
-          min-height: 350px;
+          width: 100%;
+          max-width: 390px;
+          height: 510px;
+          margin: auto;
+          padding: 12px;
           overflow: hidden;
-          border-radius: 5px 100px 5px 5px;
-          background: #e9ddcc;
-          box-shadow: 0 15px 35px rgba(74,48,30,.13);
+
+          background: linear-gradient(
+            135deg,
+            #d8bd96,
+            #f5e7d1,
+            #a98256,
+            #e8d4b5
+          );
+
+          border: 3px solid #b58a54;
+
+          border-radius: 50% 50% 12px 12px / 25% 25% 12px 12px;
+
+          box-shadow:
+            0 15px 35px rgba(74,48,30,.18),
+            inset 0 0 10px rgba(255,255,255,.7);
         }
 
         .about-video video {
           width: 100%;
           height: 100%;
-          min-height: 350px;
-          object-fit: cover;
           display: block;
+          object-fit: cover;
+
+          border-radius: 50% 50% 8px 8px / 25% 25% 8px 8px;
+
+          transform: scaleX(-1);
+        }
+
+        /* RECTANGLE CONTENT CARD */
+
+        .about-learning-content {
+          background: #f1e7d9;
+          padding: 50px 45px;
+          border: 1px solid #e4d1b8;
+          border-radius: 5px;
+          box-shadow: 0 12px 30px rgba(74,48,30,.08);
         }
 
         .about-learning-content h2 {
@@ -186,7 +215,7 @@ export default function AboutSection() {
           color: #936b39;
         }
 
-        /* COURSES / LEARNING */
+        /* COURSES SECTION */
 
         .about-courses {
           padding: 75px 7%;
@@ -401,7 +430,15 @@ export default function AboutSection() {
 
           .about-learning {
             padding: 65px 5%;
-            gap: 30px;
+            gap: 35px;
+          }
+
+          .about-video {
+            height: 450px;
+          }
+
+          .about-learning-content {
+            padding: 38px 30px;
           }
 
           .about-course-grid,
@@ -443,9 +480,13 @@ export default function AboutSection() {
             gap: 30px;
           }
 
-          .about-video,
-          .about-video video {
-            min-height: 280px;
+          .about-video {
+            max-width: 310px;
+            height: 420px;
+          }
+
+          .about-learning-content {
+            padding: 35px 28px;
           }
 
           .about-courses,
@@ -495,9 +536,13 @@ export default function AboutSection() {
             padding: 50px 20px;
           }
 
-          .about-video,
-          .about-video video {
-            min-height: 230px;
+          .about-video {
+            max-width: 270px;
+            height: 370px;
+          }
+
+          .about-learning-content {
+            padding: 28px 22px;
           }
 
           .about-course-grid,
@@ -542,9 +587,9 @@ export default function AboutSection() {
             height: 230px;
           }
 
-          .about-video,
-          .about-video video {
-            min-height: 200px;
+          .about-video {
+            max-width: 235px;
+            height: 320px;
           }
 
           .about-label {
@@ -565,7 +610,9 @@ export default function AboutSection() {
         <section className="about-hero">
 
           <div className="about-hero-content">
-            <span className="about-label">Welcome to Elora Beauty Academy</span>
+            <span className="about-label">
+              Welcome to Elora Beauty Academy
+            </span>
 
             <h1>
               Beauty Begins With
@@ -620,25 +667,23 @@ export default function AboutSection() {
         {/* TEACHER AND STUDENT VIDEO */}
         <section className="about-learning">
 
-          <div className="about-video">
-            <video
-              controls
-              muted
-              playsInline
-              preload="metadata"
-              poster="https://images.unsplash.com/photo-1522335789203-aabd1fc54bc9?auto=format&fit=crop&w=1000&q=85"
-            >
-              <source
-                src="/videos/beauty-training.mp4"
-                type="video/mp4"
-              />
-              Your browser does not support the video tag.
-            </video>
-          </div>
+         <div className="about-video">
+  <video
+    autoPlay
+    muted
+    loop
+    playsInline
+    preload="auto"
+  >
+    <source src="/videos/videoo.mp4" type="video/mp4" />
+  </video>
+</div>
 
           <div className="about-learning-content">
 
-            <span className="about-label">Learn With Confidence</span>
+            <span className="about-label">
+              Learn With Confidence
+            </span>
 
             <h2>
               Learn Today,
@@ -689,7 +734,9 @@ export default function AboutSection() {
         {/* WHAT STUDENTS LEARN */}
         <section className="about-courses">
 
-          <span className="about-label">Explore Your Passion</span>
+          <span className="about-label">
+            Explore Your Passion
+          </span>
 
           <h2>
             What You Can <em>Learn</em>
@@ -765,7 +812,9 @@ export default function AboutSection() {
         {/* WHY CHOOSE ELORA */}
         <section className="about-why">
 
-          <span className="about-label">The Elora Experience</span>
+          <span className="about-label">
+            The Elora Experience
+          </span>
 
           <h2>
             Why Learn With <em>Us?</em>
@@ -840,25 +889,6 @@ export default function AboutSection() {
             />
 
           </div>
-
-        </section>
-
-        {/* CTA */}
-        <section className="about-cta">
-
-          <span className="about-label">Your Journey Starts Here</span>
-
-          <h2>Ready to Discover Your Beauty Skills?</h2>
-
-          <p>
-            Take the next step towards learning, creativity
-            and confidence. Explore our beauty courses
-            and find the right learning journey for you.
-          </p>
-
-          <Link to="/beauty">
-            Explore Our Courses →
-          </Link>
 
         </section>
 

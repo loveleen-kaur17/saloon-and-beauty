@@ -5,7 +5,6 @@ import { ToastContainer } from "react-toastify";
 // User Layout
 import UserLayout from "./Layout/User/UserLayout";
 
-
 // User Components
 import Home from "./Components/User/Home";
 import BeautyAcademy from "./Components/User/BeautyAcademy";
@@ -16,12 +15,13 @@ import AboutSection from "./Components/User/AboutSection";
 import CustomerReviews from "./Components/User/CustomerReviews";
 import WhyChooseUs from "./Components/User/WhyChooseUs";
 import ServiceDetails from "./Components/User/ServiceDetails";
+import CourseDetails from "./Components/User/CourseDetails";
+import StudentEnrollment from "./Components/User/StudentEnrollment";
+
 
 // Auth Components
 import Login from "./Components/Auth/Login";
 import Register from "./Components/Auth/Register";
-
-
 
 // Admin Components
 import AdminLayout from "./Layout/Admin/AdminLayout";
@@ -44,19 +44,14 @@ import EditBeautician from "./Components/Admin/Service/EditBeautician";
 import AddBeautician from "./Components/Admin/Service/AddBeautician";
 import AddStudent from "./Components/Admin/Service/AddStudent";
 
-
 // Beautician Components
-
 import BeauticianLayout from "./Layout/Beauticians/BeauticiansLayout";
-import MyAppointments from "./Components/Beauticians/MyAppointments";
+import BeauticianMyAppointments from "./Components/Beauticians/MyAppointments";
 import MySchedule from "./Components/Beauticians/MySchedule";
 import MyClients from "./Components/Beauticians/MyClients";
 import MyEarnings from "./Components/Beauticians/MyEarnings";
 import MyProfile from "./Components/Beauticians/MyProfile";
 import BeauticianDashboard from "./Components/Beauticians/BeauticianDashboard";
-import CourseDetails from "./Components/User/CourseDetails";
-import StudentEnrollment from "./Components/User/StudentEnrollment";
-
 
 export default function App() {
   return (
@@ -66,6 +61,9 @@ export default function App() {
         {/* User Routes */}
         <Route path="/" element={<UserLayout />}>
           <Route index element={<Home />} />
+
+          
+
           <Route path="about" element={<AboutSection />} />
           <Route path="beauty" element={<BeautyAcademy />} />
           <Route path="chooseus" element={<WhyChooseUs />} />
@@ -73,13 +71,12 @@ export default function App() {
           <Route path="contact" element={<ContactUs />} />
           <Route path="services" element={<Services />} />
           <Route path="bookappointment" element={<BookAppointment />} />
-          <Route path="enrollstudent/:id" element={<StudentEnrollment/>}/>
+          <Route path="enrollstudent/:id" element={<StudentEnrollment />} />
           <Route path="servicedetail/:id" element={<ServiceDetails />} />
-          <Route path="coursedetails/:id" element={<CourseDetails/>}/>
+          <Route path="coursedetails/:id" element={<CourseDetails />} />
           <Route path="login" element={<Login />} />
           <Route path="register" element={<Register />} />
         </Route>
-
 
         {/* Admin Routes */}
         <Route path="/admin" element={<AdminLayout />}>
@@ -105,11 +102,10 @@ export default function App() {
           <Route path="enquiries" element={<ManageEnquiries />} />
         </Route>
 
-
         {/* Beautician Routes */}
         <Route path="/beautician" element={<BeauticianLayout />}>
-          <Route index element ={<BeauticianDashboard />} />
-          <Route path="appointments" element={<MyAppointments />} />
+          <Route index element={<BeauticianDashboard />} />
+          <Route path="appointments" element={<BeauticianMyAppointments />} />
           <Route path="schedule" element={<MySchedule />} />
           <Route path="clients" element={<MyClients />} />
           <Route path="earnings" element={<MyEarnings />} />

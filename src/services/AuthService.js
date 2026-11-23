@@ -34,3 +34,15 @@ export function GetSingleService(data) {
     data
   );
 }
+
+// Get My Profile
+export function getmyprofile() {
+  return axios.get(
+    CUSTOMER_BASE_URL + MYPROFILE,
+    {
+      headers: {
+        Authorization: localStorage.getItem("token")
+      }
+    }
+  );
+}

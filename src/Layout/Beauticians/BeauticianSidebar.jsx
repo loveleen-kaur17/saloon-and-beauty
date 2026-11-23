@@ -72,7 +72,7 @@ export default function BeauticianSidebar({
           display: flex;
           flex-direction: column;
           flex-shrink: 0;
-          z-index: 100;
+          z-index: 1000;
           transition: transform .3s ease;
         }
 
