@@ -1,7 +1,9 @@
+
 import axios from "axios";
 import {
   ADMIN_BASE_URL,
   CATEGORY_BASE_URL,
+  PUBLIC_CATEGORY_BASE_URL,
   ALLSERVICES,
   SERVICES,
   SINGLESERVICE,
@@ -17,9 +19,10 @@ import {
   ALLADDAPOINTMENT,
   UPDATEADDAPOINTMENT,
   SOFTDELETEADDAPOINTMENT,
-  CUSTOMER_BASE_URL,
   ALLUSERS,
-  INSTRUCTORS, // Added
+  INSTRUCTORS,
+  ALLCATEGORY,
+  CUSTOMER_BASE_URL,
 } from "../endpoints";
 
 function getToken() {
@@ -76,9 +79,14 @@ export function Updatecoure(data) {
   return axios.post(ADMIN_BASE_URL + UPDATECOURSE, data, getToken());
 }
 
-// Category API
+// Category API - Admin (Token Required)
 export function AllCategory() {
-  return axios.get(CATEGORY_BASE_URL + "/all", getToken());
+  return axios.get(CATEGORY_BASE_URL + ALLCATEGORY, getToken());
+}
+
+// Category API - Registration (No Token Required)
+export function GetPublicCategories() {
+  return axios.get(PUBLIC_CATEGORY_BASE_URL + ALLCATEGORY);
 }
 
 // Appointment APIs
