@@ -33,7 +33,8 @@ function getToken() {
   };
 }
 
-// Service APIs
+// ================= SERVICE APIs =================
+
 export function AddServices(data) {
   return axios.post(ADMIN_BASE_URL + SERVICES, data, getToken());
 }
@@ -58,12 +59,14 @@ export function SoftDeleteService(data) {
   return axios.post(ADMIN_BASE_URL + SOFTDELETE, data, getToken());
 }
 
-// Course APIs
+
+// ================= COURSE APIs =================
+
 export function Courseadd(data) {
   return axios.post(ADMIN_BASE_URL + COURSES, data, getToken());
 }
 
-export function AllCourse(data) {
+export function AllCourse(data = {}) {
   return axios.post(ADMIN_BASE_URL + COURSESALL, data, getToken());
 }
 
@@ -75,21 +78,27 @@ export function SoftDeletecourse(data) {
   return axios.post(ADMIN_BASE_URL + COURSESOFTDELETE, data, getToken());
 }
 
-export function Updatecoure(data) {
+// Updated Course Status / Course Details
+export function UpdateCourse(data) {
   return axios.post(ADMIN_BASE_URL + UPDATECOURSE, data, getToken());
 }
 
-// Category API - Admin (Token Required)
+
+// ================= CATEGORY APIs =================
+
+// Admin Category API - Token Required
 export function AllCategory() {
   return axios.get(CATEGORY_BASE_URL + ALLCATEGORY, getToken());
 }
 
-// Category API - Registration (No Token Required)
+// Public Category API - No Token Required
 export function GetPublicCategories() {
   return axios.get(PUBLIC_CATEGORY_BASE_URL + ALLCATEGORY);
 }
 
-// Appointment APIs
+
+// ================= APPOINTMENT APIs =================
+
 export function addappointment(data) {
   return axios.post(CUSTOMER_BASE_URL + ADDAPOINTMENT, data, getToken());
 }
@@ -103,15 +112,23 @@ export function updateappointment(data) {
 }
 
 export function softdeleteappointment(data) {
-  return axios.post(ADMIN_BASE_URL + SOFTDELETEADDAPOINTMENT, data, getToken());
+  return axios.post(
+    ADMIN_BASE_URL + SOFTDELETEADDAPOINTMENT,
+    data,
+    getToken()
+  );
 }
 
-// User APIs
+
+// ================= USER APIs =================
+
 export function GetAllUsers() {
   return axios.post(ADMIN_BASE_URL + ALLUSERS, {}, getToken());
 }
 
-// Instructor / Beautician API
+
+// ================= INSTRUCTOR / BEAUTICIAN APIs =================
+
 export function GetAllInstructors() {
   return axios.post(ADMIN_BASE_URL + INSTRUCTORS, {}, getToken());
 }

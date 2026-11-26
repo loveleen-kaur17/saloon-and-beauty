@@ -1,35 +1,39 @@
+
 import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
-import {  AllServices, SoftDeleteService } from "../../services/AdminService";
+import {
+  AllServices,
+  SoftDeleteService,
+  UpdateService,
+} from "../../services/AdminService";
 import { toast } from "react-toastify";
-
 
 export default function ManageServices() {
   const [services, setServices] = useState([]);
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("All");
   const [loading, setLoading] = useState(false);
+  const [updatingId, setUpdatingId] = useState(null);
 
-  
- const fetchServices = async () => {
-  try {
-    setLoading(true);
+  // Fetch all services
+  const fetchServices = async () => {
+    try {
+      setLoading(true);
 
-    const res = await AllServices({});
+      const res = await AllServices({});
 
-    if (res.data.success) {
-      setServices(res.data.data || []);
-    } else {
-      toast.error(res.data.message || "Unable to fetch services");
+      if (res.data.success) {
+        setServices(res.data.data || []);
+      } else {
+        toast.error(res.data.message || "Unable to fetch services");
+      }
+    } catch (error) {
+      console.log(error);
+      toast.error("Failed to load services");
+    } finally {
+      setLoading(false);
     }
-
-  } catch (error) {
-    console.log(error);
-    toast.error("Failed to load services");
-  } finally {
-    setLoading(false);
-  }
-};
+  };
 
   useEffect(() => {
     fetchServices();
@@ -38,16 +42,22 @@ export default function ManageServices() {
   // Get categories
   const categories = [
     ...new Set(
-      services
-        .map((service) => service.category)
-        .filter(Boolean)
+      services.map((service) => service.category).filter(Boolean)
     ),
   ];
 
-  // Count active services
-  const activeServices = services.filter(
-    (service) =>
-      service.status === true || service.status === "true"
+  // Check service status
+  const isActive = (status) => {
+    return (
+      status === true ||
+      status === "true" ||
+      status === "Active"
+    );
+  };
+
+  // Active services count
+  const activeServices = services.filter((service) =>
+    isActive(service.status)
   ).length;
 
   // Search and category filter
@@ -67,343 +77,437 @@ export default function ManageServices() {
     return matchesSearch && matchesCategory;
   });
 
-  // Check service status
-  const isActive = (status) => {
-    return status === true || status === "true";
+  // Toggle Active / Inactive
+  const toggleStatus = async (service) => {
+    if (updatingId === service._id) return;
+
+    const newStatus = !isActive(service.status);
+
+    try {
+      setUpdatingId(service._id);
+
+      const res = await UpdateService({
+        _id: service._id,
+        status: newStatus,
+      });
+
+      if (res.data.success) {
+        // Update UI without page refresh
+        setServices((previousServices) =>
+          previousServices.map((item) =>
+            item._id === service._id
+              ? { ...item, status: newStatus }
+              : item
+          )
+        );
+      } else {
+        console.log(res.data.message || "Unable to update status");
+      }
+    } catch (error) {
+      console.log("Status Update Error:", error);
+    } finally {
+      setUpdatingId(null);
+    }
   };
 
-  // Temporary frontend status change
-  const toggleStatus = (id) => {
-    setServices((previous) =>
-      previous.map((service) =>
-        service._id === id
-          ? { ...service, status: !isActive(service.status) }
-          : service
-      )
-    );
-  };
-
-  // Temporary frontend delete
-  
-const deleteService = async (id) => {
-  if (!window.confirm("Are you sure you want to delete this service?")) {
-    return;
-  }
-
-  try {
-    const res = await SoftDeleteService({ _id: id });
-
-    if (res.data.success) {
-      toast.success("Service deleted successfully!");
-      fetchServices();
-    } else {
-      toast.error(res.data.message || "Unable to delete service");
+  // Delete service
+  const deleteService = async (id) => {
+    if (!window.confirm("Are you sure you want to delete this service?")) {
+      return;
     }
 
-  } catch (error) {
-    console.log("Delete Error:", error);
-    toast.error(error.response?.data?.message || "Delete failed");
-  }
-};
+    try {
+      const res = await SoftDeleteService({ _id: id });
 
+      if (res.data.success) {
+        setServices((previousServices) =>
+          previousServices.filter((service) => service._id !== id)
+        );
+        toast.success("Service deleted successfully!");
+      } else {
+        toast.error(res.data.message || "Unable to delete service");
+      }
+    } catch (error) {
+      console.log("Delete Error:", error);
+      toast.error(error.response?.data?.message || "Delete failed");
+    }
+  };
 
   return (
-    <div className="manage-services-page">
+    <>
       <style>{`
         .manage-services-page {
-          padding: 28px;
+          width: 100%;
           min-height: 100vh;
+          padding: 25px;
+          box-sizing: border-box;
           background: #faf7f2;
           color: #49372e;
+          font-family: Arial, sans-serif;
         }
 
-        .manage-services-header {
+        .service-page-header {
           display: flex;
           justify-content: space-between;
           align-items: center;
-          gap: 16px;
           flex-wrap: wrap;
+          gap: 15px;
           margin-bottom: 25px;
         }
 
-        .manage-services-header h2 {
+        .service-page-header h2 {
           margin: 0 0 8px;
-          color: #654735;
-          font-family: Georgia, serif;
+          font-size: 27px;
+          color: #49372e;
         }
 
-        .manage-services-header p {
+        .service-page-header p {
           margin: 0;
-          color: #88796e;
+          color: #88766a;
           font-size: 14px;
         }
 
-        .add-btn {
-          display: inline-block;
-          padding: 12px 18px;
-          background: #76543e;
+        .service-add-btn {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          padding: 12px 20px;
+          background: #a77b45;
           color: white;
           text-decoration: none;
           border-radius: 7px;
           font-size: 14px;
           font-weight: 600;
+          transition: 0.3s;
         }
 
-        .add-btn:hover {
-          background: #5d4030;
+        .service-add-btn:hover {
+          background: #79552f;
+          color: white;
         }
 
         .service-stats {
           display: grid;
           grid-template-columns: repeat(3, minmax(0, 1fr));
-          gap: 18px;
+          gap: 20px;
           margin-bottom: 25px;
         }
 
         .service-stat-card {
           padding: 22px;
           background: white;
-          border: 1px solid #eee5da;
+          border: 1px solid #eee3d5;
           border-radius: 12px;
-        }
-
-        .service-stat-card p {
-          margin: 0 0 12px;
-          color: #88796e;
-          font-size: 14px;
+          box-shadow: 0 3px 12px rgba(73, 55, 46, 0.05);
         }
 
         .service-stat-card h3 {
+          margin: 0 0 8px;
+          color: #a77b45;
+          font-size: 29px;
+        }
+
+        .service-stat-card p {
           margin: 0;
-          color: #654735;
-          font-size: 27px;
+          color: #88766a;
+          font-size: 14px;
         }
 
-        .service-list-card {
-          padding: 22px;
-          background: white;
-          border: 1px solid #eee5da;
-          border-radius: 12px;
-        }
-
-        .service-list-top {
+        .service-filter-bar {
           display: flex;
-          justify-content: space-between;
-          align-items: center;
           gap: 15px;
-          flex-wrap: wrap;
           margin-bottom: 20px;
         }
 
-        .service-list-top h3 {
-          margin: 0;
-          color: #654735;
-        }
-
-        .service-filters {
-          display: flex;
-          gap: 12px;
-          flex-wrap: wrap;
-        }
-
-        .service-search,
-        .service-category-filter {
-          box-sizing: border-box;
-          padding: 11px 12px;
-          border: 1px solid #e3d8cb;
-          border-radius: 7px;
+        .service-filter-bar input,
+        .service-filter-bar select {
+          height: 45px;
+          padding: 0 14px;
           background: white;
+          border: 1px solid #e4d8ca;
+          border-radius: 7px;
+          outline: none;
           color: #49372e;
           font-size: 14px;
-          outline: none;
+          box-sizing: border-box;
         }
 
-        .service-search {
-          width: 220px;
-          max-width: 100%;
+        .service-filter-bar input {
+          flex: 1;
+          min-width: 0;
         }
 
-        .service-search:focus,
-        .service-category-filter:focus {
-          border-color: #ad895d;
+        .service-filter-bar select {
+          width: 210px;
+          cursor: pointer;
+        }
+
+        .service-filter-bar input:focus,
+        .service-filter-bar select:focus {
+          border-color: #a77b45;
+          box-shadow: 0 0 0 3px rgba(167, 123, 69, 0.12);
         }
 
         .service-table-wrapper {
           width: 100%;
           overflow-x: auto;
+          background: white;
+          border: 1px solid #eee3d5;
+          border-radius: 12px;
+          box-shadow: 0 3px 12px rgba(73, 55, 46, 0.05);
         }
 
         .service-table {
           width: 100%;
           min-width: 850px;
           border-collapse: collapse;
+          text-align: left;
         }
 
-        .service-table th,
-        .service-table td {
-          padding: 15px 12px;
-          border-bottom: 1px solid #f0e9e1;
-          text-align: left;
-          font-size: 13px;
+        .service-table thead {
+          background: #eee3d5;
         }
 
         .service-table th {
-          background: #fcfaf7;
-          color: #88796e;
-          font-weight: 600;
+          padding: 16px 15px;
+          color: #5a4232;
+          font-size: 13px;
+          font-weight: 700;
+          white-space: nowrap;
         }
 
-        .service-status {
+        .service-table td {
+          padding: 16px 15px;
+          border-bottom: 1px solid #f0e8df;
+          color: #625247;
+          font-size: 13px;
+          vertical-align: middle;
+        }
+
+        .service-table tbody tr:last-child td {
+          border-bottom: none;
+        }
+
+        .service-table tbody tr:hover {
+          background: #fdfaf6;
+        }
+
+        /* Toggle Switch */
+        .service-toggle-wrapper {
+          display: flex;
+          align-items: center;
+        }
+
+        .service-toggle {
+          position: relative;
           display: inline-block;
-          padding: 6px 10px;
-          border-radius: 20px;
-          font-size: 12px;
-          font-weight: 600;
+          width: 44px;
+          height: 24px;
+          flex-shrink: 0;
         }
 
-        .service-status.active {
-          background: #e8f5e9;
-          color: #2e7d32;
+        .service-toggle input {
+          opacity: 0;
+          width: 0;
+          height: 0;
         }
 
-        .service-status.inactive {
-          background: #fbe9e7;
-          color: #c62828;
+        .service-toggle-slider {
+          position: absolute;
+          cursor: pointer;
+          inset: 0;
+          background: #c9c1b9;
+          border-radius: 30px;
+          transition: 0.3s;
+        }
+
+        .service-toggle-slider::before {
+          position: absolute;
+          content: "";
+          height: 18px;
+          width: 18px;
+          left: 3px;
+          bottom: 3px;
+          background: white;
+          border-radius: 50%;
+          transition: 0.3s;
+          box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+        }
+
+        .service-toggle input:checked + .service-toggle-slider {
+          background: #4caf68;
+        }
+
+        .service-toggle input:checked + .service-toggle-slider::before {
+          transform: translateX(20px);
+        }
+
+        .service-toggle input:disabled + .service-toggle-slider {
+          cursor: not-allowed;
+          opacity: 0.6;
         }
 
         .service-actions {
           display: flex;
           align-items: center;
           gap: 7px;
+          flex-wrap: wrap;
         }
 
-        .edit-btn,
-        .delete-btn,
-        .toggle-btn {
+        .service-action-btn {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
           padding: 8px 10px;
           border: none;
-          border-radius: 6px;
+          border-radius: 5px;
           font-size: 12px;
           font-weight: 600;
-          cursor: pointer;
           text-decoration: none;
           white-space: nowrap;
+          cursor: pointer;
         }
 
-        .edit-btn {
-          background: #f3e7d8;
-          color: #654735;
+        .service-edit-btn {
+          background: #f4e8d7;
+          color: #78552e;
         }
 
-        .toggle-btn {
-          background: #f7f0e7;
-          color: #654735;
+        .service-edit-btn:hover {
+          background: #ead8bf;
+          color: #78552e;
         }
 
-        .delete-btn {
-          background: #fbe9e7;
-          color: #c62828;
+        .service-delete-btn {
+          background: #f5e8e4;
+          color: #a34d3f;
         }
 
-        .empty-services {
-          padding: 35px !important;
-          color: #88796e;
+        .service-delete-btn:hover {
+          background: #efd8d3;
+          color: #a34d3f;
+        }
+
+        .service-no-data {
           text-align: center !important;
+          padding: 35px !important;
+          color: #88766a !important;
         }
 
-        @media (max-width: 700px) {
+        @media (max-width: 768px) {
           .manage-services-page {
-            padding: 16px;
+            padding: 18px;
+          }
+
+          .service-page-header h2 {
+            font-size: 23px;
+          }
+
+          .service-stats {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 12px;
+          }
+
+          .service-stat-card {
+            padding: 17px;
+          }
+
+          .service-filter-bar {
+            flex-direction: column;
+          }
+
+          .service-filter-bar select {
+            width: 100%;
+          }
+        }
+
+        @media (max-width: 480px) {
+          .manage-services-page {
+            padding: 12px;
+          }
+
+          .service-page-header h2 {
+            font-size: 21px;
+          }
+
+          .service-add-btn {
+            padding: 10px 13px;
+            font-size: 12px;
           }
 
           .service-stats {
             grid-template-columns: 1fr;
           }
 
-          .service-list-card {
-            padding: 15px;
-          }
-
-          .service-filters {
-            width: 100%;
-          }
-
-          .service-search {
-            width: 100%;
-          }
-
-          .service-category-filter {
-            flex: 1;
-            min-width: 0;
+          .service-stat-card h3 {
+            font-size: 24px;
           }
         }
       `}</style>
 
-      <div className="manage-services-header">
-        <div>
-          <h2>Manage Services</h2>
-          <p>Add, search and manage your salon services.</p>
+      <div className="manage-services-page">
+        {/* Page Header */}
+        <div className="service-page-header">
+          <div>
+            <h2>Manage Services</h2>
+            <p>Manage your salon services here.</p>
+          </div>
+
+          <Link to="/admin/add" className="service-add-btn">
+            + Add Service
+          </Link>
         </div>
 
-        <Link to="/admin/add" className="add-btn">
-          + Add Service
-        </Link>
-      </div>
+        {/* Service Statistics */}
+        <div className="service-stats">
+          <div className="service-stat-card">
+            <h3>{services.length}</h3>
+            <p>Total Services</p>
+          </div>
 
-      <div className="service-stats">
-        <div className="service-stat-card">
-          <p>Total Services</p>
-          <h3>{services.length}</h3>
-        </div>
+          <div className="service-stat-card">
+            <h3>{activeServices}</h3>
+            <p>Active Services</p>
+          </div>
 
-        <div className="service-stat-card">
-          <p>Categories</p>
-          <h3>{categories.length}</h3>
-        </div>
-
-        <div className="service-stat-card">
-          <p>Active Services</p>
-          <h3>{activeServices}</h3>
-        </div>
-      </div>
-
-      <div className="service-list-card">
-        <div className="service-list-top">
-          <h3>All Services</h3>
-
-          <div className="service-filters">
-            <input
-              className="service-search"
-              type="text"
-              placeholder="Search services..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-            />
-
-            <select
-              className="service-category-filter"
-              value={category}
-              onChange={(e) => setCategory(e.target.value)}
-            >
-              <option value="All">All Categories</option>
-
-              {categories.map((item) => (
-                <option key={item} value={item}>
-                  {item}
-                </option>
-              ))}
-            </select>
+          <div className="service-stat-card">
+            <h3>{categories.length}</h3>
+            <p>Total Categories</p>
           </div>
         </div>
 
+        {/* Search and Category Filter */}
+        <div className="service-filter-bar">
+          <input
+            type="text"
+            placeholder="Search services or category..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
+
+          <select
+            value={category}
+            onChange={(e) => setCategory(e.target.value)}
+          >
+            <option value="All">All Categories</option>
+
+            {categories.map((item) => (
+              <option key={item} value={item}>
+                {item}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        {/* Services Table */}
         <div className="service-table-wrapper">
           <table className="service-table">
             <thead>
               <tr>
-                <th>No.</th>
+                <th>#</th>
                 <th>Service Name</th>
                 <th>Category</th>
-                <th>Price</th>
+                <th>Price (₹)</th>
                 <th>Status</th>
                 <th>Actions</th>
               </tr>
@@ -412,66 +516,64 @@ const deleteService = async (id) => {
             <tbody>
               {loading ? (
                 <tr>
-                  <td colSpan="6" className="empty-services">
+                  <td colSpan="6" className="service-no-data">
                     Loading services...
                   </td>
                 </tr>
               ) : filteredServices.length > 0 ? (
-                filteredServices.map((service, index) => (
-                  <tr key={service._id}>
-                    <td>{index + 1}</td>
+                filteredServices.map((service, index) => {
+                  const active = isActive(service.status);
 
-                    <td>{service.serviceName}</td>
+                  return (
+                    <tr key={service._id}>
+                      <td>{index + 1}</td>
+                      <td>{service.serviceName}</td>
+                      <td>{service.category}</td>
 
-                    <td>{service.category}</td>
+                      <td>
+                        ₹{Number(service.price || 0).toLocaleString("en-IN")}
+                      </td>
 
-                    <td>
-                      ₹{Number(service.price || 0).toLocaleString("en-IN")}
-                    </td>
+                      {/* Only Toggle - No Active/Inactive Text */}
+                      <td>
+                        <div className="service-toggle-wrapper">
+                          <label className="service-toggle">
+                            <input
+                              type="checkbox"
+                              checked={active}
+                              disabled={updatingId === service._id}
+                              onChange={() => toggleStatus(service)}
+                            />
+                            <span className="service-toggle-slider"></span>
+                          </label>
+                        </div>
+                      </td>
 
-                    <td>
-                      <span
-                        className={`service-status ${
-                          isActive(service.status) ? "active" : "inactive"
-                        }`}
-                      >
-                        {isActive(service.status) ? "Active" : "Inactive"}
-                      </span>
-                    </td>
+                      {/* Actions */}
+                      <td>
+                        <div className="service-actions">
+                          <Link
+                            to={`/admin/editservice/${service._id}`}
+                            className="service-action-btn service-edit-btn"
+                          >
+                            Edit
+                          </Link>
 
-                    <td>
-                      <div className="service-actions">
-                        <Link
-                          to={`/admin/editservice/${service._id}`}
-                          className="edit-btn"
-                        >
-                          Edit
-                        </Link>
-
-                        <button
-                          type="button"
-                          className="toggle-btn"
-                          onClick={() => toggleStatus(service._id)}
-                        >
-                          {isActive(service.status)
-                            ? "Deactivate"
-                            : "Activate"}
-                        </button>
-
-                        <button
-                          type="button"
-                          className="delete-btn"
-                          onClick={() => deleteService(service._id)}
-                        >
-                          Delete
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))
+                          <button
+                            type="button"
+                            className="service-action-btn service-delete-btn"
+                            onClick={() => deleteService(service._id)}
+                          >
+                            Delete
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })
               ) : (
                 <tr>
-                  <td colSpan="6" className="empty-services">
+                  <td colSpan="6" className="service-no-data">
                     {services.length === 0
                       ? "No services added yet."
                       : "No services match your search or category."}
@@ -482,6 +584,6 @@ const deleteService = async (id) => {
           </table>
         </div>
       </div>
-    </div>
+    </>
   );
 }

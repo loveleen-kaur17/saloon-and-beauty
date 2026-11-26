@@ -479,15 +479,6 @@ export default function ManageUsers() {
                         </button>
 
                         <button
-                          className="user-action-btn user-toggle-btn"
-                          onClick={() => toggleStatus(user._id)}
-                        >
-                          {user.status === "Active"
-                            ? "Deactivate"
-                            : "Activate"}
-                        </button>
-
-                        <button
                           className="user-action-btn user-delete-btn"
                           onClick={() => deleteUser(user._id)}
                         >

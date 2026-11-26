@@ -1,7 +1,11 @@
 
 import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
-import { AllCourse, SoftDeletecourse } from "../../services/AdminService";
+import {
+  AllCourse,
+  SoftDeletecourse,
+  UpdateCourse
+} from "../../services/AdminService";
 import { toast } from "react-toastify";
 
 export default function ManageCourses() {
@@ -10,8 +14,9 @@ export default function ManageCourses() {
   const [search, setSearch] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [loading, setLoading] = useState(false);
+  const [updatingId, setUpdatingId] = useState(null);
 
-  
+  // Fetch all courses
   const fetchCourses = async () => {
     try {
       setLoading(true);
@@ -38,15 +43,33 @@ export default function ManageCourses() {
 
   // Get categories
   const categories = [
-    ...new Set(courses.map((item) => item.category).filter(Boolean))
+    ...new Set(
+      courses.map((item) => item.category).filter(Boolean)
+    )
   ];
+
+  // Status check
+  const isActive = (status) => {
+    return (
+      status === true ||
+      status === "true" ||
+      status === "Active"
+    );
+  };
+
+  // Active courses count
+  const activeCourses = courses.filter((item) =>
+    isActive(item.status)
+  ).length;
 
   // Search and filter
   const filteredCourses = courses.filter((item) => {
 
+    const searchText = search.toLowerCase().trim();
+
     const matchesSearch =
-      (item.courseName || "").toLowerCase().includes(search.toLowerCase()) ||
-      (item.category || "").toLowerCase().includes(search.toLowerCase());
+      (item.courseName || "").toLowerCase().includes(searchText) ||
+      (item.category || "").toLowerCase().includes(searchText);
 
     const matchesCategory =
       selectedCategory === "All" ||
@@ -55,39 +78,78 @@ export default function ManageCourses() {
     return matchesSearch && matchesCategory;
   });
 
-  // Status check
-  const isActive = (status) => {
-    return status === true || status === "true" || status === "Active";
+  // Toggle Active / Inactive
+  const toggleStatus = async (course) => {
+
+    if (updatingId === course._id) return;
+
+    const newStatus = !isActive(course.status);
+
+    try {
+      setUpdatingId(course._id);
+
+      const res = await UpdateCourse({
+        _id: course._id,
+        status: newStatus
+      });
+
+      if (res.data.success) {
+
+        // Update UI without page refresh
+        setCourses((previousCourses) =>
+          previousCourses.map((item) =>
+            item._id === course._id
+              ? { ...item, status: newStatus }
+              : item
+          )
+        );
+
+      } else {
+        console.log(
+          res.data.message || "Unable to update course status"
+        );
+      }
+
+    } catch (error) {
+      console.log("Status Update Error:", error);
+    } finally {
+      setUpdatingId(null);
+    }
   };
-const deletecourse = async (id) => {
+
+  // Delete course
+  const deletecourse = async (id) => {
+
     if (!window.confirm("Are you sure you want to delete this course?")) {
-        return;
+      return;
     }
 
     try {
-        const res = await SoftDeletecourse({ _id: id });
+      const res = await SoftDeletecourse({ _id: id });
 
-        if (res.data.success) {
-            toast.success("Course deleted successfully!");
-            fetchCourses();
-        } else {
-            toast.error(res.data.message || "Unable to delete course");
-        }
+      if (res.data.success) {
+
+        // Remove course without page refresh
+        setCourses((previousCourses) =>
+          previousCourses.filter((course) => course._id !== id)
+        );
+
+        toast.success("Course deleted successfully!");
+
+      } else {
+        toast.error(res.data.message || "Unable to delete course");
+      }
 
     } catch (error) {
-        console.log("Delete Error:", error);
-        toast.error(error.response?.data?.message || "Delete failed");
+      console.log("Delete Error:", error);
+      toast.error(error.response?.data?.message || "Delete failed");
     }
-};
+  };
 
-
-
-
-
- 
   return (
     <>
       <style>{`
+
         .manage-courses {
           width: 100%;
           min-height: 100vh;
@@ -244,22 +306,59 @@ const deletecourse = async (id) => {
           background: #fdfaf6;
         }
 
-        .course-status {
+        /* Toggle Switch */
+        .course-toggle-wrapper {
+          display: flex;
+          align-items: center;
+        }
+
+        .course-toggle {
+          position: relative;
           display: inline-block;
-          padding: 6px 11px;
-          border-radius: 20px;
-          font-size: 12px;
-          font-weight: 600;
+          width: 44px;
+          height: 24px;
+          flex-shrink: 0;
         }
 
-        .course-status.active {
-          background: #e8f4e9;
-          color: #347343;
+        .course-toggle input {
+          opacity: 0;
+          width: 0;
+          height: 0;
         }
 
-        .course-status.inactive {
-          background: #f5e8e4;
-          color: #a34d3f;
+        .course-toggle-slider {
+          position: absolute;
+          cursor: pointer;
+          inset: 0;
+          background: #c9c1b9;
+          border-radius: 30px;
+          transition: 0.3s;
+        }
+
+        .course-toggle-slider::before {
+          position: absolute;
+          content: "";
+          height: 18px;
+          width: 18px;
+          left: 3px;
+          bottom: 3px;
+          background: white;
+          border-radius: 50%;
+          transition: 0.3s;
+          box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+        }
+
+        .course-toggle input:checked + .course-toggle-slider {
+          background: #4caf68;
+        }
+
+        .course-toggle input:checked + .course-toggle-slider::before {
+          transform: translateX(20px);
+        }
+
+        .course-toggle input:disabled + .course-toggle-slider {
+          cursor: not-allowed;
+          opacity: 0.6;
         }
 
         .course-actions {
@@ -288,6 +387,21 @@ const deletecourse = async (id) => {
           color: #78552e;
         }
 
+        .course-edit-btn:hover {
+          background: #ead8bf;
+          color: #78552e;
+        }
+
+        .course-delete-btn {
+          background: #f5e8e4;
+          color: #a34d3f;
+        }
+
+        .course-delete-btn:hover {
+          background: #efd8d3;
+          color: #a34d3f;
+        }
+
         .course-no-data {
           text-align: center !important;
           padding: 35px !important;
@@ -295,6 +409,7 @@ const deletecourse = async (id) => {
         }
 
         @media (max-width: 768px) {
+
           .manage-courses {
             padding: 18px;
           }
@@ -322,6 +437,7 @@ const deletecourse = async (id) => {
         }
 
         @media (max-width: 480px) {
+
           .manage-courses {
             padding: 12px;
           }
@@ -343,11 +459,14 @@ const deletecourse = async (id) => {
             font-size: 24px;
           }
         }
+
       `}</style>
 
       <div className="manage-courses">
 
+        {/* Page Header */}
         <div className="course-page-header">
+
           <div>
             <h2>Manage Courses</h2>
             <p>Manage your beauty academy courses here.</p>
@@ -356,6 +475,7 @@ const deletecourse = async (id) => {
           <Link to="/admin/addcourse" className="course-add-btn">
             + Add Course
           </Link>
+
         </div>
 
         {/* Course Statistics */}
@@ -367,16 +487,12 @@ const deletecourse = async (id) => {
           </div>
 
           <div className="course-stat-card">
-            <h3>
-              {courses.filter((item) => isActive(item.status)).length}
-            </h3>
+            <h3>{activeCourses}</h3>
             <p>Active Courses</p>
           </div>
 
           <div className="course-stat-card">
-            <h3>
-              {courses.filter((item) => !isActive(item.status)).length}
-            </h3>
+            <h3>{courses.length - activeCourses}</h3>
             <p>Inactive Courses</p>
           </div>
 
@@ -396,6 +512,7 @@ const deletecourse = async (id) => {
             value={selectedCategory}
             onChange={(e) => setSelectedCategory(e.target.value)}
           >
+
             <option value="All">All Categories</option>
 
             {categories.map((category) => (
@@ -428,64 +545,80 @@ const deletecourse = async (id) => {
             <tbody>
 
               {loading ? (
+
                 <tr>
                   <td colSpan="7" className="course-no-data">
                     Loading courses...
                   </td>
                 </tr>
+
               ) : filteredCourses.length > 0 ? (
 
-                filteredCourses.map((course, index) => (
+                filteredCourses.map((course, index) => {
 
-                  <tr key={course._id}>
-                    <td>{index + 1}</td>
-                    <td>{course.courseName}</td>
-                    <td>{course.category}</td>
-                    <td>{course.duration}</td>
+                  const active = isActive(course.status);
 
-                    <td>
-                     ₹{Number(course.fee || 0).toLocaleString("en-IN")}
-                    </td>
+                  return (
+                    <tr key={course._id}>
 
-                    <td>
-                      <span className={
-                        isActive(course.status)
-                          ? "course-status active"
-                          : "course-status inactive"
-                      }>
-                        {isActive(course.status) ? "Active" : "Inactive"}
-                      </span>
-                    </td>
+                      <td>{index + 1}</td>
 
-                    <td>
-                      <div className="course-actions">
+                      <td>{course.courseName}</td>
 
-                        <Link
-                          to={`/admin/editcourse/${course._id}`}
-                          className="course-action-btn course-edit-btn"
-                        >
-                          Edit
-                        </Link>
+                      <td>{course.category}</td>
 
-        
-<button
-            className="course-action-btn"
-            style={{
-                background: "#f5e8e4",
-                color: "#a34d3f"
-            }}
-            onClick={() => deletecourse(course._id)}
-        >
-            Delete
-        </button>
+                      <td>{course.duration}</td>
 
+                      <td>
+                        ₹{Number(course.fee || 0).toLocaleString("en-IN")}
+                      </td>
 
-                      </div>
-                    </td>
+                      {/* Status Toggle */}
+                      <td>
+                        <div className="course-toggle-wrapper">
 
-                  </tr>
+                          <label className="course-toggle">
 
-                ))
+                            <input
+                              type="checkbox"
+                              checked={active}
+                              disabled={updatingId === course._id}
+                              onChange={() => toggleStatus(course)}
+                            />
+
+                            <span className="course-toggle-slider"></span>
+
+                          </label>
+
+                        </div>
+                      </td>
+
+                      {/* Actions */}
+                      <td>
+                        <div className="course-actions">
+
+                          <Link
+                            to={`/admin/editcourse/${course._id}`}
+                            className="course-action-btn course-edit-btn"
+                          >
+                            Edit
+                          </Link>
+
+                          <button
+                            type="button"
+                            className="course-action-btn course-delete-btn"
+                            onClick={() => deletecourse(course._id)}
+                          >
+                            Delete
+                          </button>
+
+                        </div>
+                      </td>
+
+                    </tr>
+                  );
+
+                })
 
               ) : (
 
