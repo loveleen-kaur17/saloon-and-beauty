@@ -58,7 +58,9 @@ export function HardDeleteService(data) {
 export function SoftDeleteService(data) {
   return axios.post(ADMIN_BASE_URL + SOFTDELETE, data, getToken());
 }
-
+export const ToggleServiceStatus = (data) => {
+    return axios.post(ADMIN_BASE_URL + "/service/toggle-status",data,getToken());
+};
 
 // ================= COURSE APIs =================
 
@@ -81,6 +83,10 @@ export function SoftDeletecourse(data) {
 // Updated Course Status / Course Details
 export function UpdateCourse(data) {
   return axios.post(ADMIN_BASE_URL + UPDATECOURSE, data, getToken());
+}
+
+export function ToggleCourseStatus(data) {
+    return axios.post(ADMIN_BASE_URL + "/course/toggle-status",data,getToken());
 }
 
 
@@ -124,6 +130,12 @@ export function softdeleteappointment(data) {
 
 export function GetAllUsers() {
   return axios.post(ADMIN_BASE_URL + ALLUSERS, {}, getToken());
+}
+
+// ================= TOGGLE USER STATUS =================
+
+export function ToggleUserStatus(data) {
+    return axios.post(ADMIN_BASE_URL + "/user/toggle-status",data,getToken());
 }
 
 

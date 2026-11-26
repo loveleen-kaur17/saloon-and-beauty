@@ -9,14 +9,14 @@ import {
 import { toast } from "react-toastify";
 
 export default function ManageCourses() {
-
   const [courses, setCourses] = useState([]);
   const [search, setSearch] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [loading, setLoading] = useState(false);
   const [updatingId, setUpdatingId] = useState(null);
 
-  // Fetch all courses
+  // ================= FETCH COURSES =================
+
   const fetchCourses = async () => {
     try {
       setLoading(true);
@@ -28,7 +28,6 @@ export default function ManageCourses() {
       } else {
         toast.error(res.data.message || "Unable to fetch courses");
       }
-
     } catch (error) {
       console.log(error);
       toast.error("Failed to load courses");
@@ -41,14 +40,16 @@ export default function ManageCourses() {
     fetchCourses();
   }, []);
 
-  // Get categories
+  // ================= CATEGORIES =================
+
   const categories = [
     ...new Set(
       courses.map((item) => item.category).filter(Boolean)
     )
   ];
 
-  // Status check
+  // ================= STATUS CHECK =================
+
   const isActive = (status) => {
     return (
       status === true ||
@@ -57,14 +58,15 @@ export default function ManageCourses() {
     );
   };
 
-  // Active courses count
+  // ================= STATISTICS =================
+
   const activeCourses = courses.filter((item) =>
     isActive(item.status)
   ).length;
 
-  // Search and filter
-  const filteredCourses = courses.filter((item) => {
+  // ================= SEARCH AND FILTER =================
 
+  const filteredCourses = courses.filter((item) => {
     const searchText = search.toLowerCase().trim();
 
     const matchesSearch =
@@ -78,48 +80,75 @@ export default function ManageCourses() {
     return matchesSearch && matchesCategory;
   });
 
-  // Toggle Active / Inactive
-  const toggleStatus = async (course) => {
+  // ================= TOGGLE STATUS =================
 
+  const toggleStatus = async (course) => {
     if (updatingId === course._id) return;
 
-    const newStatus = !isActive(course.status);
+    const oldStatus = isActive(course.status);
+    const newStatus = !oldStatus;
+
+    // Immediately update UI
+    setCourses((previousCourses) =>
+      previousCourses.map((item) =>
+        item._id === course._id
+          ? { ...item, status: newStatus }
+          : item
+      )
+    );
 
     try {
       setUpdatingId(course._id);
 
-      const res = await UpdateCourse({
+      // Send all Joi required fields
+      const payload = {
         _id: course._id,
+        courseName: course.courseName,
+        description: course.description,
+        fee: course.fee,
+        duration: course.duration,
+        category: course.category,
         status: newStatus
-      });
+      };
 
-      if (res.data.success) {
+      const res = await UpdateCourse(payload);
 
-        // Update UI without page refresh
+      if (!res.data.success) {
+        // Restore previous status
         setCourses((previousCourses) =>
           previousCourses.map((item) =>
             item._id === course._id
-              ? { ...item, status: newStatus }
+              ? { ...item, status: oldStatus }
               : item
           )
         );
 
-      } else {
         console.log(
-          res.data.message || "Unable to update course status"
+          "Course Status Error:",
+          res.data.message
         );
       }
 
     } catch (error) {
-      console.log("Status Update Error:", error);
+      console.log("Course Update Error:", error);
+
+      // Restore previous status if API fails
+      setCourses((previousCourses) =>
+        previousCourses.map((item) =>
+          item._id === course._id
+            ? { ...item, status: oldStatus }
+            : item
+        )
+      );
+
     } finally {
       setUpdatingId(null);
     }
   };
 
-  // Delete course
-  const deletecourse = async (id) => {
+  // ================= DELETE COURSE =================
 
+  const deletecourse = async (id) => {
     if (!window.confirm("Are you sure you want to delete this course?")) {
       return;
     }
@@ -128,8 +157,6 @@ export default function ManageCourses() {
       const res = await SoftDeletecourse({ _id: id });
 
       if (res.data.success) {
-
-        // Remove course without page refresh
         setCourses((previousCourses) =>
           previousCourses.filter((course) => course._id !== id)
         );
@@ -159,6 +186,8 @@ export default function ManageCourses() {
           color: #49372e;
           font-family: Arial, sans-serif;
         }
+
+        /* HEADER */
 
         .course-page-header {
           display: flex;
@@ -200,6 +229,8 @@ export default function ManageCourses() {
           color: white;
         }
 
+        /* STATISTICS */
+
         .course-stats {
           display: grid;
           grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -226,6 +257,8 @@ export default function ManageCourses() {
           color: #88766a;
           font-size: 14px;
         }
+
+        /* SEARCH */
 
         .course-filter-bar {
           display: flex;
@@ -261,6 +294,8 @@ export default function ManageCourses() {
           border-color: #a77b45;
           box-shadow: 0 0 0 3px rgba(167, 123, 69, 0.12);
         }
+
+        /* TABLE */
 
         .course-table-wrapper {
           width: 100%;
@@ -306,7 +341,8 @@ export default function ManageCourses() {
           background: #fdfaf6;
         }
 
-        /* Toggle Switch */
+        /* CUSTOM BUTTON TOGGLE */
+
         .course-toggle-wrapper {
           display: flex;
           align-items: center;
@@ -317,49 +353,56 @@ export default function ManageCourses() {
           display: inline-block;
           width: 44px;
           height: 24px;
-          flex-shrink: 0;
-        }
-
-        .course-toggle input {
-          opacity: 0;
-          width: 0;
-          height: 0;
-        }
-
-        .course-toggle-slider {
-          position: absolute;
-          cursor: pointer;
-          inset: 0;
-          background: #c9c1b9;
+          padding: 0;
+          border: none;
           border-radius: 30px;
-          transition: 0.3s;
+          cursor: pointer;
+          background: #c9c1b9;
+          transition: background 0.25s ease;
+          outline: none !important;
+          box-shadow: none !important;
+          appearance: none;
+          -webkit-appearance: none;
+          -webkit-tap-highlight-color: transparent;
+          user-select: none;
         }
 
-        .course-toggle-slider::before {
-          position: absolute;
+        .course-toggle::before {
           content: "";
-          height: 18px;
+          position: absolute;
           width: 18px;
+          height: 18px;
           left: 3px;
-          bottom: 3px;
-          background: white;
+          top: 3px;
           border-radius: 50%;
-          transition: 0.3s;
-          box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+          background: #ffffff;
+          transition: transform 0.25s ease;
+          border: none;
+          outline: none;
+          box-shadow: none;
         }
 
-        .course-toggle input:checked + .course-toggle-slider {
+        .course-toggle.is-active {
           background: #4caf68;
         }
 
-        .course-toggle input:checked + .course-toggle-slider::before {
+        .course-toggle.is-active::before {
           transform: translateX(20px);
         }
 
-        .course-toggle input:disabled + .course-toggle-slider {
-          cursor: not-allowed;
-          opacity: 0.6;
+        .course-toggle:focus,
+        .course-toggle:focus-visible,
+        .course-toggle:active {
+          outline: none !important;
+          box-shadow: none !important;
         }
+
+        .course-toggle:disabled {
+          cursor: pointer;
+          opacity: 1;
+        }
+
+        /* ACTIONS */
 
         .course-actions {
           display: flex;
@@ -407,6 +450,8 @@ export default function ManageCourses() {
           padding: 35px !important;
           color: #88766a !important;
         }
+
+        /* RESPONSIVE */
 
         @media (max-width: 768px) {
 
@@ -464,7 +509,8 @@ export default function ManageCourses() {
 
       <div className="manage-courses">
 
-        {/* Page Header */}
+        {/* PAGE HEADER */}
+
         <div className="course-page-header">
 
           <div>
@@ -478,7 +524,8 @@ export default function ManageCourses() {
 
         </div>
 
-        {/* Course Statistics */}
+        {/* STATISTICS */}
+
         <div className="course-stats">
 
           <div className="course-stat-card">
@@ -498,7 +545,8 @@ export default function ManageCourses() {
 
         </div>
 
-        {/* Search and Category Filter */}
+        {/* SEARCH AND FILTER */}
+
         <div className="course-filter-bar">
 
           <input
@@ -512,12 +560,11 @@ export default function ManageCourses() {
             value={selectedCategory}
             onChange={(e) => setSelectedCategory(e.target.value)}
           >
-
             <option value="All">All Categories</option>
 
-            {categories.map((category) => (
-              <option key={category} value={category}>
-                {category}
+            {categories.map((item) => (
+              <option key={item} value={item}>
+                {item}
               </option>
             ))}
 
@@ -525,7 +572,8 @@ export default function ManageCourses() {
 
         </div>
 
-        {/* Courses Table */}
+        {/* COURSES TABLE */}
+
         <div className="course-table-wrapper">
 
           <table className="course-table">
@@ -573,27 +621,26 @@ export default function ManageCourses() {
                         ₹{Number(course.fee || 0).toLocaleString("en-IN")}
                       </td>
 
-                      {/* Status Toggle */}
+                      {/* CUSTOM TOGGLE */}
+
                       <td>
                         <div className="course-toggle-wrapper">
 
-                          <label className="course-toggle">
-
-                            <input
-                              type="checkbox"
-                              checked={active}
-                              disabled={updatingId === course._id}
-                              onChange={() => toggleStatus(course)}
-                            />
-
-                            <span className="course-toggle-slider"></span>
-
-                          </label>
+                          <button
+                            type="button"
+                            className={`course-toggle ${active ? "is-active" : ""}`}
+                            role="switch"
+                            aria-checked={active}
+                            aria-label={`Change ${course.courseName} status`}
+                            disabled={updatingId === course._id}
+                            onClick={() => toggleStatus(course)}
+                          />
 
                         </div>
                       </td>
 
-                      {/* Actions */}
+                      {/* ACTIONS */}
+
                       <td>
                         <div className="course-actions">
 
@@ -617,7 +664,6 @@ export default function ManageCourses() {
 
                     </tr>
                   );
-
                 })
 
               ) : (
