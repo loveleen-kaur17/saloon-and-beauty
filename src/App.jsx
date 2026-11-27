@@ -52,6 +52,7 @@ import MyClients from "./Components/Beauticians/MyClients";
 import MyEarnings from "./Components/Beauticians/MyEarnings";
 import MyProfile from "./Components/Beauticians/MyProfile";
 import BeauticianDashboard from "./Components/Beauticians/BeauticianDashboard";
+import UserProfile from "./Components/User/UserProfile";
 
 export default function App() {
   return (
@@ -66,11 +67,12 @@ export default function App() {
 
           <Route path="about" element={<AboutSection />} />
           <Route path="beauty" element={<BeautyAcademy />} />
+          <Route path="/userprofile" element={<UserProfile/>}/>
           <Route path="chooseus" element={<WhyChooseUs />} />
           <Route path="review" element={<CustomerReviews />} />
           <Route path="contact" element={<ContactUs />} />
           <Route path="services" element={<Services />} />
-          <Route path="bookappointment" element={<BookAppointment />} />
+         <Route path="bookappointment/:id" element={<BookAppointment/>}/>
           <Route path="enrollstudent/:id" element={<StudentEnrollment />} />
           <Route path="servicedetail/:id" element={<ServiceDetails />} />
           <Route path="coursedetails/:id" element={<CourseDetails />} />

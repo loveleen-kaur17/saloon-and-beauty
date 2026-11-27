@@ -1,77 +1,117 @@
 
 import { useState, useEffect } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
-import {  addappointment, AllServices } from "../../services/AdminService";
+import { useParams, useNavigate } from "react-router-dom";
+import {
+  addappointment,
+  SingleService,
+  GetAllInstructors
+} from "../../services/AdminService";
 import { toast } from "react-toastify";
 
 function BookAppointment() {
-const nav = useNavigate();
-  const location = useLocation();
-  const passedService = location.state?.service;
+  const nav = useNavigate();
+  const { id } = useParams();
 
-  const [services, setServices] = useState([]);
+  const [service, setService] = useState(null);
 
-  const [service, setService] = useState(
-    typeof passedService === "string"
-      ? passedService
-      : passedService?.serviceName || passedService?.name || ""
+  const [beauticians, setBeauticians] = useState([]);
+  const [beauticianId, setBeauticianId] = useState("");
+
+  const [name, setName] = useState(
+    localStorage.getItem("name") || ""
   );
 
-  const [name, setName] = useState("");
+  const [email, setEmail] = useState(
+    localStorage.getItem("email") || ""
+  );
+
   const [phone, setPhone] = useState("");
   const [date, setDate] = useState("");
   const [time, setTime] = useState("");
 
-  const [loading, setLoading] = useState(true);
+  const [serviceLoading, setServiceLoading] = useState(true);
+  const [beauticianLoading, setBeauticianLoading] = useState(true);
   const [booking, setBooking] = useState(false);
 
-  // Fetch all services
+  // Fetch Selected Service
   useEffect(() => {
-
-    const fetchServices = async () => {
+    const fetchService = async () => {
       try {
-        const res = await AllServices ({});
+        setServiceLoading(true);
+
+        const res = await SingleService({ _id: id });
 
         if (res.data.success) {
-          setServices(res.data.data || []);
+          let serviceData = res.data.data;
 
-          if (passedService) {
-            const passedName =
-              typeof passedService === "string"
-                ? passedService
-                : passedService?.serviceName || passedService?.name;
-
-            const matched = res.data.data.find(
-              (item) => item.serviceName === passedName
-            );
-
-            if (matched) {
-              setService(matched.serviceName);
-            }
+          if (Array.isArray(serviceData)) {
+            serviceData = serviceData[0];
           }
-        }
 
+          setService(serviceData || null);
+        } else {
+          setService(null);
+          toast.error("Service not found");
+        }
       } catch (error) {
-        console.log(error);
-        toast.error("Unable to load services");
+        console.log("Service Error:", error);
+        setService(null);
+        toast.error("Unable to load service");
       } finally {
-        setLoading(false);
+        setServiceLoading(false);
       }
     };
 
-    fetchServices();
+    if (id) {
+      fetchService();
+    } else {
+      setServiceLoading(false);
+    }
+  }, [id]);
 
+  // Fetch All Active Beauticians
+  useEffect(() => {
+    const fetchBeauticians = async () => {
+      try {
+        setBeauticianLoading(true);
+
+        const res = await GetAllInstructors();
+
+        console.log("Beautician Data:", res.data.data);
+
+        if (res.data.success) {
+          setBeauticians(res.data.data || []);
+        } else {
+          setBeauticians([]);
+          toast.error("Unable to load beauticians");
+        }
+      } catch (error) {
+        console.log(
+          "Beautician Error:",
+          error.response?.data || error.message
+        );
+
+        setBeauticians([]);
+        toast.error("Unable to load beauticians");
+      } finally {
+        setBeauticianLoading(false);
+      }
+    };
+
+    fetchBeauticians();
   }, []);
 
-  // Add appointment
-
-
+  // Book Appointment
   const handleSubmit = async (e) => {
-
     e.preventDefault();
 
     if (!service) {
-      toast.error("Please select a service");
+      toast.error("Selected service not found");
+      return;
+    }
+
+    if (!beauticianId) {
+      toast.error("Please select a beautician");
       return;
     }
 
@@ -80,56 +120,43 @@ const nav = useNavigate();
       return;
     }
 
-    const selectedService = services.find(
-      (item) => item.serviceName === service
-    );
-
-    if (!selectedService) {
-      toast.error("Invalid service selected");
-      return;
-    }
-
     try {
-
       setBooking(true);
 
       const data = {
         name,
         phone,
-        serviceId: selectedService._id,
-        serviceName: selectedService.serviceName,
+        serviceId: service._id,
+        serviceName: service.serviceName,
+        beauticianId,
         date,
         time
       };
 
-      const res = await addappointment (data);
+      const res = await addappointment(data);
 
       if (res.data.success) {
-
         toast.success("Appointment booked successfully!");
-       
 
-        setName("");
         setPhone("");
-        setService("");
         setDate("");
         setTime("");
+        setBeauticianId("");
 
-         nav("/")
-
+        nav("/");
       } else {
-        toast.error(res.data.message || "Appointment not added");
+        toast.error(
+          res.data.message || "Appointment not added"
+        );
       }
-
     } catch (error) {
-      console.log(error);
+      console.log("Booking Error:", error);
 
       toast.error(
         error.response?.data?.message ||
-    error.message ||
-    "Something went wrong!"
+        error.message ||
+        "Something went wrong!"
       );
-
     } finally {
       setBooking(false);
     }
@@ -201,14 +228,14 @@ const nav = useNavigate();
           margin-bottom: 22px;
         }
 
-        .service-cards {
+        .beautician-cards {
           display: grid;
           grid-template-columns: repeat(2, minmax(0, 1fr));
           gap: 15px;
         }
 
-        .service-card {
-          padding: 20px 15px;
+        .beautician-card {
+          padding: 18px 15px;
           border: 1px solid #eadbc9;
           border-radius: 13px;
           background: #fffaf3;
@@ -216,48 +243,70 @@ const nav = useNavigate();
           text-align: left;
           color: #382b20;
           transition: .2s;
+          width: 100%;
         }
 
-        .service-card:hover {
+        .beautician-card:hover {
           border-color: #b78143;
           transform: translateY(-3px);
         }
 
-        .service-card.selected {
+        .beautician-card.selected {
           border: 2px solid #b78143;
           background: #f6ead9;
+          box-shadow: 0 5px 15px #b7814320;
         }
 
-        .service-icon {
+        .beautician-avatar {
+          width: 90px;
+          height: 90px;
+          border-radius: 50%;
+          object-fit: cover;
+          border: 3px solid #eadbc9;
           display: block;
-          font-size: 24px;
-          margin-bottom: 12px;
+          margin-bottom: 14px;
+          background: #f1e2ce;
+        }
+
+        .beautician-icon {
+          width: 90px;
+          height: 90px;
+          border-radius: 50%;
+          background: #f1e2ce;
           color: #87531f;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          font-size: 28px;
+          margin-bottom: 14px;
         }
 
-        .service-card h3 {
-          font-size: 15px;
-          margin: 0 0 10px;
+        .beautician-card h3 {
+          font-size: 16px;
+          margin: 0 0 7px;
         }
 
-        .service-price {
-          color: #87531f;
-          font-size: 17px;
-          font-weight: 600;
-        }
-
-        .service-duration {
+        .beautician-email {
           display: block;
           color: #81766c;
           font-size: 12px;
-          margin-top: 5px;
+          overflow-wrap: anywhere;
+        }
+
+        .beautician-specialization {
+          display: block;
+          color: #87531f;
+          font-size: 12px;
+          line-height: 1.6;
+          margin-top: 9px;
         }
 
         .selected-label {
           display: block;
           color: #87531f;
           font-size: 11px;
-          margin-top: 9px;
+          margin-top: 12px;
+          font-weight: 600;
         }
 
         .booking-field {
@@ -289,12 +338,18 @@ const nav = useNavigate();
           border-color: #b78143;
         }
 
+        .booking-field input:read-only {
+          background: #f8f1e8;
+          color: #76695e;
+        }
+
         .booking-summary {
           background: #f8eddd;
           border-radius: 9px;
           padding: 15px;
           display: flex;
           justify-content: space-between;
+          gap: 10px;
           margin: 20px 0;
           font-size: 13px;
         }
@@ -334,6 +389,25 @@ const nav = useNavigate();
           grid-column: 1 / -1;
         }
 
+        .selected-service {
+          background: #f8eddd;
+          padding: 14px;
+          border-radius: 9px;
+          margin-bottom: 20px;
+        }
+
+        .selected-service small {
+          color: #81766c;
+          display: block;
+          margin-bottom: 6px;
+        }
+
+        .selected-service strong {
+          color: #87531f;
+          font-family: Georgia, serif;
+          font-size: 18px;
+        }
+
         @media (max-width: 800px) {
           .booking-layout {
             grid-template-columns: 1fr;
@@ -349,7 +423,7 @@ const nav = useNavigate();
         }
 
         @media (max-width: 420px) {
-          .service-cards {
+          .beautician-cards {
             grid-template-columns: 1fr;
           }
 
@@ -366,63 +440,73 @@ const nav = useNavigate();
           <span>BEAUTY & GLOW SALON</span>
           <h1>Book Your Appointment</h1>
           <p>
-            Choose your treatment and enjoy a little time for yourself.
+            Choose your beautician and enjoy a little time for yourself.
           </p>
         </div>
 
         <div className="booking-layout">
 
-          {/* Services */}
+          {/* Beauticians */}
           <section className="booking-section">
 
-            <h2>Choose Your Service</h2>
+            <h2>Choose Your Beautician</h2>
 
             <p className="booking-subtitle">
-              Select a service card to continue.
+              Select a beautician for your appointment.
             </p>
 
-            <div className="service-cards">
+            <div className="beautician-cards">
 
-              {loading ? (
+              {beauticianLoading ? (
                 <div className="booking-empty">
-                  Loading services...
+                  Loading beauticians...
                 </div>
-              ) : services.length === 0 ? (
+              ) : beauticians.length === 0 ? (
                 <div className="booking-empty">
-                  No services available.
+                  No beauticians available.
                 </div>
               ) : (
-                services.map((item) => (
-
+                beauticians.map((item) => (
                   <button
                     type="button"
                     key={item._id}
                     className={
-                      service === item.serviceName
-                        ? "service-card selected"
-                        : "service-card"
+                      beauticianId === item._id
+                        ? "beautician-card selected"
+                        : "beautician-card"
                     }
-                    onClick={() => setService(item.serviceName)}
+                    onClick={() => setBeauticianId(item._id)}
                   >
 
-                    <span className="service-icon">✦</span>
+                    {item.profileImage ? (
+                      <img
+                        src={item.profileImage}
+                        alt={item.name}
+                        className="beautician-avatar"
+                        onError={(e) => {
+                          e.currentTarget.style.display = "none";
+                        }}
+                      />
+                    ) : (
+                      <div className="beautician-icon">
+                        ✦
+                      </div>
+                    )}
 
-                    <h3>{item.serviceName}</h3>
+                    <h3>{item.name}</h3>
 
-                    <span className="service-price">
-                      ₹{Number(item.price || 0).toLocaleString("en-IN")}
+                    <span className="beautician-email">
+                      {item.email}
                     </span>
 
-                    <span className="service-duration">
-                      {item.duration
-                        ? `${item.duration} minutes`
-                        : ""}
+                    <span className="beautician-specialization">
+                      Specialization: {item.specialization || "Not specified"}
                     </span>
 
                     <span className="selected-label">
-                      {service === item.serviceName
+                      {beauticianId === item._id
                         ? "✓ Selected"
-                        : "Select service"}
+                        : "Select Beautician"}
                     </span>
 
                   </button>
@@ -441,11 +525,52 @@ const nav = useNavigate();
               Complete the form to continue.
             </p>
 
+            <div className="selected-service">
+              <small>Selected Service</small>
+
+              <strong>
+                {serviceLoading
+                  ? "Loading service..."
+                  : service?.serviceName || "Service not found"}
+              </strong>
+            </div>
+
             <form onSubmit={handleSubmit}>
 
               <div className="booking-field">
-                <label>Appointment Date *</label>
+                <label>Full Name *</label>
+                <input
+                  type="text"
+                  value={name}
+                  readOnly
+                  required
+                />
+              </div>
 
+              <div className="booking-field">
+                <label>Email Address</label>
+                <input
+                  type="email"
+                  value={email}
+                  readOnly
+                />
+              </div>
+
+              <div className="booking-field">
+                <label>Phone Number *</label>
+                <input
+                  type="tel"
+                  placeholder="10-digit mobile number"
+                  value={phone}
+                  maxLength={10}
+                  onChange={(e) => setPhone(e.target.value)}
+                  pattern="[6-9][0-9]{9}"
+                  required
+                />
+              </div>
+
+              <div className="booking-field">
+                <label>Appointment Date *</label>
                 <input
                   type="date"
                   value={date}
@@ -482,55 +607,31 @@ const nav = useNavigate();
                 </select>
               </div>
 
-              <div className="booking-field">
-                <label>Full Name *</label>
-
-                <input
-                  type="text"
-                  placeholder="Enter your full name"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  required
-                />
-              </div>
-
-              <div className="booking-field">
-                <label>Phone Number *</label>
-
-                <input
-                  type="tel"
-                  placeholder="10-digit mobile number"
-                  value={phone}
-                  maxLength={10}
-                  onChange={(e) => setPhone(e.target.value)}
-                  pattern="[6-9][0-9]{9}"
-                  required
-                />
-              </div>
-
               <div className="booking-summary">
-                <span>{service || "No service selected"}</span>
+                <span>
+                  {service?.serviceName || "No service selected"}
+                </span>
 
                 <strong>
-                  ₹
-                  {Number(
-                    services.find(
-                      (item) => item.serviceName === service
-                    )?.price || 0
-                  ).toLocaleString("en-IN")}
+                  ₹{Number(service?.price || 0).toLocaleString("en-IN")}
                 </strong>
               </div>
 
               <button
                 className="booking-button"
                 type="submit"
-                disabled={booking || loading || services.length === 0}
+                disabled={
+                  booking ||
+                  serviceLoading ||
+                  beauticianLoading ||
+                  !service ||
+                  beauticians.length === 0
+                }
               >
                 {booking ? "Booking..." : "Book Appointment"}
               </button>
 
             </form>
-
           </section>
 
         </div>

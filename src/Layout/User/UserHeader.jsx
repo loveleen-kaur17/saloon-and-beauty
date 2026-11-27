@@ -97,7 +97,7 @@ export default function UserHeader() {
     ],
 
     2: [
-      { name: "My Profile", path: "/profile" },
+      { name: "My Profile", path: "/userprofile" },
       { name: "My Appointments", path: "/my-appointments" },
       { name: "My Beautician", path: "/my-beautician" }
     ],

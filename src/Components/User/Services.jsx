@@ -72,13 +72,12 @@ useEffect(() => {
         </strong>
 
         <small>Starting From</small>
-
-        <Link
-          to={`/servicedetail/${item._id}`}
-          className="glow-book-button"
-        >
-          Explore Service <span>→</span>
-        </Link>
+<Link
+  to={`/servicedetail/${item._id}`}
+  className="glow-book-button"
+>
+  Explore Service <span>→</span>
+</Link>
 
       </div>
 

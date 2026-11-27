@@ -48,3 +48,6 @@ export const MYPROFILE = "/profile";
 
 // Instructor / Beautician API
 export const INSTRUCTORS = "/user/instructors";
+
+export const UPDATEPROFILE = "/profile/update";
+export const CHANGEPASSWORD = "/changepassword";

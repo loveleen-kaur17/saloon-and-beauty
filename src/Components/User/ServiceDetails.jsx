@@ -288,12 +288,12 @@ if (!service) {
             </div>
 
             <Link
-              to="/bookappointment"
-              state={{ service: service.serviceName }}
-              className="detail-book-btn"
-            >
-              Book Now →
-            </Link>
+  to={`/bookappointment/${service._id}`}
+  state={{ service: service }}
+  className="detail-book-btn"
+>
+  Book Now →
+</Link>
 
             <br />
 
