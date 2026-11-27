@@ -1,17 +1,16 @@
-
 import { useState, useEffect } from "react";
-import { GetAllUsers } from "../../services/AdminService";
+import {GetAllUsers,ToggleUserStatus} from "../../services/AdminService";
 
 export default function ManageUsers() {
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("All");
   const [selectedUser, setSelectedUser] = useState(null);
+  const [updatingUsers, setUpdatingUsers] = useState([]);
 
-  // GET ALL USERS FROM BACKEND
+  // GET ONLY CUSTOMER USERS
   const getUsers = async () => {
     try {
       setLoading(true);
@@ -20,12 +19,15 @@ export default function ManageUsers() {
       const response = await GetAllUsers();
 
       if (response.data.success) {
-        // Only customer users (userType 2)
-        const customerUsers = response.data.data
+        const allUsers = response.data.data || [];
+
+        // Only userType 2 (Customer/User)
+        const customerUsers = allUsers
           .filter((user) => Number(user.userType) === 2)
           .map((user) => ({
             ...user,
-            status: user.status === true ? "Active" : "Inactive",
+            status:
+              user.status === true || user.status === "true"
           }));
 
         setUsers(customerUsers);
@@ -35,7 +37,8 @@ export default function ManageUsers() {
     } catch (err) {
       console.error("Get Users Error:", err);
       setError(
-        err.response?.data?.message || "Something went wrong while loading users."
+        err.response?.data?.message ||
+        "Something went wrong while loading users."
       );
     } finally {
       setLoading(false);
@@ -46,7 +49,127 @@ export default function ManageUsers() {
     getUsers();
   }, []);
 
-  // SEARCH AND STATUS FILTER
+  // TOGGLE USER STATUS - BACKEND
+  const toggleStatus = async (id) => {
+    const currentUser = users.find((user) => user._id === id);
+
+    if (!currentUser || updatingUsers.includes(id)) return;
+
+    const oldStatus = currentUser.status;
+    const newStatus = !oldStatus;
+
+    setUpdatingUsers((prev) => [...prev, id]);
+
+    // Instant UI update without page refresh
+    setUsers((prevUsers) =>
+      prevUsers.map((user) =>
+        user._id === id
+          ? { ...user, status: newStatus }
+          : user
+      )
+    );
+
+    setSelectedUser((prev) =>
+      prev && prev._id === id
+        ? { ...prev, status: newStatus }
+        : prev
+    );
+
+    try {
+      const response = await ToggleUserStatus({
+        _id: id
+      });
+
+      if (!response.data.success) {
+        throw new Error(
+          response.data.message || "Status update failed"
+        );
+      }
+
+      const updatedUser = response.data.data;
+
+      const finalStatus =
+        updatedUser.status === true ||
+        updatedUser.status === "true";
+
+      setUsers((prevUsers) =>
+        prevUsers.map((user) =>
+          user._id === id
+            ? {
+                ...user,
+                ...updatedUser,
+                status: finalStatus
+              }
+            : user
+        )
+      );
+
+      setSelectedUser((prev) =>
+        prev && prev._id === id
+          ? {
+              ...prev,
+              ...updatedUser,
+              status: finalStatus
+            }
+          : prev
+      );
+
+    } catch (err) {
+      console.error("Toggle User Status Error:", err);
+
+      // Revert if API fails
+      setUsers((prevUsers) =>
+        prevUsers.map((user) =>
+          user._id === id
+            ? { ...user, status: oldStatus }
+            : user
+        )
+      );
+
+      setSelectedUser((prev) =>
+        prev && prev._id === id
+          ? { ...prev, status: oldStatus }
+          : prev
+      );
+
+      alert(
+        err.response?.data?.message ||
+        err.message ||
+        "Unable to update user status"
+      );
+
+    } finally {
+      setUpdatingUsers((prev) =>
+        prev.filter((userId) => userId !== id)
+      );
+    }
+  };
+
+  // DELETE USER - LOCAL ONLY
+  const deleteUser = (id) => {
+    if (window.confirm("Are you sure you want to delete this user?")) {
+      setUsers((prevUsers) =>
+        prevUsers.filter((user) => user._id !== id)
+      );
+
+      if (selectedUser?._id === id) {
+        setSelectedUser(null);
+      }
+    }
+  };
+
+  // DATE FORMAT
+  const formatDate = (date) => {
+    if (!date) return "N/A";
+
+    return new Date(date).toLocaleDateString("en-IN", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric"
+    });
+  };
+
+  // SEARCH AND FILTER
   const filteredUsers = users.filter((user) => {
     const name = (user.name || "").toLowerCase();
     const email = (user.email || "").toLowerCase();
@@ -58,61 +181,30 @@ export default function ManageUsers() {
       phone.includes(search);
 
     const matchesStatus =
-      statusFilter === "All" || user.status === statusFilter;
+      statusFilter === "All" ||
+      (statusFilter === "Active" && user.status === true) ||
+      (statusFilter === "Inactive" && user.status === false);
 
     return matchesSearch && matchesStatus;
   });
 
-  // LOCAL STATUS CHANGE ONLY
-  const toggleStatus = (id) => {
-    setUsers((previousUsers) =>
-      previousUsers.map((user) =>
-        user._id === id
-          ? {
-              ...user,
-              status: user.status === "Active" ? "Inactive" : "Active",
-            }
-          : user
-      )
-    );
-  };
-
-  // LOCAL DELETE ONLY
-  const deleteUser = (id) => {
-    if (window.confirm("Are you sure you want to delete this user?")) {
-      setUsers((previousUsers) =>
-        previousUsers.filter((user) => user._id !== id)
-      );
-    }
-  };
-
-  // DATE FORMAT
-  const formatDate = (date) => {
-    if (!date) return "N/A";
-
-    return new Date(date).toLocaleDateString("en-IN", {
-      day: "2-digit",
-      month: "short",
-      year: "numeric",
-    });
-  };
-
   return (
     <div className="manage-users-page">
+
       <style>{`
+
         .manage-users-page {
           padding: 28px;
           min-height: 100vh;
           background: #faf7f2;
           color: #49372e;
+          box-sizing: border-box;
         }
 
         .users-header {
           display: flex;
           justify-content: space-between;
           align-items: center;
-          flex-wrap: wrap;
-          gap: 15px;
           margin-bottom: 25px;
         }
 
@@ -194,13 +286,8 @@ export default function ManageUsers() {
         }
 
         .users-search {
-          width: 250px;
+          width: 270px;
           max-width: 100%;
-        }
-
-        .users-search:focus,
-        .users-filter:focus {
-          border-color: #ad895d;
         }
 
         .users-table-wrapper {
@@ -220,6 +307,7 @@ export default function ManageUsers() {
           border-bottom: 1px solid #f0e9e1;
           text-align: left;
           font-size: 13px;
+          vertical-align: middle;
         }
 
         .users-table th {
@@ -241,22 +329,67 @@ export default function ManageUsers() {
           font-weight: 600;
         }
 
-        .user-status {
+        .user-toggle-wrapper {
+          display: flex;
+          align-items: center;
+        }
+
+        .user-toggle {
+          position: relative;
           display: inline-block;
-          padding: 6px 10px;
-          border-radius: 20px;
-          font-size: 11px;
-          font-weight: 600;
+          width: 44px;
+          height: 24px;
+          flex-shrink: 0;
+          cursor: pointer;
         }
 
-        .user-status.active {
-          background: #e8f5e9;
-          color: #2e7d32;
+        .user-toggle input {
+          position: absolute;
+          width: 1px;
+          height: 1px;
+          opacity: 0;
+          pointer-events: none;
         }
 
-        .user-status.inactive {
-          background: #fbe9e7;
-          color: #c62828;
+        .user-toggle-slider {
+          position: absolute;
+          inset: 0;
+          background: #c9c1b9;
+          border-radius: 30px;
+          transition: background 0.25s ease;
+          cursor: pointer;
+        }
+
+        .user-toggle-slider::before {
+          content: "";
+          position: absolute;
+          width: 18px;
+          height: 18px;
+          left: 3px;
+          top: 3px;
+          background: #ffffff;
+          border-radius: 50%;
+          transition: transform 0.25s ease;
+          box-shadow: 0 1px 3px rgba(0,0,0,0.15);
+          pointer-events: none;
+        }
+
+        .user-toggle input:checked + .user-toggle-slider {
+          background: #4caf68;
+        }
+
+        .user-toggle input:checked + .user-toggle-slider::before {
+          transform: translateX(20px);
+        }
+
+        .user-toggle input:focus-visible + .user-toggle-slider {
+          outline: 2px solid #a77b45;
+          outline-offset: 2px;
+        }
+
+        .user-toggle input:disabled + .user-toggle-slider {
+          opacity: 0.6;
+          cursor: not-allowed;
         }
 
         .user-actions {
@@ -276,11 +409,6 @@ export default function ManageUsers() {
 
         .user-view-btn {
           background: #f3e7d8;
-          color: #654735;
-        }
-
-        .user-toggle-btn {
-          background: #f7f0e7;
           color: #654735;
         }
 
@@ -359,8 +487,10 @@ export default function ManageUsers() {
             flex: 1;
           }
         }
+
       `}</style>
 
+      {/* HEADER */}
       <div className="users-header">
         <div>
           <h2>Manage Users</h2>
@@ -368,8 +498,9 @@ export default function ManageUsers() {
         </div>
       </div>
 
-      {/* Statistics */}
+      {/* STATISTICS */}
       <div className="users-stats">
+
         <div className="users-stat-card">
           <p>Total Users</p>
           <h3>{users.length}</h3>
@@ -378,24 +509,27 @@ export default function ManageUsers() {
         <div className="users-stat-card">
           <p>Active Users</p>
           <h3>
-            {users.filter((user) => user.status === "Active").length}
+            {users.filter((user) => user.status === true).length}
           </h3>
         </div>
 
         <div className="users-stat-card">
           <p>Inactive Users</p>
           <h3>
-            {users.filter((user) => user.status === "Inactive").length}
+            {users.filter((user) => user.status === false).length}
           </h3>
         </div>
+
       </div>
 
-      {/* Users Table */}
+      {/* USERS TABLE */}
       <div className="users-list-card">
+
         <div className="users-list-top">
           <h3>All Users</h3>
 
           <div className="users-filters">
+
             <input
               className="users-search"
               type="text"
@@ -413,11 +547,14 @@ export default function ManageUsers() {
               <option value="Active">Active</option>
               <option value="Inactive">Inactive</option>
             </select>
+
           </div>
         </div>
 
         <div className="users-table-wrapper">
+
           <table className="users-table">
+
             <thead>
               <tr>
                 <th>No.</th>
@@ -431,21 +568,29 @@ export default function ManageUsers() {
             </thead>
 
             <tbody>
+
               {loading ? (
+
                 <tr>
                   <td colSpan="7" className="users-empty">
                     Loading users...
                   </td>
                 </tr>
+
               ) : error ? (
+
                 <tr>
                   <td colSpan="7" className="users-empty">
                     {error}
                   </td>
                 </tr>
+
               ) : filteredUsers.length > 0 ? (
+
                 filteredUsers.map((user, index) => (
+
                   <tr key={user._id}>
+
                     <td>{index + 1}</td>
 
                     <td>
@@ -456,22 +601,30 @@ export default function ManageUsers() {
                     </td>
 
                     <td>{user.email || "N/A"}</td>
+
                     <td>{user.phone || "N/A"}</td>
+
                     <td>{formatDate(user.createdAt)}</td>
 
                     <td>
-                      <span
-                        className={`user-status ${
-                          user.status === "Active" ? "active" : "inactive"
-                        }`}
-                      >
-                        {user.status}
-                      </span>
+                      <div className="user-toggle-wrapper">
+                        <label className="user-toggle">
+                          <input
+                            type="checkbox"
+                            checked={user.status}
+                            disabled={updatingUsers.includes(user._id)}
+                            onChange={() => toggleStatus(user._id)}
+                          />
+                          <span className="user-toggle-slider"></span>
+                        </label>
+                      </div>
                     </td>
 
                     <td>
                       <div className="user-actions">
+
                         <button
+                          type="button"
                           className="user-action-btn user-view-btn"
                           onClick={() => setSelectedUser(user)}
                         >
@@ -479,37 +632,38 @@ export default function ManageUsers() {
                         </button>
 
                         <button
-                          className="user-action-btn user-toggle-btn"
-                          onClick={() => toggleStatus(user._id)}
-                        >
-                          {user.status === "Active"
-                            ? "Deactivate"
-                            : "Activate"}
-                        </button>
-
-                        <button
+                          type="button"
                           className="user-action-btn user-delete-btn"
                           onClick={() => deleteUser(user._id)}
                         >
                           Delete
                         </button>
+
                       </div>
                     </td>
+
                   </tr>
+
                 ))
+
               ) : (
+
                 <tr>
                   <td colSpan="7" className="users-empty">
                     No users found.
                   </td>
                 </tr>
+
               )}
+
             </tbody>
+
           </table>
+
         </div>
       </div>
 
-      {/* User Details Modal */}
+      {/* USER DETAILS MODAL */}
       {selectedUser && (
         <div
           className="user-modal-backdrop"
@@ -519,25 +673,42 @@ export default function ManageUsers() {
             className="user-modal"
             onClick={(e) => e.stopPropagation()}
           >
+
             <h3>User Details</h3>
 
-            <p><strong>Name:</strong> {selectedUser.name || "N/A"}</p>
-            <p><strong>Email:</strong> {selectedUser.email || "N/A"}</p>
-            <p><strong>Phone:</strong> {selectedUser.phone || "N/A"}</p>
+            <p>
+              <strong>Name:</strong> {selectedUser.name || "N/A"}
+            </p>
+
+            <p>
+              <strong>Email:</strong> {selectedUser.email || "N/A"}
+            </p>
+
+            <p>
+              <strong>Phone:</strong> {selectedUser.phone || "N/A"}
+            </p>
+
             <p>
               <strong>Joined:</strong> {formatDate(selectedUser.createdAt)}
             </p>
-            <p><strong>Status:</strong> {selectedUser.status}</p>
+
+            <p>
+              <strong>Status:</strong>
+              {selectedUser.status ? " Active" : " Inactive"}
+            </p>
 
             <button
+              type="button"
               className="user-modal-close"
               onClick={() => setSelectedUser(null)}
             >
               Close
             </button>
+
           </div>
         </div>
       )}
+
     </div>
   );
 }

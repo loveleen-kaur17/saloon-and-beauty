@@ -2,7 +2,7 @@
 import { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
-import {Singlecourse,Updatecoure} from "../../../services/AdminService";
+import {Singlecourse,UpdateCourse} from "../../../services/AdminService";
 
 export default function EditCourse() {
   const { id } = useParams();
@@ -95,7 +95,7 @@ export default function EditCourse() {
         status: status === "true"
       };
 
-      const res = await Updatecoure(formData);
+      const res = await UpdateCourse(formData);
 
       console.log("Update Course Response:", res.data);
 

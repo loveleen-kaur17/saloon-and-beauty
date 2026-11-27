@@ -1,8 +1,9 @@
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
 import { Register } from "../../services/AuthService";
+import { GetPublicCategories } from "../../services/AdminService";
 
 export default function Registers() {
   const nav = useNavigate();
@@ -13,9 +14,60 @@ export default function Registers() {
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [userType, setUserType] = useState("3");
+
   const [message, setMessage] = useState("");
   const [agree, setAgree] = useState(false);
   const [loading, setLoading] = useState(false);
+
+  // Beautician specialization states
+  const [categories, setCategories] = useState([]);
+  const [specialization, setSpecialization] = useState("");
+  const [categoryLoading, setCategoryLoading] = useState(false);
+
+  // Beautician select karan te PUBLIC categories load hon gian
+  useEffect(() => {
+    if (userType !== "4") {
+      setSpecialization("");
+      return;
+    }
+
+    const fetchCategories = async () => {
+      try {
+        setCategoryLoading(true);
+
+        // Public API - token required nahi
+        const res = await GetPublicCategories();
+        const responseData = res?.data ?? res;
+
+        if (
+          responseData?.success &&
+          Array.isArray(responseData?.data)
+        ) {
+          setCategories(responseData.data);
+        } else {
+          setCategories([]);
+
+          toast.error(
+            responseData?.message || "Categories load nahi ho sakiyan"
+          );
+        }
+      } catch (error) {
+        console.log("CATEGORY LOAD ERROR:", error);
+        console.log("CATEGORY BACKEND ERROR:", error.response?.data);
+
+        setCategories([]);
+
+        toast.error(
+          error.response?.data?.message ||
+          "Categories load nahi ho sakiyan"
+        );
+      } finally {
+        setCategoryLoading(false);
+      }
+    };
+
+    fetchCategories();
+  }, [userType]);
 
   // Registration Function
   const handleSubmit = async (e) => {
@@ -40,11 +92,18 @@ export default function Registers() {
       return;
     }
 
-    // if (!agree) {
-    //   setMessage("Please accept Terms & Conditions");
-    //   toast.error("Please accept Terms & Conditions");
-    //   return;
-    // }
+    if (userType === "4" && !specialization) {
+      setMessage("Please select your specialization");
+      toast.error("Please select your specialization");
+      return;
+    }
+
+    // Terms validation
+    if (!agree) {
+      setMessage("Please accept Terms & Conditions");
+      toast.error("Please accept Terms & Conditions");
+      return;
+    }
 
     try {
       setLoading(true);
@@ -55,38 +114,31 @@ export default function Registers() {
         phone: phone.trim(),
         password: password,
         userType: Number(userType),
+
+        ...(userType === "4" ? { specialization } : {}),
       };
 
       const res = await Register(payload);
 
       console.log("REGISTER RESPONSE:", res);
 
-      // Axios response handle
       const responseData = res?.data ?? res;
 
-      // Check backend success response
-     const isSuccess =
-  responseData?.success === true ||
-  responseData?.status === 200 ||
-  responseData?.status === true;
+      const isSuccess =
+        responseData?.success === true ||
+        responseData?.status === 200 ||
+        responseData?.status === true;
 
-if (isSuccess) {
-  const roleName =
-    userType === "2"
-      ? "User"
-      : userType === "3"
-      ? "Student"
-      : "Beautician";
+      if (isSuccess) {
+        const roleName =
+          userType === "2"
+            ? "User"
+            : userType === "3"
+            ? "Student"
+            : "Beautician";
 
-  toast.success(`${roleName} registered successfully!`);
+        toast.success(`${roleName} registered successfully!`);
 
-  nav("/login", {
-    state: {
-      userType: Number(userType),
-    },
-  });
-
-        // Login page te navigate
         setTimeout(() => {
           nav("/login", {
             state: {
@@ -94,7 +146,6 @@ if (isSuccess) {
             },
           });
         }, 1000);
-
       } else {
         const errorMessage = responseData?.message;
 
@@ -105,7 +156,6 @@ if (isSuccess) {
         setMessage(finalMessage);
         toast.error(finalMessage);
       }
-
     } catch (err) {
       console.log("REGISTER ERROR:", err);
       console.log("BACKEND ERROR:", err.response?.data);
@@ -118,7 +168,6 @@ if (isSuccess) {
 
       setMessage(finalMessage);
       toast.error(finalMessage);
-
     } finally {
       setLoading(false);
     }
@@ -144,14 +193,18 @@ if (isSuccess) {
             <div className="bg-reg-line"></div>
 
             <h3>
-              Join Our Community<br />
-              And Start Your<br />
+              Join Our Community
+              <br />
+              And Start Your
+              <br />
               Beauty Journey
             </h3>
 
             <p className="bg-reg-note">
-              Look Good.<br />
-              Feel Good.<br />
+              Look Good.
+              <br />
+              Feel Good.
+              <br />
               Be Your Best ♡
             </p>
           </div>
@@ -228,7 +281,6 @@ if (isSuccess) {
 
               {/* Register As */}
               <div className="bg-role-section">
-
                 <h3 className="bg-role-heading">
                   Register As
                 </h3>
@@ -248,9 +300,7 @@ if (isSuccess) {
                     onClick={() => setUserType("3")}
                   >
                     <span className="bg-role-icon">♕</span>
-
                     <strong>Student</strong>
-
                     <small>Learn beauty skills</small>
 
                     {userType === "3" && (
@@ -267,9 +317,7 @@ if (isSuccess) {
                     onClick={() => setUserType("4")}
                   >
                     <span className="bg-role-icon">✦</span>
-
                     <strong>Beautician</strong>
-
                     <small>Teach and create</small>
 
                     {userType === "4" && (
@@ -277,7 +325,7 @@ if (isSuccess) {
                     )}
                   </button>
 
-                  {/* User / Customer */}
+                  {/* User */}
                   <button
                     type="button"
                     className={`bg-role-card ${
@@ -286,9 +334,7 @@ if (isSuccess) {
                     onClick={() => setUserType("2")}
                   >
                     <span className="bg-role-icon">♡</span>
-
                     <strong>User</strong>
-
                     <small>Book beauty services</small>
 
                     {userType === "2" && (
@@ -299,9 +345,47 @@ if (isSuccess) {
                 </div>
               </div>
 
+              {/* Beautician Specialization */}
+              {userType === "4" && (
+                <div className="bg-specialization-field">
+
+                  <label htmlFor="specialization">
+                    Select Specialization
+                  </label>
+
+                  <select
+                    id="specialization"
+                    value={specialization}
+                    onChange={(e) => setSpecialization(e.target.value)}
+                    required
+                    disabled={categoryLoading}
+                  >
+                    <option value="">
+                      {categoryLoading
+                        ? "Loading categories..."
+                        : "Choose your specialization"}
+                    </option>
+
+                    {categories.map((category) => (
+                      <option
+                        key={category._id}
+                        value={category.categoryName}
+                      >
+                        {category.categoryName}
+                      </option>
+                    ))}
+                  </select>
+
+                  {!categoryLoading && categories.length === 0 && (
+                    <small className="bg-specialization-help">
+                      No active categories found. Please add categories from Admin.
+                    </small>
+                  )}
+                </div>
+              )}
+
               {/* Terms & Conditions */}
               <label className="bg-reg-terms">
-
                 <input
                   type="checkbox"
                   checked={agree}
@@ -314,7 +398,6 @@ if (isSuccess) {
                   {" "}and{" "}
                   <Link to="/privacy">Privacy Policy</Link>.
                 </span>
-
               </label>
 
               {/* Register Button */}
@@ -360,7 +443,6 @@ if (isSuccess) {
       </div>
 
       <style>{`
-
         .bg-register-page {
           min-height: 100vh;
           padding: 30px 18px;
@@ -580,6 +662,46 @@ if (isSuccess) {
           font-size: 11px;
         }
 
+        .bg-specialization-field {
+          display: flex;
+          flex-direction: column;
+          gap: 7px;
+          margin: 5px 0 8px;
+        }
+
+        .bg-specialization-field label {
+          color: #6D5140;
+          font-size: 12px;
+          font-weight: 600;
+        }
+
+        .bg-specialization-field select {
+          width: 100%;
+          box-sizing: border-box;
+          padding: 12px 14px;
+          border: 1px solid #E5D6C5;
+          border-radius: 9px;
+          background: #FFFCF7;
+          color: #4A342A;
+          font-size: 13px;
+          outline: none;
+        }
+
+        .bg-specialization-field select:focus {
+          border-color: #C6A66B;
+          box-shadow: 0 0 0 3px #C6A66B20;
+        }
+
+        .bg-specialization-field select:disabled {
+          opacity: 0.65;
+          cursor: wait;
+        }
+
+        .bg-specialization-help {
+          color: #A05B45;
+          font-size: 11px;
+        }
+
         .bg-reg-terms {
           display: flex;
           align-items: flex-start;
@@ -750,7 +872,6 @@ if (isSuccess) {
             font-size: 9px;
           }
         }
-
       `}</style>
     </>
   );

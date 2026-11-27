@@ -5,7 +5,12 @@ export const ADMIN_BASE_URL = BASE_URL + "/admin";
 export const CUSTOMER_BASE_URL = BASE_URL + "/api";
 export const STUDENT_BASE_URL = BASE_URL + "/student";
 export const BEAUTICIAN_BASE_URL = BASE_URL + "/beautician";
+
+// Protected Category API (Admin)
 export const CATEGORY_BASE_URL = BASE_URL + "/admin/category";
+
+// Public Category API (Registration)
+export const PUBLIC_CATEGORY_BASE_URL = CUSTOMER_BASE_URL + "/category";
 
 // Auth APIs
 export const REGISTER = "/register";
