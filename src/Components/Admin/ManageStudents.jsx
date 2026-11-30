@@ -1,7 +1,10 @@
 
 import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
-import { GetAllUsers } from "../../services/AdminService";
+import {
+  GetAllUsers,
+  ToggleUserStatus
+} from "../../services/AdminService";
 
 export default function ManageStudents() {
   const [students, setStudents] = useState([]);
@@ -10,8 +13,9 @@ export default function ManageStudents() {
   const [selectedStudent, setSelectedStudent] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [updatingIds, setUpdatingIds] = useState([]);
 
-  // GET ALL STUDENTS FROM API
+  // GET ALL STUDENTS
   const getStudents = async () => {
     try {
       setLoading(true);
@@ -26,9 +30,13 @@ export default function ManageStudents() {
             ...item,
             course: item.course || "N/A",
             enrollmentDate: item.createdAt
-              ? new Date(item.createdAt).toLocaleDateString("en-IN")
+              ? new Date(item.createdAt).toLocaleDateString("en-IN", {
+                  day: "2-digit",
+                  month: "short",
+                  year: "numeric"
+                })
               : "N/A",
-            status: item.status ? "Accepted" : "Rejected",
+            status: Boolean(item.status)
           }));
 
         setStudents(studentData);
@@ -45,14 +53,13 @@ export default function ManageStudents() {
     }
   };
 
-  // USE EFFECT
   useEffect(() => {
     getStudents();
   }, []);
 
   // COURSES
   const courses = [
-    ...new Set(students.map((student) => student.course)),
+    ...new Set(students.map((student) => student.course))
   ];
 
   // SEARCH AND FILTER
@@ -66,41 +73,96 @@ export default function ManageStudents() {
       (student.course || "").toLowerCase().includes(searchText);
 
     const matchesCourse =
-      selectedCourse === "All" || student.course === selectedCourse;
+      selectedCourse === "All" ||
+      student.course === selectedCourse;
 
     return matchesSearch && matchesCourse;
   });
 
-  // TOGGLE STATUS (FRONTEND ONLY)
-  const toggleStatus = (id) => {
-    setStudents((previousStudents) =>
-      previousStudents.map((student) =>
-        student._id === id
-          ? {
-              ...student,
-              status:
-                student.status === "Accepted" ? "Rejected" : "Accepted",
-            }
-          : student
+  // TOGGLE STUDENT STATUS - BACKEND
+  const toggleStatus = async (id) => {
+    const student = students.find((item) => item._id === id);
+
+    if (!student || updatingIds.includes(id)) return;
+
+    const previousStatus = student.status;
+    const newStatus = !previousStatus;
+
+    setUpdatingIds((previous) => [...previous, id]);
+
+    // Update UI immediately
+    setStudents((previous) =>
+      previous.map((item) =>
+        item._id === id
+          ? { ...item, status: newStatus }
+          : item
       )
     );
 
     setSelectedStudent((previous) =>
       previous?._id === id
-        ? {
-            ...previous,
-            status:
-              previous.status === "Accepted" ? "Rejected" : "Accepted",
-          }
+        ? { ...previous, status: newStatus }
         : previous
     );
+
+    try {
+      const response = await ToggleUserStatus({
+        _id: id
+      });
+
+      if (!response.data.success) {
+        throw new Error(
+          response.data.message || "Status update failed"
+        );
+      }
+
+      // Use backend status if returned
+      if (typeof response.data.data?.status === "boolean") {
+        const updatedStatus = response.data.data.status;
+
+        setStudents((previous) =>
+          previous.map((item) =>
+            item._id === id
+              ? { ...item, status: updatedStatus }
+              : item
+          )
+        );
+
+        setSelectedStudent((previous) =>
+          previous?._id === id
+            ? { ...previous, status: updatedStatus }
+            : previous
+        );
+      }
+    } catch (error) {
+      console.error("Student Status Error:", error);
+
+      // Restore previous status if API fails
+      setStudents((previous) =>
+        previous.map((item) =>
+          item._id === id
+            ? { ...item, status: previousStatus }
+            : item
+        )
+      );
+
+      setSelectedStudent((previous) =>
+        previous?._id === id
+          ? { ...previous, status: previousStatus }
+          : previous
+      );
+    } finally {
+      setUpdatingIds((previous) =>
+        previous.filter((item) => item !== id)
+      );
+    }
   };
 
   // DELETE STUDENT (FRONTEND ONLY)
   const deleteStudent = (id) => {
     if (window.confirm("Are you sure you want to delete this student?")) {
-      setStudents((previousStudents) =>
-        previousStudents.filter((student) => student._id !== id)
+      setStudents((previous) =>
+        previous.filter((student) => student._id !== id)
       );
 
       if (selectedStudent?._id === id) {
@@ -241,7 +303,7 @@ export default function ManageStudents() {
         }
 
         .student-table thead {
-          background: #eee3d5;
+          background: #fbf9f6;
         }
 
         .student-table th {
@@ -272,80 +334,101 @@ export default function ManageStudents() {
           font-weight: 600;
         }
 
-        .student-status {
+        /* TOGGLE SWITCH */
+        .student-switch {
+          position: relative;
           display: inline-block;
-          padding: 6px 11px;
-          border-radius: 20px;
-          font-size: 12px;
-          font-weight: 600;
+          width: 49px;
+          height: 27px;
+          flex-shrink: 0;
         }
 
-        .student-status.accepted {
-          background: #e8f4e9;
-          color: #347343;
+        .student-switch input {
+          opacity: 0;
+          width: 0;
+          height: 0;
         }
 
-        .student-status.rejected {
-          background: #f5e8e4;
-          color: #a34d3f;
+        .student-slider {
+          position: absolute;
+          inset: 0;
+          cursor: pointer;
+          background: #c9c1b9;
+          border-radius: 30px;
+          transition: 0.25s;
         }
 
+        .student-slider::before {
+          position: absolute;
+          content: "";
+          width: 21px;
+          height: 21px;
+          left: 3px;
+          top: 3px;
+          background: white;
+          border-radius: 50%;
+          transition: 0.25s;
+          box-shadow: 0 1px 3px rgba(0,0,0,0.15);
+        }
+
+        .student-switch input:checked + .student-slider {
+          background: #48b16b;
+        }
+
+        .student-switch input:checked + .student-slider::before {
+          transform: translateX(22px);
+        }
+
+        .student-switch input:disabled + .student-slider {
+          cursor: wait;
+          opacity: 0.7;
+        }
+
+        /* ACTION ICON BUTTONS */
         .student-actions {
           display: flex;
           align-items: center;
-          gap: 7px;
-          flex-wrap: wrap;
+          gap: 10px;
         }
 
-        .student-action-btn {
+        .student-icon-btn {
+          width: 54px;
+          height: 45px;
           display: inline-flex;
           align-items: center;
           justify-content: center;
-          padding: 8px 10px;
           border: none;
-          border-radius: 5px;
-          font-size: 12px;
-          font-weight: 600;
-          text-decoration: none;
-          white-space: nowrap;
+          border-radius: 11px;
           cursor: pointer;
           transition: 0.2s;
         }
 
         .student-view-btn {
-          background: #eee3d5;
-          color: #654c36;
+          background: #f4e8d9;
+          color: #674d38;
         }
 
         .student-view-btn:hover {
-          background: #dfd0bb;
-        }
-
-        .student-edit-btn {
-          background: #f4e8d7;
-          color: #78552e;
-        }
-
-        .student-edit-btn:hover {
-          background: #e8d3b8;
-        }
-
-        .student-toggle-btn {
-          background: #eee7dc;
-          color: #654c36;
-        }
-
-        .student-toggle-btn:hover {
-          background: #dfd0bb;
+          background: #e9d6c0;
         }
 
         .student-delete-btn {
-          background: #f8e5e2;
-          color: #b13d32;
+          background: #fde7e7;
+          color: #ef2929;
         }
 
         .student-delete-btn:hover {
-          background: #f0ceca;
+          background: #f8d3d3;
+        }
+
+        .student-icon-btn svg {
+          width: 21px;
+          height: 21px;
+          stroke: currentColor;
+          fill: none;
+          stroke-width: 2;
+          stroke-linecap: round;
+          stroke-linejoin: round;
         }
 
         .student-empty {
@@ -461,10 +544,14 @@ export default function ManageStudents() {
       `}</style>
 
       <div className="manage-students">
+
+        {/* HEADER */}
         <div className="student-header">
           <div>
             <h2>Manage Students</h2>
-            <p>Manage your beauty academy students and enrollments.</p>
+            <p>
+              Manage your beauty academy students and enrollments.
+            </p>
           </div>
 
           <Link to="/admin/addstudent" className="student-add-btn">
@@ -472,7 +559,7 @@ export default function ManageStudents() {
           </Link>
         </div>
 
-        {/* Student Statistics */}
+        {/* STATISTICS */}
         <div className="student-stats">
           <div className="student-stat-card">
             <h3>{students.length}</h3>
@@ -481,24 +568,24 @@ export default function ManageStudents() {
 
           <div className="student-stat-card">
             <h3>
-              {students.filter((item) => item.status === "Accepted").length}
+              {students.filter((item) => item.status).length}
             </h3>
             <p>Accepted Students</p>
           </div>
 
           <div className="student-stat-card">
             <h3>
-              {students.filter((item) => item.status === "Rejected").length}
+              {students.filter((item) => !item.status).length}
             </h3>
             <p>Rejected Students</p>
           </div>
         </div>
 
-        {/* Search and Course Filter */}
+        {/* SEARCH AND FILTER */}
         <div className="student-filters">
           <input
             type="text"
-            placeholder="Search name, email, phone or course..."
+            placeholder="Search name, email or phone..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
@@ -517,7 +604,7 @@ export default function ManageStudents() {
           </select>
         </div>
 
-        {/* Students Table */}
+        {/* STUDENTS TABLE */}
         <div className="student-table-wrapper">
           <table className="student-table">
             <thead>
@@ -527,7 +614,7 @@ export default function ManageStudents() {
                 <th>Email</th>
                 <th>Phone</th>
                 <th>Course</th>
-                <th>Enrollment Date</th>
+                <th>Joined Date</th>
                 <th>Status</th>
                 <th>Actions</th>
               </tr>
@@ -550,49 +637,62 @@ export default function ManageStudents() {
                 filteredStudents.map((student, index) => (
                   <tr key={student._id}>
                     <td>{index + 1}</td>
-                    <td className="student-name">{student.name}</td>
+
+                    <td className="student-name">
+                      {student.name}
+                    </td>
+
                     <td>{student.email}</td>
                     <td>{student.phone}</td>
                     <td>{student.course}</td>
                     <td>{student.enrollmentDate}</td>
 
+                    {/* STATUS TOGGLE */}
                     <td>
-                      <span
-                        className={
-                          student.status === "Accepted"
-                            ? "student-status accepted"
-                            : "student-status rejected"
-                        }
-                      >
-                        {student.status}
-                      </span>
+                      <label className="student-switch">
+                        <input
+                          type="checkbox"
+                          checked={student.status}
+                          disabled={updatingIds.includes(student._id)}
+                          onChange={() => toggleStatus(student._id)}
+                        />
+                        <span className="student-slider"></span>
+                      </label>
                     </td>
 
+                    {/* ACTIONS */}
                     <td>
                       <div className="student-actions">
+
+                        {/* VIEW ICON */}
                         <button
                           type="button"
-                          className="student-action-btn student-view-btn"
+                          className="student-icon-btn student-view-btn"
+                          title="View Student"
                           onClick={() => setSelectedStudent(student)}
                         >
-                          View
+                          <svg viewBox="0 0 24 24">
+                            <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" />
+                            <circle cx="12" cy="12" r="3" />
+                          </svg>
                         </button>
 
+                        {/* DELETE ICON */}
                         <button
                           type="button"
-                          className="student-action-btn student-toggle-btn"
-                          onClick={() => toggleStatus(student._id)}
-                        >
-                          {student.status === "Accepted" ? "Rejected" : "Accepted"}
-                        </button>
-
-                        <button
-                          type="button"
-                          className="student-action-btn student-delete-btn"
+                          className="student-icon-btn student-delete-btn"
+                          title="Delete Student"
                           onClick={() => deleteStudent(student._id)}
                         >
-                          Delete
+                          <svg viewBox="0 0 24 24">
+                            <path d="M3 6h18" />
+                            <path d="M8 6V4h8v2" />
+                            <path d="m19 6-1 14H6L5 6" />
+                            <path d="M10 11v5" />
+                            <path d="M14 11v5" />
+                          </svg>
                         </button>
+
                       </div>
                     </td>
                   </tr>
@@ -608,7 +708,7 @@ export default function ManageStudents() {
           </table>
         </div>
 
-        {/* Student Details Modal */}
+        {/* STUDENT DETAILS MODAL */}
         {selectedStudent && (
           <div
             className="student-modal-overlay"
@@ -637,12 +737,13 @@ export default function ManageStudents() {
               </p>
 
               <p className="student-detail">
-                <strong>Enrollment Date:</strong>{" "}
+                <strong>Joined Date:</strong>{" "}
                 {selectedStudent.enrollmentDate}
               </p>
 
               <p className="student-detail">
-                <strong>Status:</strong> {selectedStudent.status}
+                <strong>Status:</strong>{" "}
+                {selectedStudent.status ? "Accepted" : "Rejected"}
               </p>
 
               <button
@@ -655,6 +756,7 @@ export default function ManageStudents() {
             </div>
           </div>
         )}
+
       </div>
     </>
   );

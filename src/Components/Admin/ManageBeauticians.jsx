@@ -1,7 +1,10 @@
 
 import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
-import { GetAllUsers } from "../../services/AdminService";
+import {
+  GetAllUsers,
+  ToggleUserStatus
+} from "../../services/AdminService";
 
 export default function ManageBeauticians() {
   const [beauticians, setBeauticians] = useState([]);
@@ -9,10 +12,11 @@ export default function ManageBeauticians() {
   const [error, setError] = useState("");
 
   const [search, setSearch] = useState("");
-  const [selectedSpecialization, setSelectedSpecialization] =useState("All");
+  const [selectedSpecialization, setSelectedSpecialization] = useState("All");
   const [selectedBeautician, setSelectedBeautician] = useState(null);
+  const [busyIds, setBusyIds] = useState([]);
 
-  // GET ALL BEAUTICIANS FROM BACKEND
+  // GET ALL BEAUTICIANS
   const getBeauticians = async () => {
     try {
       setLoading(true);
@@ -25,7 +29,7 @@ export default function ManageBeauticians() {
           .filter((item) => Number(item.userType) === 4)
           .map((item) => ({
             ...item,
-            status: item.status === true ? "Accepted" : "Rejected",
+            status: item.status === true,
             specialization: item.specialization || "N/A",
             experience: item.experience || "N/A",
           }));
@@ -38,7 +42,7 @@ export default function ManageBeauticians() {
       console.error("Beautician Error:", err);
       setError(
         err.response?.data?.message ||
-          "Something went wrong while loading beauticians."
+        "Something went wrong while loading beauticians."
       );
     } finally {
       setLoading(false);
@@ -49,7 +53,7 @@ export default function ManageBeauticians() {
     getBeauticians();
   }, []);
 
-  // SPECIALIZATION FILTER OPTIONS
+  // SPECIALIZATION OPTIONS
   const specializations = [
     ...new Set(
       beauticians
@@ -60,7 +64,7 @@ export default function ManageBeauticians() {
 
   // SEARCH AND FILTER
   const filteredBeauticians = beauticians.filter((item) => {
-    const searchText = search.toLowerCase();
+    const searchText = search.toLowerCase().trim();
 
     const matchesSearch =
       (item.name || "").toLowerCase().includes(searchText) ||
@@ -75,30 +79,90 @@ export default function ManageBeauticians() {
     return matchesSearch && matchesSpecialization;
   });
 
-  // LOCAL ACCEPT / REJECT
-  const toggleStatus = (id) => {
+  // BACKEND TOGGLE STATUS
+  const toggleStatus = async (id) => {
+    if (busyIds.includes(id)) return;
+
+    const currentBeautician = beauticians.find(
+      (item) => item._id === id
+    );
+
+    if (!currentBeautician) return;
+
+    const previousStatus = currentBeautician.status;
+    const newStatus = !previousStatus;
+
+    // Prevent repeated clicks
+    setBusyIds((previous) => [...previous, id]);
+
+    // Optimistic UI update (no page refresh)
     setBeauticians((previous) =>
       previous.map((item) =>
         item._id === id
-          ? {
-              ...item,
-              status:
-                item.status === "Accepted" ? "Rejected" : "Accepted",
-            }
+          ? { ...item, status: newStatus }
           : item
       )
     );
 
-    if (selectedBeautician?._id === id) {
-      setSelectedBeautician((previous) => ({
-        ...previous,
-        status:
-          previous.status === "Accepted" ? "Rejected" : "Accepted",
-      }));
+    setSelectedBeautician((previous) =>
+      previous?._id === id
+        ? { ...previous, status: newStatus }
+        : previous
+    );
+
+    try {
+      // SAME API FOR CUSTOMER, STUDENT AND BEAUTICIAN
+      const response = await ToggleUserStatus({ _id: id });
+
+      if (!response.data.success) {
+        throw new Error(
+          response.data.message || "Unable to update status"
+        );
+      }
+
+      // Use actual status returned by backend
+      const updatedStatus = response.data.data.status === true;
+
+      setBeauticians((previous) =>
+        previous.map((item) =>
+          item._id === id
+            ? { ...item, status: updatedStatus }
+            : item
+        )
+      );
+
+      setSelectedBeautician((previous) =>
+        previous?._id === id
+          ? { ...previous, status: updatedStatus }
+          : previous
+      );
+
+    } catch (err) {
+      console.error("Beautician Toggle Error:", err);
+
+      // Restore previous status if API fails
+      setBeauticians((previous) =>
+        previous.map((item) =>
+          item._id === id
+            ? { ...item, status: previousStatus }
+            : item
+        )
+      );
+
+      setSelectedBeautician((previous) =>
+        previous?._id === id
+          ? { ...previous, status: previousStatus }
+          : previous
+      );
+
+    } finally {
+      setBusyIds((previous) =>
+        previous.filter((item) => item !== id)
+      );
     }
   };
 
-  // LOCAL DELETE
+  // DELETE BEAUTICIAN (LOCAL ONLY)
   const deleteBeautician = (id) => {
     if (window.confirm("Are you sure you want to delete this beautician?")) {
       setBeauticians((previous) =>
@@ -121,6 +185,28 @@ export default function ManageBeauticians() {
       year: "numeric",
     });
   };
+
+  // EYE ICON
+  const EyeIcon = () => (
+    <svg width="21" height="21" viewBox="0 0 24 24"
+      fill="none" stroke="currentColor" strokeWidth="2"
+      strokeLinecap="round" strokeLinejoin="round">
+      <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" />
+      <circle cx="12" cy="12" r="3" />
+    </svg>
+  );
+
+  // TRASH ICON
+  const TrashIcon = () => (
+    <svg width="21" height="21" viewBox="0 0 24 24"
+      fill="none" stroke="currentColor" strokeWidth="2"
+      strokeLinecap="round" strokeLinejoin="round">
+      <path d="M3 6h18" />
+      <path d="M8 6V4h8v2" />
+      <path d="m19 6-1 14H6L5 6" />
+      <path d="M10 11v5M14 11v5" />
+    </svg>
+  );
 
   return (
     <>
@@ -157,7 +243,9 @@ export default function ManageBeauticians() {
         }
 
         .beautician-add-btn {
-          display: inline-block;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
           padding: 12px 20px;
           background: #a77b45;
           color: white;
@@ -185,7 +273,7 @@ export default function ManageBeauticians() {
           border: 1px solid #eee3d5;
           border-radius: 12px;
           padding: 22px;
-          box-shadow: 0 3px 12px rgba(73, 55, 46, 0.05);
+          box-shadow: 0 3px 12px rgba(73,55,46,0.05);
         }
 
         .beautician-stat-card h3 {
@@ -232,7 +320,7 @@ export default function ManageBeauticians() {
         .beautician-filters input:focus,
         .beautician-filters select:focus {
           border-color: #a77b45;
-          box-shadow: 0 0 0 3px rgba(167, 123, 69, 0.12);
+          box-shadow: 0 0 0 3px rgba(167,123,69,0.12);
         }
 
         .beautician-table-wrapper {
@@ -241,7 +329,7 @@ export default function ManageBeauticians() {
           background: white;
           border: 1px solid #eee3d5;
           border-radius: 12px;
-          box-shadow: 0 3px 12px rgba(73, 55, 46, 0.05);
+          box-shadow: 0 3px 12px rgba(73,55,46,0.05);
         }
 
         .beautician-table {
@@ -283,71 +371,116 @@ export default function ManageBeauticians() {
           color: #49372e;
         }
 
-        .beautician-status {
+        /* TOGGLE SWITCH */
+
+        .beautician-toggle-wrapper {
+          display: flex;
+          align-items: center;
+        }
+
+        .beautician-toggle {
+          position: relative;
           display: inline-block;
-          padding: 6px 11px;
-          border-radius: 20px;
-          font-size: 12px;
-          font-weight: 600;
+          width: 44px;
+          height: 24px;
+          flex-shrink: 0;
+          cursor: pointer;
+          user-select: none;
+          -webkit-tap-highlight-color: transparent;
         }
 
-        .beautician-status.accepted {
-          background: #e8f4e9;
-          color: #347343;
+        .beautician-toggle input {
+          display: none !important;
+          appearance: none !important;
+          -webkit-appearance: none !important;
         }
 
-        .beautician-status.rejected {
-          background: #f5e8e4;
-          color: #a34d3f;
+        .beautician-toggle-slider {
+          position: absolute;
+          inset: 0;
+          width: 44px;
+          height: 24px;
+          background: #c9c1b9;
+          border-radius: 30px;
+          cursor: pointer;
+          transition: background-color 0.25s ease;
+          outline: none !important;
+          border: none !important;
+          box-shadow: none !important;
         }
+
+        .beautician-toggle-slider::before {
+          content: "";
+          position: absolute;
+          width: 18px;
+          height: 18px;
+          left: 3px;
+          top: 3px;
+          background: white;
+          border-radius: 50%;
+          transform: translateX(0);
+          transition: transform 0.25s ease;
+        }
+
+        .beautician-toggle input:checked + .beautician-toggle-slider {
+          background: #4caf68;
+        }
+
+        .beautician-toggle input:checked + .beautician-toggle-slider::before {
+          transform: translateX(20px);
+        }
+
+        .beautician-toggle:focus,
+        .beautician-toggle:focus-within {
+          outline: none !important;
+          box-shadow: none !important;
+        }
+
+        /* ACTION BUTTONS */
 
         .beautician-actions {
           display: flex;
-          gap: 7px;
           align-items: center;
-          flex-wrap: wrap;
+          gap: 10px;
         }
 
         .beautician-action-btn {
+          width: 54px;
+          height: 44px;
           display: inline-flex;
           align-items: center;
           justify-content: center;
-          padding: 8px 10px;
           border: none;
-          border-radius: 5px;
-          font-size: 12px;
-          font-weight: 600;
-          text-decoration: none;
-          white-space: nowrap;
+          border-radius: 10px;
           cursor: pointer;
-          transition: 0.2s;
+          text-decoration: none;
+          transition: all 0.2s ease;
+          box-sizing: border-box;
         }
 
         .beautician-view-btn {
-          background: #eee3d5;
-          color: #654c36;
+          background: #f5e8d8;
+          color: #654735;
         }
 
         .beautician-view-btn:hover {
-          background: #dfd0bb;
-        }
-
-        .beautician-toggle-btn {
-          background: #eee7dc;
-          color: #654c36;
-        }
-
-        .beautician-toggle-btn:hover {
-          background: #dfd0bb;
+          background: #ead5bc;
+          transform: translateY(-2px);
         }
 
         .beautician-delete-btn {
-          background: #f8e5e2;
-          color: #b13d32;
+          background: #fde7e7;
+          color: #dc2626;
         }
 
         .beautician-delete-btn:hover {
-          background: #f0ceca;
+          background: #fbcaca;
+          transform: translateY(-2px);
+        }
+
+        .beautician-action-btn:focus-visible {
+          outline: 2px solid #a77b45;
+          outline-offset: 3px;
         }
 
         .beautician-empty {
@@ -355,6 +488,8 @@ export default function ManageBeauticians() {
           padding: 35px !important;
           color: #88766a !important;
         }
+
+        /* MODAL */
 
         .beautician-modal-overlay {
           position: fixed;
@@ -364,7 +499,7 @@ export default function ManageBeauticians() {
           align-items: center;
           justify-content: center;
           padding: 20px;
-          background: rgba(40, 29, 22, 0.55);
+          background: rgba(40,29,22,0.55);
         }
 
         .beautician-modal {
@@ -375,7 +510,7 @@ export default function ManageBeauticians() {
           background: #fffdf9;
           border: 1px solid #eee3d5;
           border-radius: 14px;
-          box-shadow: 0 10px 35px rgba(0, 0, 0, 0.15);
+          box-shadow: 0 10px 35px rgba(0,0,0,0.15);
         }
 
         .beautician-modal h3 {
@@ -411,104 +546,64 @@ export default function ManageBeauticians() {
           background: #79552f;
         }
 
-        @media (max-width: 768px) {
-          .manage-beauticians {
-            padding: 18px;
-          }
-
-          .beautician-header h2 {
-            font-size: 23px;
-          }
-
+        @media(max-width:768px) {
+          .manage-beauticians { padding: 18px; }
+          .beautician-header h2 { font-size: 23px; }
           .beautician-stats {
-            grid-template-columns: repeat(2, minmax(0, 1fr));
+            grid-template-columns: repeat(2,minmax(0,1fr));
             gap: 12px;
           }
-
-          .beautician-stat-card {
-            padding: 17px;
-          }
-
-          .beautician-filters {
-            flex-direction: column;
-          }
-
-          .beautician-filters select {
-            width: 100%;
-          }
+          .beautician-stat-card { padding: 17px; }
+          .beautician-filters { flex-direction: column; }
+          .beautician-filters select { width: 100%; }
         }
 
-        @media (max-width: 480px) {
-          .manage-beauticians {
-            padding: 12px;
-          }
-
-          .beautician-header h2 {
-            font-size: 21px;
-          }
-
+        @media(max-width:480px) {
+          .manage-beauticians { padding: 12px; }
+          .beautician-header h2 { font-size: 21px; }
           .beautician-add-btn {
             padding: 10px 13px;
             font-size: 12px;
           }
-
-          .beautician-stats {
-            grid-template-columns: 1fr;
-          }
-
-          .beautician-stat-card h3 {
-            font-size: 24px;
-          }
+          .beautician-stats { grid-template-columns: 1fr; }
+          .beautician-stat-card h3 { font-size: 24px; }
         }
       `}</style>
 
       <div className="manage-beauticians">
 
+        {/* HEADER */}
         <div className="beautician-header">
           <div>
             <h2>Manage Beauticians</h2>
             <p>Manage your salon beauticians and their details.</p>
           </div>
 
-          <Link
-            to="/admin/addbeautician"
-            className="beautician-add-btn"
-          >
+          <Link to="/admin/addbeautician" className="beautician-add-btn">
             + Add Beautician
           </Link>
         </div>
 
         {/* STATISTICS */}
         <div className="beautician-stats">
-
           <div className="beautician-stat-card">
             <h3>{beauticians.length}</h3>
             <p>Total Beauticians</p>
           </div>
 
           <div className="beautician-stat-card">
-            <h3>
-              {beauticians.filter(
-                (item) => item.status === "Accepted"
-              ).length}
-            </h3>
+            <h3>{beauticians.filter((item) => item.status).length}</h3>
             <p>Accepted Beauticians</p>
           </div>
 
           <div className="beautician-stat-card">
-            <h3>
-              {beauticians.filter(
-                (item) => item.status === "Rejected"
-              ).length}
-            </h3>
+            <h3>{beauticians.filter((item) => !item.status).length}</h3>
             <p>Rejected Beauticians</p>
           </div>
-
         </div>
 
         {/* SEARCH AND FILTER */}
         <div className="beautician-filters">
-
           <input
             type="text"
             placeholder="Search name, email, phone or specialization..."
@@ -528,14 +623,11 @@ export default function ManageBeauticians() {
               </option>
             ))}
           </select>
-
         </div>
 
-        {/* BEAUTICIAN TABLE */}
+        {/* TABLE */}
         <div className="beautician-table-wrapper">
-
           <table className="beautician-table">
-
             <thead>
               <tr>
                 <th>#</th>
@@ -549,7 +641,6 @@ export default function ManageBeauticians() {
             </thead>
 
             <tbody>
-
               {loading ? (
                 <tr>
                   <td colSpan="7" className="beautician-empty">
@@ -563,10 +654,8 @@ export default function ManageBeauticians() {
                   </td>
                 </tr>
               ) : filteredBeauticians.length > 0 ? (
-
                 filteredBeauticians.map((beautician, index) => (
                   <tr key={beautician._id}>
-
                     <td>{index + 1}</td>
 
                     <td className="beautician-name">
@@ -579,53 +668,48 @@ export default function ManageBeauticians() {
 
                     <td>{beautician.specialization}</td>
 
+                    {/* BACKEND CONNECTED TOGGLE */}
                     <td>
-                      <span
-                        className={
-                          beautician.status === "Accepted"
-                            ? "beautician-status accepted"
-                            : "beautician-status rejected"
-                        }
-                      >
-                        {beautician.status}
-                      </span>
+                      <div className="beautician-toggle-wrapper">
+                        <label className="beautician-toggle">
+                          <input
+                            type="checkbox"
+                            checked={beautician.status}
+                            disabled={busyIds.includes(beautician._id)}
+                            onChange={() => toggleStatus(beautician._id)}
+                          />
+
+                          <span className="beautician-toggle-slider"></span>
+                        </label>
+                      </div>
                     </td>
 
+                    {/* ACTION ICONS */}
                     <td>
                       <div className="beautician-actions">
-
                         <button
                           type="button"
                           className="beautician-action-btn beautician-view-btn"
                           onClick={() => setSelectedBeautician(beautician)}
+                          title="View Beautician"
+                          aria-label="View Beautician"
                         >
-                          View
-                        </button>
-
-                        <button
-                          type="button"
-                          className="beautician-action-btn beautician-toggle-btn"
-                          onClick={() => toggleStatus(beautician._id)}
-                        >
-                          {beautician.status === "Accepted"
-                            ? "Rejected"
-                            : "Accepted"}
+                          <EyeIcon />
                         </button>
 
                         <button
                           type="button"
                           className="beautician-action-btn beautician-delete-btn"
                           onClick={() => deleteBeautician(beautician._id)}
+                          title="Delete Beautician"
+                          aria-label="Delete Beautician"
                         >
-                          Delete
+                          <TrashIcon />
                         </button>
-
                       </div>
                     </td>
-
                   </tr>
                 ))
-
               ) : (
                 <tr>
                   <td colSpan="7" className="beautician-empty">
@@ -633,14 +717,11 @@ export default function ManageBeauticians() {
                   </td>
                 </tr>
               )}
-
             </tbody>
-
           </table>
-
         </div>
 
-        {/* BEAUTICIAN DETAILS MODAL */}
+        {/* DETAILS MODAL */}
         {selectedBeautician && (
           <div
             className="beautician-modal-overlay"
@@ -650,7 +731,6 @@ export default function ManageBeauticians() {
               className="beautician-modal"
               onClick={(e) => e.stopPropagation()}
             >
-
               <h3>Beautician Details</h3>
 
               <p className="beautician-detail">
@@ -680,7 +760,8 @@ export default function ManageBeauticians() {
               </p>
 
               <p className="beautician-detail">
-                <strong>Status:</strong> {selectedBeautician.status}
+                <strong>Status:</strong>{" "}
+                {selectedBeautician.status ? "Accepted" : "Rejected"}
               </p>
 
               <button
@@ -690,7 +771,6 @@ export default function ManageBeauticians() {
               >
                 Close
               </button>
-
             </div>
           </div>
         )}

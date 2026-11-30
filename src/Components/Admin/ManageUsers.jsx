@@ -1,5 +1,9 @@
+
 import { useState, useEffect } from "react";
-import {GetAllUsers,ToggleUserStatus} from "../../services/AdminService";
+import {
+  GetAllUsers,
+  ToggleUserStatus
+} from "../../services/AdminService";
 
 export default function ManageUsers() {
   const [users, setUsers] = useState([]);
@@ -21,7 +25,6 @@ export default function ManageUsers() {
       if (response.data.success) {
         const allUsers = response.data.data || [];
 
-        // Only userType 2 (Customer/User)
         const customerUsers = allUsers
           .filter((user) => Number(user.userType) === 2)
           .map((user) => ({
@@ -49,7 +52,7 @@ export default function ManageUsers() {
     getUsers();
   }, []);
 
-  // TOGGLE USER STATUS - BACKEND
+  // TOGGLE USER STATUS
   const toggleStatus = async (id) => {
     const currentUser = users.find((user) => user._id === id);
 
@@ -187,6 +190,42 @@ export default function ManageUsers() {
 
     return matchesSearch && matchesStatus;
   });
+
+  // EYE ICON
+  const EyeIcon = () => (
+    <svg
+      width="20"
+      height="20"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" />
+      <circle cx="12" cy="12" r="3" />
+    </svg>
+  );
+
+  // TRASH ICON
+  const TrashIcon = () => (
+    <svg
+      width="19"
+      height="19"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M3 6h18" />
+      <path d="M8 6V4h8v2" />
+      <path d="m19 6-1 14H6L5 6" />
+      <path d="M10 11v5M14 11v5" />
+    </svg>
+  );
 
   return (
     <div className="manage-users-page">
@@ -329,6 +368,8 @@ export default function ManageUsers() {
           font-weight: 600;
         }
 
+        /* STATUS TOGGLE */
+
         .user-toggle-wrapper {
           display: flex;
           align-items: center;
@@ -392,29 +433,49 @@ export default function ManageUsers() {
           cursor: not-allowed;
         }
 
+        /* ACTION ICONS */
+
         .user-actions {
           display: flex;
-          gap: 7px;
+          gap: 9px;
           align-items: center;
         }
 
         .user-action-btn {
-          padding: 8px 10px;
+          width: 48px;
+          height: 40px;
+          display: inline-flex;
+          justify-content: center;
+          align-items: center;
           border: none;
-          border-radius: 6px;
-          font-size: 12px;
-          font-weight: 600;
+          border-radius: 9px;
           cursor: pointer;
+          transition: all 0.2s ease;
         }
 
         .user-view-btn {
-          background: #f3e7d8;
+          background: #f5e8d8;
           color: #654735;
         }
 
+        .user-view-btn:hover {
+          background: #ead5bc;
+          transform: translateY(-2px);
+        }
+
         .user-delete-btn {
-          background: #fbe9e7;
-          color: #c62828;
+          background: #fde7e7;
+          color: #dc2626;
+        }
+
+        .user-delete-btn:hover {
+          background: #fbcaca;
+          transform: translateY(-2px);
+        }
+
+        .user-action-btn:focus-visible {
+          outline: 2px solid #a77b45;
+          outline-offset: 3px;
         }
 
         .users-empty {
@@ -422,6 +483,8 @@ export default function ManageUsers() {
           text-align: center !important;
           color: #88796e;
         }
+
+        /* USER MODAL */
 
         .user-modal-backdrop {
           position: fixed;
@@ -491,6 +554,7 @@ export default function ManageUsers() {
       `}</style>
 
       {/* HEADER */}
+
       <div className="users-header">
         <div>
           <h2>Manage Users</h2>
@@ -499,6 +563,7 @@ export default function ManageUsers() {
       </div>
 
       {/* STATISTICS */}
+
       <div className="users-stats">
 
         <div className="users-stat-card">
@@ -523,6 +588,7 @@ export default function ManageUsers() {
       </div>
 
       {/* USERS TABLE */}
+
       <div className="users-list-card">
 
         <div className="users-list-top">
@@ -620,6 +686,8 @@ export default function ManageUsers() {
                       </div>
                     </td>
 
+                    {/* VIEW AND DELETE ICONS */}
+
                     <td>
                       <div className="user-actions">
 
@@ -627,16 +695,20 @@ export default function ManageUsers() {
                           type="button"
                           className="user-action-btn user-view-btn"
                           onClick={() => setSelectedUser(user)}
+                          title="View User"
+                          aria-label="View User"
                         >
-                          View
+                          <EyeIcon />
                         </button>
 
                         <button
                           type="button"
                           className="user-action-btn user-delete-btn"
                           onClick={() => deleteUser(user._id)}
+                          title="Delete User"
+                          aria-label="Delete User"
                         >
-                          Delete
+                          <TrashIcon />
                         </button>
 
                       </div>
@@ -664,6 +736,7 @@ export default function ManageUsers() {
       </div>
 
       {/* USER DETAILS MODAL */}
+
       {selectedUser && (
         <div
           className="user-modal-backdrop"

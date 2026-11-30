@@ -15,8 +15,7 @@ export default function ManageCourses() {
   const [loading, setLoading] = useState(false);
   const [updatingId, setUpdatingId] = useState(null);
 
-  // ================= FETCH COURSES =================
-
+  // FETCH COURSES
   const fetchCourses = async () => {
     try {
       setLoading(true);
@@ -40,16 +39,14 @@ export default function ManageCourses() {
     fetchCourses();
   }, []);
 
-  // ================= CATEGORIES =================
-
+  // CATEGORIES
   const categories = [
     ...new Set(
       courses.map((item) => item.category).filter(Boolean)
     )
   ];
 
-  // ================= STATUS CHECK =================
-
+  // STATUS CHECK
   const isActive = (status) => {
     return (
       status === true ||
@@ -58,14 +55,12 @@ export default function ManageCourses() {
     );
   };
 
-  // ================= STATISTICS =================
-
+  // STATISTICS
   const activeCourses = courses.filter((item) =>
     isActive(item.status)
   ).length;
 
-  // ================= SEARCH AND FILTER =================
-
+  // SEARCH AND FILTER
   const filteredCourses = courses.filter((item) => {
     const searchText = search.toLowerCase().trim();
 
@@ -80,13 +75,14 @@ export default function ManageCourses() {
     return matchesSearch && matchesCategory;
   });
 
-  // ================= TOGGLE STATUS =================
-
+  // TOGGLE STATUS
   const toggleStatus = async (course) => {
     if (updatingId === course._id) return;
 
     const oldStatus = isActive(course.status);
     const newStatus = !oldStatus;
+
+    setUpdatingId(course._id);
 
     // Immediately update UI
     setCourses((previousCourses) =>
@@ -98,9 +94,6 @@ export default function ManageCourses() {
     );
 
     try {
-      setUpdatingId(course._id);
-
-      // Send all Joi required fields
       const payload = {
         _id: course._id,
         courseName: course.courseName,
@@ -114,25 +107,15 @@ export default function ManageCourses() {
       const res = await UpdateCourse(payload);
 
       if (!res.data.success) {
-        // Restore previous status
-        setCourses((previousCourses) =>
-          previousCourses.map((item) =>
-            item._id === course._id
-              ? { ...item, status: oldStatus }
-              : item
-          )
-        );
-
-        console.log(
-          "Course Status Error:",
-          res.data.message
+        throw new Error(
+          res.data.message || "Unable to update course status"
         );
       }
 
     } catch (error) {
       console.log("Course Update Error:", error);
 
-      // Restore previous status if API fails
+      // Restore previous status
       setCourses((previousCourses) =>
         previousCourses.map((item) =>
           item._id === course._id
@@ -146,8 +129,7 @@ export default function ManageCourses() {
     }
   };
 
-  // ================= DELETE COURSE =================
-
+  // DELETE COURSE
   const deletecourse = async (id) => {
     if (!window.confirm("Are you sure you want to delete this course?")) {
       return;
@@ -162,7 +144,6 @@ export default function ManageCourses() {
         );
 
         toast.success("Course deleted successfully!");
-
       } else {
         toast.error(res.data.message || "Unable to delete course");
       }
@@ -172,6 +153,42 @@ export default function ManageCourses() {
       toast.error(error.response?.data?.message || "Delete failed");
     }
   };
+
+  // EYE ICON
+  const EyeIcon = () => (
+    <svg
+      width="21"
+      height="21"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" />
+      <circle cx="12" cy="12" r="3" />
+    </svg>
+  );
+
+  // TRASH ICON
+  const TrashIcon = () => (
+    <svg
+      width="21"
+      height="21"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M3 6h18" />
+      <path d="M8 6V4h8v2" />
+      <path d="m19 6-1 14H6L5 6" />
+      <path d="M10 11v5M14 11v5" />
+    </svg>
+  );
 
   return (
     <>
@@ -341,7 +358,7 @@ export default function ManageCourses() {
           background: #fdfaf6;
         }
 
-        /* CUSTOM BUTTON TOGGLE */
+        /* TOGGLE */
 
         .course-toggle-wrapper {
           display: flex;
@@ -377,9 +394,6 @@ export default function ManageCourses() {
           border-radius: 50%;
           background: #ffffff;
           transition: transform 0.25s ease;
-          border: none;
-          outline: none;
-          box-shadow: none;
         }
 
         .course-toggle.is-active {
@@ -398,51 +412,61 @@ export default function ManageCourses() {
         }
 
         .course-toggle:disabled {
-          cursor: pointer;
-          opacity: 1;
+          cursor: not-allowed;
+          opacity: 0.7;
         }
 
-        /* ACTIONS */
+        /* ACTION ICONS - SAME AS USERS AND SERVICES */
 
         .course-actions {
           display: flex;
           align-items: center;
-          gap: 7px;
-          flex-wrap: wrap;
+          gap: 10px;
         }
 
         .course-action-btn {
+          width: 54px;
+          height: 44px;
           display: inline-flex;
           align-items: center;
           justify-content: center;
-          padding: 8px 10px;
           border: none;
-          border-radius: 5px;
-          font-size: 12px;
-          font-weight: 600;
-          text-decoration: none;
-          white-space: nowrap;
+          border-radius: 10px;
           cursor: pointer;
+          text-decoration: none;
+          transition: all 0.2s ease;
+          box-sizing: border-box;
         }
 
+        /* EYE ICON */
+
         .course-edit-btn {
-          background: #f4e8d7;
-          color: #78552e;
+          background: #f5e8d8;
+          color: #654735;
         }
 
         .course-edit-btn:hover {
-          background: #ead8bf;
-          color: #78552e;
+          background: #ead5bc;
+          color: #654735;
+          transform: translateY(-2px);
         }
 
+        /* TRASH ICON */
+
         .course-delete-btn {
-          background: #f5e8e4;
-          color: #a34d3f;
+          background: #fde7e7;
+          color: #dc2626;
         }
 
         .course-delete-btn:hover {
-          background: #efd8d3;
-          color: #a34d3f;
+          background: #fbcaca;
+          color: #dc2626;
+          transform: translateY(-2px);
+        }
+
+        .course-action-btn:focus-visible {
+          outline: 2px solid #a77b45;
+          outline-offset: 3px;
         }
 
         .course-no-data {
@@ -454,7 +478,6 @@ export default function ManageCourses() {
         /* RESPONSIVE */
 
         @media (max-width: 768px) {
-
           .manage-courses {
             padding: 18px;
           }
@@ -482,7 +505,6 @@ export default function ManageCourses() {
         }
 
         @media (max-width: 480px) {
-
           .manage-courses {
             padding: 12px;
           }
@@ -621,7 +643,7 @@ export default function ManageCourses() {
                         ₹{Number(course.fee || 0).toLocaleString("en-IN")}
                       </td>
 
-                      {/* CUSTOM TOGGLE */}
+                      {/* STATUS TOGGLE */}
 
                       <td>
                         <div className="course-toggle-wrapper">
@@ -639,7 +661,7 @@ export default function ManageCourses() {
                         </div>
                       </td>
 
-                      {/* ACTIONS */}
+                      {/* EYE AND DELETE ICONS */}
 
                       <td>
                         <div className="course-actions">
@@ -647,16 +669,20 @@ export default function ManageCourses() {
                           <Link
                             to={`/admin/editcourse/${course._id}`}
                             className="course-action-btn course-edit-btn"
+                            title="View / Edit Course"
+                            aria-label="View / Edit Course"
                           >
-                            Edit
+                            <EyeIcon />
                           </Link>
 
                           <button
                             type="button"
                             className="course-action-btn course-delete-btn"
                             onClick={() => deletecourse(course._id)}
+                            title="Delete Course"
+                            aria-label="Delete Course"
                           >
-                            Delete
+                            <TrashIcon />
                           </button>
 
                         </div>

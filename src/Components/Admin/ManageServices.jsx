@@ -1,3 +1,4 @@
+
 import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import {
@@ -96,7 +97,7 @@ export default function ManageServices() {
 
     try {
       const res = await ToggleServiceStatus({
-        _id: service._id
+        _id: service._id,
       });
 
       if (!res.data.success) {
@@ -105,9 +106,7 @@ export default function ManageServices() {
         );
       }
 
-      const updatedStatus = isActive(res.data.data?.status)
-        ? true
-        : false;
+      const updatedStatus = isActive(res.data.data?.status);
 
       setServices((previousServices) =>
         previousServices.map((item) =>
@@ -115,11 +114,12 @@ export default function ManageServices() {
             ? {
                 ...item,
                 ...res.data.data,
-                status: updatedStatus
+                status: updatedStatus,
               }
             : item
         )
       );
+
     } catch (error) {
       console.log("Toggle Service Status Error:", error);
 
@@ -131,6 +131,7 @@ export default function ManageServices() {
             : item
         )
       );
+
     } finally {
       setUpdatingId(null);
     }
@@ -159,6 +160,42 @@ export default function ManageServices() {
       toast.error(error.response?.data?.message || "Delete failed");
     }
   };
+
+  // EYE ICON
+  const EyeIcon = () => (
+    <svg
+      width="21"
+      height="21"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" />
+      <circle cx="12" cy="12" r="3" />
+    </svg>
+  );
+
+  // TRASH ICON
+  const TrashIcon = () => (
+    <svg
+      width="21"
+      height="21"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M3 6h18" />
+      <path d="M8 6V4h8v2" />
+      <path d="m19 6-1 14H6L5 6" />
+      <path d="M10 11v5M14 11v5" />
+    </svg>
+  );
 
   return (
     <>
@@ -328,7 +365,7 @@ export default function ManageServices() {
           background: #fdfaf6;
         }
 
-        /* CLEAN TOGGLE SWITCH */
+        /* TOGGLE SWITCH */
 
         .service-toggle-wrapper {
           display: flex;
@@ -345,8 +382,6 @@ export default function ManageServices() {
           user-select: none;
           -webkit-tap-highlight-color: transparent;
         }
-
-        /* Completely remove browser checkbox */
 
         .service-toggle input {
           display: none !important;
@@ -369,8 +404,6 @@ export default function ManageServices() {
           -webkit-tap-highlight-color: transparent;
         }
 
-        /* White circle */
-
         .service-toggle-slider::before {
           content: "";
           position: absolute;
@@ -387,8 +420,6 @@ export default function ManageServices() {
           transition: transform 0.25s ease;
         }
 
-        /* ON */
-
         .service-toggle input:checked + .service-toggle-slider {
           background: #4caf68;
         }
@@ -396,8 +427,6 @@ export default function ManageServices() {
         .service-toggle input:checked + .service-toggle-slider::before {
           transform: translateX(20px);
         }
-
-        /* DISABLED */
 
         .service-toggle input:disabled + .service-toggle-slider {
           cursor: not-allowed;
@@ -412,47 +441,57 @@ export default function ManageServices() {
           box-shadow: none !important;
         }
 
-        /* ACTION BUTTONS */
+        /* ACTION ICONS - SAME AS USERS PAGE */
 
         .service-actions {
           display: flex;
           align-items: center;
-          gap: 7px;
-          flex-wrap: wrap;
+          gap: 10px;
         }
 
         .service-action-btn {
+          width: 54px;
+          height: 44px;
           display: inline-flex;
           align-items: center;
           justify-content: center;
-          padding: 8px 10px;
           border: none;
-          border-radius: 5px;
-          font-size: 12px;
-          font-weight: 600;
-          text-decoration: none;
-          white-space: nowrap;
+          border-radius: 10px;
           cursor: pointer;
+          text-decoration: none;
+          transition: all 0.2s ease;
+          box-sizing: border-box;
         }
 
+        /* EYE ICON */
+
         .service-edit-btn {
-          background: #f4e8d7;
-          color: #78552e;
+          background: #f5e8d8;
+          color: #654735;
         }
 
         .service-edit-btn:hover {
-          background: #ead8bf;
-          color: #78552e;
+          background: #ead5bc;
+          color: #654735;
+          transform: translateY(-2px);
         }
 
+        /* TRASH ICON */
+
         .service-delete-btn {
-          background: #f5e8e4;
-          color: #a34d3f;
+          background: #fde7e7;
+          color: #dc2626;
         }
 
         .service-delete-btn:hover {
-          background: #efd8d3;
-          color: #a34d3f;
+          background: #fbcaca;
+          color: #dc2626;
+          transform: translateY(-2px);
+        }
+
+        .service-action-btn:focus-visible {
+          outline: 2px solid #a77b45;
+          outline-offset: 3px;
         }
 
         .service-no-data {
@@ -645,7 +684,7 @@ export default function ManageServices() {
                         </div>
                       </td>
 
-                      {/* ACTIONS */}
+                      {/* EYE AND DELETE ICONS */}
 
                       <td>
                         <div className="service-actions">
@@ -653,16 +692,20 @@ export default function ManageServices() {
                           <Link
                             to={`/admin/editservice/${service._id}`}
                             className="service-action-btn service-edit-btn"
+                            title="Edit Service"
+                            aria-label="Edit Service"
                           >
-                            Edit
+                            <EyeIcon />
                           </Link>
 
                           <button
                             type="button"
                             className="service-action-btn service-delete-btn"
                             onClick={() => deleteService(service._id)}
+                            title="Delete Service"
+                            aria-label="Delete Service"
                           >
-                            Delete
+                            <TrashIcon />
                           </button>
 
                         </div>
