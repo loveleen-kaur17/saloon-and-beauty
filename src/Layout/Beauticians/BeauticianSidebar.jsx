@@ -62,10 +62,18 @@ export default function BeauticianSidebar({
         </button>
       </aside>
 
+      {/* Keeps space for the fixed sidebar on desktop */}
+      <div className="beautician-sidebar-space"></div>
+
       <style>{`
         .beautician-sidebar {
+          position: fixed;
+          top: 0;
+          left: 0;
+          bottom: 0;
           width: 250px;
-          min-height: 100vh;
+          height: 100vh;
+          box-sizing: border-box;
           background: #654735;
           color: #fffaf4;
           padding: 25px 15px;
@@ -73,7 +81,24 @@ export default function BeauticianSidebar({
           flex-direction: column;
           flex-shrink: 0;
           z-index: 1000;
+          overflow-y: auto;
+          overflow-x: hidden;
           transition: transform .3s ease;
+        }
+
+        .beautician-sidebar-space {
+          width: 250px;
+          min-width: 250px;
+          flex-shrink: 0;
+        }
+
+        .beautician-sidebar::-webkit-scrollbar {
+          width: 5px;
+        }
+
+        .beautician-sidebar::-webkit-scrollbar-thumb {
+          background: #b89462;
+          border-radius: 10px;
         }
 
         .beautician-logo {
@@ -142,6 +167,7 @@ export default function BeauticianSidebar({
           border-radius: 7px;
           color: white;
           cursor: pointer;
+          flex-shrink: 0;
         }
 
         .beautician-logout:hover {
@@ -151,18 +177,16 @@ export default function BeauticianSidebar({
 
         @media(max-width: 700px) {
           .beautician-sidebar {
-            position: fixed;
-            top: 0;
-            left: 0;
             width: 260px;
-            height: 100vh;
-            min-height: 100vh;
             transform: translateX(-100%);
-            overflow-y: auto;
           }
 
           .beautician-sidebar.open {
             transform: translateX(0);
+          }
+
+          .beautician-sidebar-space {
+            display: none;
           }
         }
       `}</style>

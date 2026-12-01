@@ -9,7 +9,8 @@ import {
   UPDATEPROFILE,
   CHANGEPASSWORD,
   REGISTER,
-  SINGLESERVICE
+  SINGLESERVICE,
+  INSTRUCTORS
 } from "../endpoints";
 
 
@@ -56,6 +57,7 @@ export function getmyprofile() {
 
 
 // Update My Profile
+// Update My Profile
 export function updateMyProfile(data) {
   return axios.post(
     CUSTOMER_BASE_URL + UPDATEPROFILE,
@@ -68,12 +70,24 @@ export function updateMyProfile(data) {
   );
 }
 
-
 // Change My Password
 export function changeMyPassword(data) {
   return axios.post(
     CUSTOMER_BASE_URL + CHANGEPASSWORD,
     data,
+    {
+      headers: {
+        Authorization: localStorage.getItem("token")
+      }
+    }
+  );
+}
+
+// Get All Beauticians
+export function getAllBeauticians() {
+  return axios.post(
+    ADMIN_BASE_URL + INSTRUCTORS,
+    {},
     {
       headers: {
         Authorization: localStorage.getItem("token")

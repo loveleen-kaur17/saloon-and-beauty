@@ -53,6 +53,7 @@ import MyEarnings from "./Components/Beauticians/MyEarnings";
 import MyProfile from "./Components/Beauticians/MyProfile";
 import BeauticianDashboard from "./Components/Beauticians/BeauticianDashboard";
 import UserProfile from "./Components/User/UserProfile";
+import AdminProfile from "./Components/Admin/AdminProfile";
 
 export default function App() {
   return (
@@ -66,6 +67,7 @@ export default function App() {
           
 
           <Route path="about" element={<AboutSection />} />
+          <Route path="profile" element={<AdminProfile />} />
           <Route path="beauty" element={<BeautyAcademy />} />
           <Route path="/userprofile" element={<UserProfile/>}/>
           <Route path="chooseus" element={<WhyChooseUs />} />
@@ -85,6 +87,7 @@ export default function App() {
           <Route index element={<Dashboard />} />
 
           <Route path="services" element={<ManageServices />} />
+          
           <Route path="courses" element={<ManageCourses />} />
           <Route path="users" element={<ManageUsers />} />
           <Route path="appointments" element={<ManageAppointments />} />

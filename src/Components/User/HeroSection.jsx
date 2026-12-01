@@ -25,14 +25,14 @@ export default function HeroSection() {
           </p>
 
           <div className="glow-hero-actions">
-            <Link to="/bookappointment" className="glow-hero-primary">
+            {/* <Link to="/bookappointment" className="glow-hero-primary">
               Book Appointment <span>→</span>
-            </Link>
+            </Link> */}
 
-            <Link to="/services" className="glow-hero-secondary">
+            {/* <Link to="/services" className="glow-hero-secondary">
               <span className="glow-play">▶</span>
               Explore Services
-            </Link>
+            </Link> */}
           </div>
 
           <div className="glow-hero-features">

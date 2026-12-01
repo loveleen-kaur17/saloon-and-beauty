@@ -36,57 +36,41 @@ function getToken() {
   };
 }
 
+// ================= DASHBOARD API =================
+
+export function GetAdminDashboard() {
+  return axios.get(
+    ADMIN_BASE_URL + "/dashboard",
+    getToken()
+  );
+}
+
 // ================= SERVICE APIs =================
 
 export function AddServices(data) {
-  return axios.post(
-    ADMIN_BASE_URL + SERVICES,
-    data,
-    getToken()
-  );
+  return axios.post(ADMIN_BASE_URL + SERVICES, data, getToken());
 }
 
 export function AllServices(data = {}) {
-  return axios.post(
-    ADMIN_BASE_URL + ALLSERVICES,
-    data,
-    getToken()
-  );
+  return axios.post(ADMIN_BASE_URL + ALLSERVICES, data, getToken());
 }
 
 export function SingleService(data) {
-  return axios.post(
-    ADMIN_BASE_URL + SINGLESERVICE,
-    data,
-    getToken()
-  );
+  return axios.post(ADMIN_BASE_URL + SINGLESERVICE, data, getToken());
 }
 
 export function UpdateService(data) {
-  return axios.post(
-    ADMIN_BASE_URL + UPDATESERVICE,
-    data,
-    getToken()
-  );
+  return axios.post(ADMIN_BASE_URL + UPDATESERVICE, data, getToken());
 }
 
 export function HardDeleteService(data) {
-  return axios.post(
-    ADMIN_BASE_URL + HARDDELETE,
-    data,
-    getToken()
-  );
+  return axios.post(ADMIN_BASE_URL + HARDDELETE, data, getToken());
 }
 
 export function SoftDeleteService(data) {
-  return axios.post(
-    ADMIN_BASE_URL + SOFTDELETE,
-    data,
-    getToken()
-  );
+  return axios.post(ADMIN_BASE_URL + SOFTDELETE, data, getToken());
 }
 
-// Toggle Service Status
 export function ToggleServiceStatus(data) {
   return axios.post(
     ADMIN_BASE_URL + "/service/toggle-status",
@@ -98,46 +82,25 @@ export function ToggleServiceStatus(data) {
 // ================= COURSE APIs =================
 
 export function Courseadd(data) {
-  return axios.post(
-    ADMIN_BASE_URL + COURSES,
-    data,
-    getToken()
-  );
+  return axios.post(ADMIN_BASE_URL + COURSES, data, getToken());
 }
 
 export function AllCourse(data = {}) {
-  return axios.post(
-    ADMIN_BASE_URL + COURSESALL,
-    data,
-    getToken()
-  );
+  return axios.post(ADMIN_BASE_URL + COURSESALL, data, getToken());
 }
 
 export function Singlecourse(data) {
-  return axios.post(
-    ADMIN_BASE_URL + SINGLECOURSE,
-    data,
-    getToken()
-  );
+  return axios.post(ADMIN_BASE_URL + SINGLECOURSE, data, getToken());
 }
 
 export function SoftDeletecourse(data) {
-  return axios.post(
-    ADMIN_BASE_URL + COURSESOFTDELETE,
-    data,
-    getToken()
-  );
+  return axios.post(ADMIN_BASE_URL + COURSESOFTDELETE, data, getToken());
 }
 
 export function UpdateCourse(data) {
-  return axios.post(
-    ADMIN_BASE_URL + UPDATECOURSE,
-    data,
-    getToken()
-  );
+  return axios.post(ADMIN_BASE_URL + UPDATECOURSE, data, getToken());
 }
 
-// Toggle Course Status
 export function ToggleCourseStatus(data) {
   return axios.post(
     ADMIN_BASE_URL + "/course/toggle-status",
@@ -148,45 +111,26 @@ export function ToggleCourseStatus(data) {
 
 // ================= CATEGORY APIs =================
 
-// Admin Category API - Token Required
 export function AllCategory() {
-  return axios.get(
-    CATEGORY_BASE_URL + ALLCATEGORY,
-    getToken()
-  );
+  return axios.get(CATEGORY_BASE_URL + ALLCATEGORY, getToken());
 }
 
-// Public Category API - No Token Required
 export function GetPublicCategories() {
-  return axios.get(
-    PUBLIC_CATEGORY_BASE_URL + ALLCATEGORY
-  );
+  return axios.get(PUBLIC_CATEGORY_BASE_URL + ALLCATEGORY);
 }
 
 // ================= APPOINTMENT APIs =================
 
 export function addappointment(data) {
-  return axios.post(
-    CUSTOMER_BASE_URL + ADDAPOINTMENT,
-    data,
-    getToken()
-  );
+  return axios.post(CUSTOMER_BASE_URL + ADDAPOINTMENT, data, getToken());
 }
 
 export function allappointment(data) {
-  return axios.post(
-    ADMIN_BASE_URL + ALLADDAPOINTMENT,
-    data,
-    getToken()
-  );
+  return axios.post(ADMIN_BASE_URL + ALLADDAPOINTMENT, data, getToken());
 }
 
 export function updateappointment(data) {
-  return axios.post(
-    ADMIN_BASE_URL + UPDATEADDAPOINTMENT,
-    data,
-    getToken()
-  );
+  return axios.post(ADMIN_BASE_URL + UPDATEADDAPOINTMENT, data, getToken());
 }
 
 export function softdeleteappointment(data) {
@@ -200,14 +144,9 @@ export function softdeleteappointment(data) {
 // ================= USER APIs =================
 
 export function GetAllUsers() {
-  return axios.post(
-    ADMIN_BASE_URL + ALLUSERS,
-    {},
-    getToken()
-  );
+  return axios.post(ADMIN_BASE_URL + ALLUSERS, {}, getToken());
 }
 
-// Toggle User / Student / Beautician Status
 export function ToggleUserStatus(data) {
   return axios.post(
     ADMIN_BASE_URL + "/user/toggle-status",
@@ -216,12 +155,8 @@ export function ToggleUserStatus(data) {
   );
 }
 
-// ================= INSTRUCTOR / BEAUTICIAN APIs =================
+// ================= BEAUTICIAN APIs =================
 
 export function GetAllInstructors() {
-  return axios.post(
-    ADMIN_BASE_URL + INSTRUCTORS,
-    {},
-    getToken()
-  );
+  return axios.post(ADMIN_BASE_URL + INSTRUCTORS, {}, getToken());
 }
