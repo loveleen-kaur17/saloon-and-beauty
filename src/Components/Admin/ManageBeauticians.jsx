@@ -25,11 +25,11 @@ export default function ManageBeauticians() {
       const response = await GetAllUsers();
 
       if (response.data.success) {
-        const beauticianData = response.data.data
+        const beauticianData = (response.data.data || [])
           .filter((item) => Number(item.userType) === 4)
           .map((item) => ({
             ...item,
-            status: item.status === true,
+            status: item.status === true || item.status === "true",
             specialization: item.specialization || "N/A",
             experience: item.experience || "N/A",
           }));
@@ -92,10 +92,9 @@ export default function ManageBeauticians() {
     const previousStatus = currentBeautician.status;
     const newStatus = !previousStatus;
 
-    // Prevent repeated clicks
     setBusyIds((previous) => [...previous, id]);
 
-    // Optimistic UI update (no page refresh)
+    // Optimistic update
     setBeauticians((previous) =>
       previous.map((item) =>
         item._id === id
@@ -111,7 +110,6 @@ export default function ManageBeauticians() {
     );
 
     try {
-      // SAME API FOR CUSTOMER, STUDENT AND BEAUTICIAN
       const response = await ToggleUserStatus({ _id: id });
 
       if (!response.data.success) {
@@ -120,27 +118,35 @@ export default function ManageBeauticians() {
         );
       }
 
-      // Use actual status returned by backend
-      const updatedStatus = response.data.data.status === true;
+      // Handle backend response safely
+      const updatedUser = response.data.data || {};
+
+      const updatedStatus =
+        updatedUser.status === undefined
+          ? newStatus
+          : updatedUser.status === true ||
+            updatedUser.status === "true";
 
       setBeauticians((previous) =>
         previous.map((item) =>
           item._id === id
-            ? { ...item, status: updatedStatus }
+            ? { ...item, ...updatedUser, status: updatedStatus }
             : item
         )
       );
 
       setSelectedBeautician((previous) =>
         previous?._id === id
-          ? { ...previous, status: updatedStatus }
+          ? { ...previous, ...updatedUser, status: updatedStatus }
           : previous
       );
+
+      // No success toast
 
     } catch (err) {
       console.error("Beautician Toggle Error:", err);
 
-      // Restore previous status if API fails
+      // Restore previous status
       setBeauticians((previous) =>
         previous.map((item) =>
           item._id === id
@@ -153,6 +159,12 @@ export default function ManageBeauticians() {
         previous?._id === id
           ? { ...previous, status: previousStatus }
           : previous
+      );
+
+      alert(
+        err.response?.data?.message ||
+        err.message ||
+        "Unable to update beautician status"
       );
 
     } finally {
@@ -188,9 +200,16 @@ export default function ManageBeauticians() {
 
   // EYE ICON
   const EyeIcon = () => (
-    <svg width="21" height="21" viewBox="0 0 24 24"
-      fill="none" stroke="currentColor" strokeWidth="2"
-      strokeLinecap="round" strokeLinejoin="round">
+    <svg
+      width="21"
+      height="21"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
       <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" />
       <circle cx="12" cy="12" r="3" />
     </svg>
@@ -198,9 +217,16 @@ export default function ManageBeauticians() {
 
   // TRASH ICON
   const TrashIcon = () => (
-    <svg width="21" height="21" viewBox="0 0 24 24"
-      fill="none" stroke="currentColor" strokeWidth="2"
-      strokeLinecap="round" strokeLinejoin="round">
+    <svg
+      width="21"
+      height="21"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
       <path d="M3 6h18" />
       <path d="M8 6V4h8v2" />
       <path d="m19 6-1 14H6L5 6" />
@@ -400,7 +426,7 @@ export default function ManageBeauticians() {
           inset: 0;
           width: 44px;
           height: 24px;
-          background: #c9c1b9;
+          background: #C9C1B9;
           border-radius: 30px;
           cursor: pointer;
           transition: background-color 0.25s ease;
@@ -423,7 +449,7 @@ export default function ManageBeauticians() {
         }
 
         .beautician-toggle input:checked + .beautician-toggle-slider {
-          background: #4caf68;
+          background: #6B4F3A;
         }
 
         .beautician-toggle input:checked + .beautician-toggle-slider::before {
@@ -434,6 +460,11 @@ export default function ManageBeauticians() {
         .beautician-toggle:focus-within {
           outline: none !important;
           box-shadow: none !important;
+        }
+
+        .beautician-toggle input:disabled + .beautician-toggle-slider {
+          opacity: 0.65;
+          cursor: not-allowed;
         }
 
         /* ACTION BUTTONS */
@@ -668,7 +699,6 @@ export default function ManageBeauticians() {
 
                     <td>{beautician.specialization}</td>
 
-                    {/* BACKEND CONNECTED TOGGLE */}
                     <td>
                       <div className="beautician-toggle-wrapper">
                         <label className="beautician-toggle">
@@ -684,7 +714,6 @@ export default function ManageBeauticians() {
                       </div>
                     </td>
 
-                    {/* ACTION ICONS */}
                     <td>
                       <div className="beautician-actions">
                         <button

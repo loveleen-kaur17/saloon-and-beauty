@@ -39,6 +39,7 @@ export default function ManageUsers() {
       }
     } catch (err) {
       console.error("Get Users Error:", err);
+
       setError(
         err.response?.data?.message ||
         "Something went wrong while loading users."
@@ -63,7 +64,7 @@ export default function ManageUsers() {
 
     setUpdatingUsers((prev) => [...prev, id]);
 
-    // Instant UI update without page refresh
+    // INSTANT UI UPDATE
     setUsers((prevUsers) =>
       prevUsers.map((user) =>
         user._id === id
@@ -89,12 +90,18 @@ export default function ManageUsers() {
         );
       }
 
-      const updatedUser = response.data.data;
+      // HANDLE API RESPONSE
+      const updatedUser = response.data.data || {};
 
       const finalStatus =
-        updatedUser.status === true ||
-        updatedUser.status === "true";
+        updatedUser.status === undefined
+          ? newStatus
+          : (
+              updatedUser.status === true ||
+              updatedUser.status === "true"
+            );
 
+      // UPDATE USERS LIST
       setUsers((prevUsers) =>
         prevUsers.map((user) =>
           user._id === id
@@ -107,6 +114,7 @@ export default function ManageUsers() {
         )
       );
 
+      // UPDATE SELECTED USER
       setSelectedUser((prev) =>
         prev && prev._id === id
           ? {
@@ -117,10 +125,12 @@ export default function ManageUsers() {
           : prev
       );
 
+      // NO SUCCESS TOAST
+
     } catch (err) {
       console.error("Toggle User Status Error:", err);
 
-      // Revert if API fails
+      // RESTORE OLD STATUS
       setUsers((prevUsers) =>
         prevUsers.map((user) =>
           user._id === id
@@ -240,6 +250,8 @@ export default function ManageUsers() {
           box-sizing: border-box;
         }
 
+        /* HEADER */
+
         .users-header {
           display: flex;
           justify-content: space-between;
@@ -258,6 +270,8 @@ export default function ManageUsers() {
           color: #88796e;
           font-size: 14px;
         }
+
+        /* STATISTICS */
 
         .users-stats {
           display: grid;
@@ -284,6 +298,8 @@ export default function ManageUsers() {
           color: #654735;
           font-size: 27px;
         }
+
+        /* USERS CARD */
 
         .users-list-card {
           padding: 22px;
@@ -328,6 +344,14 @@ export default function ManageUsers() {
           width: 270px;
           max-width: 100%;
         }
+
+        .users-search:focus,
+        .users-filter:focus {
+          border-color: #6B4F3A;
+          box-shadow: 0 0 0 3px rgba(107, 79, 58, 0.12);
+        }
+
+        /* TABLE */
 
         .users-table-wrapper {
           width: 100%;
@@ -415,8 +439,10 @@ export default function ManageUsers() {
           pointer-events: none;
         }
 
+        /* ACTIVE - DARK BROWN */
+
         .user-toggle input:checked + .user-toggle-slider {
-          background: #4caf68;
+          background: #6B4F3A;
         }
 
         .user-toggle input:checked + .user-toggle-slider::before {
@@ -617,6 +643,8 @@ export default function ManageUsers() {
           </div>
         </div>
 
+        {/* USERS TABLE */}
+
         <div className="users-table-wrapper">
 
           <table className="users-table">
@@ -672,6 +700,8 @@ export default function ManageUsers() {
 
                     <td>{formatDate(user.createdAt)}</td>
 
+                    {/* STATUS TOGGLE */}
+
                     <td>
                       <div className="user-toggle-wrapper">
                         <label className="user-toggle">
@@ -681,6 +711,7 @@ export default function ManageUsers() {
                             disabled={updatingUsers.includes(user._id)}
                             onChange={() => toggleStatus(user._id)}
                           />
+
                           <span className="user-toggle-slider"></span>
                         </label>
                       </div>

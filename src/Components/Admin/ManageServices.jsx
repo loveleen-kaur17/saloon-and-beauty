@@ -43,7 +43,7 @@ export default function ManageServices() {
   const categories = [
     ...new Set(
       services.map((service) => service.category).filter(Boolean)
-    ),
+    )
   ];
 
   // CHECK STATUS
@@ -97,7 +97,7 @@ export default function ManageServices() {
 
     try {
       const res = await ToggleServiceStatus({
-        _id: service._id,
+        _id: service._id
       });
 
       if (!res.data.success) {
@@ -114,7 +114,7 @@ export default function ManageServices() {
             ? {
                 ...item,
                 ...res.data.data,
-                status: updatedStatus,
+                status: updatedStatus
               }
             : item
         )
@@ -132,6 +132,9 @@ export default function ManageServices() {
         )
       );
 
+      toast.error(
+        error.response?.data?.message || "Status update failed"
+      );
     } finally {
       setUpdatingId(null);
     }
@@ -315,8 +318,8 @@ export default function ManageServices() {
 
         .service-filter-bar input:focus,
         .service-filter-bar select:focus {
-          border-color: #a77b45;
-          box-shadow: 0 0 0 3px rgba(167, 123, 69, 0.12);
+          border-color: #6B4F3A;
+          box-shadow: 0 0 0 3px rgba(107, 79, 58, 0.12);
         }
 
         /* TABLE */
@@ -420,8 +423,10 @@ export default function ManageServices() {
           transition: transform 0.25s ease;
         }
 
+        /* ACTIVE TOGGLE - DARK BROWN */
+
         .service-toggle input:checked + .service-toggle-slider {
-          background: #4caf68;
+          background: #6B4F3A;
         }
 
         .service-toggle input:checked + .service-toggle-slider::before {
@@ -441,7 +446,7 @@ export default function ManageServices() {
           box-shadow: none !important;
         }
 
-        /* ACTION ICONS - SAME AS USERS PAGE */
+        /* ACTION ICONS */
 
         .service-actions {
           display: flex;
@@ -490,7 +495,7 @@ export default function ManageServices() {
         }
 
         .service-action-btn:focus-visible {
-          outline: 2px solid #a77b45;
+          outline: 2px solid #6B4F3A;
           outline-offset: 3px;
         }
 

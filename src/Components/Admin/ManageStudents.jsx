@@ -36,17 +36,18 @@ export default function ManageStudents() {
                   year: "numeric"
                 })
               : "N/A",
-            status: Boolean(item.status)
+            status:
+              item.status === true || item.status === "true"
           }));
 
         setStudents(studentData);
       } else {
         setError(response.data.message || "Students not found");
       }
-    } catch (error) {
-      console.log("Get Students Error:", error);
+    } catch (err) {
+      console.error("Get Students Error:", err);
       setError(
-        error.response?.data?.message || "Failed to load students"
+        err.response?.data?.message || "Failed to load students"
       );
     } finally {
       setLoading(false);
@@ -64,12 +65,12 @@ export default function ManageStudents() {
 
   // SEARCH AND FILTER
   const filteredStudents = students.filter((student) => {
-    const searchText = search.toLowerCase();
+    const searchText = search.toLowerCase().trim();
 
     const matchesSearch =
       (student.name || "").toLowerCase().includes(searchText) ||
       (student.email || "").toLowerCase().includes(searchText) ||
-      (student.phone || "").includes(search) ||
+      String(student.phone || "").includes(search) ||
       (student.course || "").toLowerCase().includes(searchText);
 
     const matchesCourse =
@@ -81,16 +82,18 @@ export default function ManageStudents() {
 
   // TOGGLE STUDENT STATUS - BACKEND
   const toggleStatus = async (id) => {
+    if (updatingIds.includes(id)) return;
+
     const student = students.find((item) => item._id === id);
 
-    if (!student || updatingIds.includes(id)) return;
+    if (!student) return;
 
     const previousStatus = student.status;
     const newStatus = !previousStatus;
 
     setUpdatingIds((previous) => [...previous, id]);
 
-    // Update UI immediately
+    // Optimistic UI update
     setStudents((previous) =>
       previous.map((item) =>
         item._id === id
@@ -106,9 +109,7 @@ export default function ManageStudents() {
     );
 
     try {
-      const response = await ToggleUserStatus({
-        _id: id
-      });
+      const response = await ToggleUserStatus({ _id: id });
 
       if (!response.data.success) {
         throw new Error(
@@ -116,26 +117,33 @@ export default function ManageStudents() {
         );
       }
 
-      // Use backend status if returned
-      if (typeof response.data.data?.status === "boolean") {
-        const updatedStatus = response.data.data.status;
+      // Use actual backend status if returned
+      const updatedStudent = response.data.data || {};
 
-        setStudents((previous) =>
-          previous.map((item) =>
-            item._id === id
-              ? { ...item, status: updatedStatus }
-              : item
-          )
-        );
+      const finalStatus =
+        updatedStudent.status === undefined
+          ? newStatus
+          : updatedStudent.status === true ||
+            updatedStudent.status === "true";
 
-        setSelectedStudent((previous) =>
-          previous?._id === id
-            ? { ...previous, status: updatedStatus }
-            : previous
-        );
-      }
-    } catch (error) {
-      console.error("Student Status Error:", error);
+      setStudents((previous) =>
+        previous.map((item) =>
+          item._id === id
+            ? { ...item, ...updatedStudent, status: finalStatus }
+            : item
+        )
+      );
+
+      setSelectedStudent((previous) =>
+        previous?._id === id
+          ? { ...previous, ...updatedStudent, status: finalStatus }
+          : previous
+      );
+
+      // No success toast
+
+    } catch (err) {
+      console.error("Student Status Error:", err);
 
       // Restore previous status if API fails
       setStudents((previous) =>
@@ -151,6 +159,13 @@ export default function ManageStudents() {
           ? { ...previous, status: previousStatus }
           : previous
       );
+
+      alert(
+        err.response?.data?.message ||
+        err.message ||
+        "Unable to update student status"
+      );
+
     } finally {
       setUpdatingIds((previous) =>
         previous.filter((item) => item !== id)
@@ -341,9 +356,13 @@ export default function ManageStudents() {
           width: 49px;
           height: 27px;
           flex-shrink: 0;
+          cursor: pointer;
+          user-select: none;
+          -webkit-tap-highlight-color: transparent;
         }
 
         .student-switch input {
+          position: absolute;
           opacity: 0;
           width: 0;
           height: 0;
@@ -353,9 +372,9 @@ export default function ManageStudents() {
           position: absolute;
           inset: 0;
           cursor: pointer;
-          background: #c9c1b9;
+          background: #C9C1B9;
           border-radius: 30px;
-          transition: 0.25s;
+          transition: background-color 0.25s ease;
         }
 
         .student-slider::before {
@@ -367,12 +386,12 @@ export default function ManageStudents() {
           top: 3px;
           background: white;
           border-radius: 50%;
-          transition: 0.25s;
+          transition: transform 0.25s ease;
           box-shadow: 0 1px 3px rgba(0,0,0,0.15);
         }
 
         .student-switch input:checked + .student-slider {
-          background: #48b16b;
+          background: #6B4F3A;
         }
 
         .student-switch input:checked + .student-slider::before {
@@ -380,8 +399,8 @@ export default function ManageStudents() {
         }
 
         .student-switch input:disabled + .student-slider {
-          cursor: wait;
-          opacity: 0.7;
+          cursor: not-allowed;
+          opacity: 0.65;
         }
 
         /* ACTION ICON BUTTONS */
@@ -639,11 +658,11 @@ export default function ManageStudents() {
                     <td>{index + 1}</td>
 
                     <td className="student-name">
-                      {student.name}
+                      {student.name || "N/A"}
                     </td>
 
-                    <td>{student.email}</td>
-                    <td>{student.phone}</td>
+                    <td>{student.email || "N/A"}</td>
+                    <td>{student.phone || "N/A"}</td>
                     <td>{student.course}</td>
                     <td>{student.enrollmentDate}</td>
 
@@ -664,11 +683,11 @@ export default function ManageStudents() {
                     <td>
                       <div className="student-actions">
 
-                        {/* VIEW ICON */}
                         <button
                           type="button"
                           className="student-icon-btn student-view-btn"
                           title="View Student"
+                          aria-label="View Student"
                           onClick={() => setSelectedStudent(student)}
                         >
                           <svg viewBox="0 0 24 24">
@@ -677,11 +696,11 @@ export default function ManageStudents() {
                           </svg>
                         </button>
 
-                        {/* DELETE ICON */}
                         <button
                           type="button"
                           className="student-icon-btn student-delete-btn"
                           title="Delete Student"
+                          aria-label="Delete Student"
                           onClick={() => deleteStudent(student._id)}
                         >
                           <svg viewBox="0 0 24 24">
@@ -721,15 +740,15 @@ export default function ManageStudents() {
               <h3>Student Details</h3>
 
               <p className="student-detail">
-                <strong>Name:</strong> {selectedStudent.name}
+                <strong>Name:</strong> {selectedStudent.name || "N/A"}
               </p>
 
               <p className="student-detail">
-                <strong>Email:</strong> {selectedStudent.email}
+                <strong>Email:</strong> {selectedStudent.email || "N/A"}
               </p>
 
               <p className="student-detail">
-                <strong>Phone:</strong> {selectedStudent.phone}
+                <strong>Phone:</strong> {selectedStudent.phone || "N/A"}
               </p>
 
               <p className="student-detail">

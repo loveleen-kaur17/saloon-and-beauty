@@ -1,13 +1,10 @@
 
 import { useState, useEffect } from "react";
-import {
-  allappointment
-  
-} from "../../services/AdminService";
+import { Eye } from "lucide-react";
+import { allappointment } from "../../services/AdminService";
 import { toast } from "react-toastify";
 
 export default function ManageAppointments() {
-
   const [appointments, setAppointments] = useState([]);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("All");
@@ -26,7 +23,6 @@ export default function ManageAppointments() {
       } else {
         toast.error(res.data.message || "Unable to load appointments");
       }
-
     } catch (error) {
       console.log(error);
       toast.error("Something went wrong while loading appointments");
@@ -41,7 +37,6 @@ export default function ManageAppointments() {
 
   // Search and filter appointments
   const filteredAppointments = appointments.filter((item) => {
-
     const matchesSearch =
       (item.name || "").toLowerCase().includes(search.toLowerCase()) ||
       (item.serviceName || "").toLowerCase().includes(search.toLowerCase()) ||
@@ -53,12 +48,8 @@ export default function ManageAppointments() {
     return matchesSearch && matchesStatus;
   });
 
- 
-  
-
   return (
     <div className="manage-appointments">
-
       <style>{`
         .manage-appointments {
           padding: 28px;
@@ -210,23 +201,28 @@ export default function ManageAppointments() {
           align-items: center;
         }
 
+        /* View Eye Icon Button */
         .appointment-action-btn {
-          padding: 7px 10px;
+          width: 60px;
+          height: 50px;
+          padding: 0;
           border: none;
-          border-radius: 6px;
+          border-radius: 12px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
           cursor: pointer;
-          font-size: 12px;
-          font-weight: 600;
+          transition: 0.2s ease;
         }
 
         .appointment-view {
-          background: #f3e7d8;
-          color: #654735;
+          background: #F4E8D8;
+          color: #6B4F3A;
         }
 
-        .appointment-delete {
-          background: #fbe9e7;
-          color: #c62828;
+        .appointment-view:hover {
+          background: #EAD8C2;
+          transform: translateY(-2px);
         }
 
         .appointment-empty {
@@ -304,7 +300,6 @@ export default function ManageAppointments() {
 
       {/* Stats */}
       <div className="appointment-stats">
-
         <div className="appointment-stat">
           <p>Total Appointments</p>
           <h3>{appointments.length}</h3>
@@ -323,14 +318,11 @@ export default function ManageAppointments() {
             {appointments.filter((a) => a.status === "Approved").length}
           </h3>
         </div>
-
       </div>
 
       {/* Appointment Table */}
       <div className="appointment-card">
-
         <div className="appointment-toolbar">
-
           <h3>All Appointments</h3>
 
           <input
@@ -353,13 +345,10 @@ export default function ManageAppointments() {
             <option value="Completed">Completed</option>
             <option value="Cancelled">Cancelled</option>
           </select>
-
         </div>
 
         <div className="appointment-table-wrap">
-
           <table className="appointment-table">
-
             <thead>
               <tr>
                 <th>No.</th>
@@ -374,21 +363,15 @@ export default function ManageAppointments() {
             </thead>
 
             <tbody>
-
               {loading ? (
-
                 <tr>
                   <td colSpan="8" className="appointment-empty">
                     Loading appointments...
                   </td>
                 </tr>
-
               ) : filteredAppointments.length > 0 ? (
-
                 filteredAppointments.map((item, index) => (
-
                   <tr key={item._id}>
-
                     <td>{index + 1}</td>
                     <td>{item.name}</td>
                     <td>{item.phone}</td>
@@ -396,7 +379,6 @@ export default function ManageAppointments() {
                     <td>{item.date}</td>
                     <td>{item.time}</td>
 
-                    {/* Admin can only view status */}
                     <td>
                       <span
                         className={`appointment-status ${(item.status || "Pending").toLowerCase()}`}
@@ -407,53 +389,41 @@ export default function ManageAppointments() {
 
                     <td>
                       <div className="appointment-actions">
-
                         <button
+                          type="button"
                           className="appointment-action-btn appointment-view"
                           onClick={() => setSelectedAppointment(item)}
+                          title="View Appointment"
+                          aria-label="View Appointment"
                         >
-                          View
+                          <Eye size={21} strokeWidth={2.2} />
                         </button>
-
-                        
-
                       </div>
                     </td>
-
                   </tr>
-
                 ))
-
               ) : (
-
                 <tr>
                   <td colSpan="8" className="appointment-empty">
                     No appointments found.
                   </td>
                 </tr>
-
               )}
-
             </tbody>
-
           </table>
-
         </div>
       </div>
 
       {/* View Appointment Modal */}
       {selectedAppointment && (
-
         <div
           className="appointment-modal-backdrop"
           onClick={() => setSelectedAppointment(null)}
         >
-
           <div
             className="appointment-modal"
             onClick={(e) => e.stopPropagation()}
           >
-
             <h3>Appointment Details</h3>
 
             <p>
@@ -486,13 +456,9 @@ export default function ManageAppointments() {
             >
               Close
             </button>
-
           </div>
-
         </div>
-
       )}
-
     </div>
   );
 }

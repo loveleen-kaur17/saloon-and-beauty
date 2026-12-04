@@ -1,3 +1,4 @@
+
 import { Link } from "react-router-dom";
 
 export default function AboutSection() {
@@ -116,7 +117,7 @@ export default function AboutSection() {
           line-height: 2;
         }
 
-        /* MIRROR VIDEO SECTION */
+        /* VIDEO SECTION */
 
         .about-learning {
           padding: 85px 7%;
@@ -157,13 +158,11 @@ export default function AboutSection() {
           height: 100%;
           display: block;
           object-fit: cover;
-
           border-radius: 50% 50% 8px 8px / 25% 25% 8px 8px;
-
           transform: scaleX(-1);
         }
 
-        /* RECTANGLE CONTENT CARD */
+        /* LEARNING CONTENT */
 
         .about-learning-content {
           background: #f1e7d9;
@@ -341,18 +340,20 @@ export default function AboutSection() {
           margin: 0;
         }
 
-        /* GALLERY */
+        /* PREMIUM GALLERY SECTION */
 
         .about-gallery {
-          padding: 80px 7%;
+          padding: 85px 7%;
           text-align: center;
           background: #fbf7f0;
+          overflow: hidden;
         }
 
         .about-gallery h2 {
-          font-size: clamp(30px, 3.5vw, 43px);
+          font-size: clamp(30px, 3.5vw, 46px);
           font-weight: 400;
-          margin: 15px 0 35px;
+          margin: 15px 0 42px;
+          color: #493529;
         }
 
         .about-gallery h2 em {
@@ -360,25 +361,54 @@ export default function AboutSection() {
         }
 
         .about-gallery-grid {
+          width: 100%;
+          max-width: 1450px;
+          margin: 0 auto;
           display: grid;
-          grid-template-columns: 1.2fr 1fr 1fr;
-          grid-template-rows: 220px 220px;
-          gap: 15px;
+          grid-template-columns: 1fr 1fr;
+          grid-template-rows: 250px 250px;
+          gap: 18px;
+          position: relative;
         }
 
         .about-gallery-grid img {
           width: 100%;
           height: 100%;
           object-fit: cover;
-          border-radius: 4px;
           display: block;
+          border-radius: 10px;
+          border: 1px solid #e6d5bd;
+          box-shadow: 0 8px 25px rgba(74,48,30,.10);
+          transition: transform .4s ease, box-shadow .4s ease;
         }
+
+        /* Large left image */
 
         .about-gallery-grid img:first-child {
-          grid-row: span 2;
+          grid-column: 1;
+          grid-row: 1 / 3;
         }
 
-        /* CTA */
+        /* Right top image */
+
+        .about-gallery-grid img:nth-child(2) {
+          grid-column: 2;
+          grid-row: 1;
+        }
+
+        /* Right bottom image */
+
+        .about-gallery-grid img:nth-child(3) {
+          grid-column: 2;
+          grid-row: 2;
+        }
+
+        .about-gallery-grid img:hover {
+          transform: scale(1.015);
+          box-shadow: 0 15px 32px rgba(74,48,30,.17);
+        }
+
+        /* CTA SECTION */
 
         .about-cta {
           padding: 75px 20px;
@@ -447,7 +477,9 @@ export default function AboutSection() {
           }
 
           .about-gallery-grid {
-            grid-template-rows: 190px 190px;
+            grid-template-columns: 1fr 1fr;
+            grid-template-rows: 220px 220px;
+            gap: 14px;
           }
         }
 
@@ -490,19 +522,33 @@ export default function AboutSection() {
           }
 
           .about-courses,
-          .about-why,
+          .about-why {
+            padding: 60px 6%;
+          }
+
           .about-gallery {
             padding: 60px 6%;
           }
 
           .about-gallery-grid {
             grid-template-columns: 1fr 1fr;
-            grid-template-rows: 230px 170px;
+            grid-template-rows: 230px 180px;
+            gap: 12px;
           }
 
           .about-gallery-grid img:first-child {
-            grid-row: auto;
             grid-column: 1 / -1;
+            grid-row: 1;
+          }
+
+          .about-gallery-grid img:nth-child(2) {
+            grid-column: 1;
+            grid-row: 2;
+          }
+
+          .about-gallery-grid img:nth-child(3) {
+            grid-column: 2;
+            grid-row: 2;
           }
         }
 
@@ -556,18 +602,37 @@ export default function AboutSection() {
           }
 
           .about-courses,
-          .about-why,
+          .about-why {
+            padding: 50px 20px;
+          }
+
           .about-gallery {
             padding: 50px 20px;
           }
 
           .about-gallery-grid {
             grid-template-columns: 1fr;
-            grid-template-rows: repeat(3, 220px);
+            grid-template-rows: 260px 200px 200px;
+            gap: 15px;
           }
 
           .about-gallery-grid img:first-child {
-            grid-column: auto;
+            grid-column: 1;
+            grid-row: 1;
+          }
+
+          .about-gallery-grid img:nth-child(2) {
+            grid-column: 1;
+            grid-row: 2;
+          }
+
+          .about-gallery-grid img:nth-child(3) {
+            grid-column: 1;
+            grid-row: 3;
+          }
+
+          .about-gallery-grid img {
+            border-radius: 8px;
           }
 
           .about-cta {
@@ -606,10 +671,12 @@ export default function AboutSection() {
 
       <main className="elora-about">
 
-        {/* HERO */}
+        {/* HERO SECTION */}
+
         <section className="about-hero">
 
           <div className="about-hero-content">
+
             <span className="about-label">
               Welcome to Elora Beauty Academy
             </span>
@@ -630,18 +697,22 @@ export default function AboutSection() {
             <Link to="/beauty" className="about-main-btn">
               Explore Our Courses <span>→</span>
             </Link>
+
           </div>
 
           <div className="about-hero-image">
+
             <img
               src="https://images.unsplash.com/photo-1560066984-138dadb4c035?auto=format&fit=crop&w=1100&q=85"
               alt="Elegant beauty salon"
             />
+
           </div>
 
         </section>
 
         {/* OUR STORY */}
+
         <section className="about-story">
 
           <span className="about-label">Our Story</span>
@@ -665,19 +736,22 @@ export default function AboutSection() {
         </section>
 
         {/* TEACHER AND STUDENT VIDEO */}
+
         <section className="about-learning">
 
-         <div className="about-video">
-  <video
-    autoPlay
-    muted
-    loop
-    playsInline
-    preload="auto"
-  >
-    <source src="/videos/videoo.mp4" type="video/mp4" />
-  </video>
-</div>
+          <div className="about-video">
+
+            <video
+              autoPlay
+              muted
+              loop
+              playsInline
+              preload="auto"
+            >
+              <source src="/videos/videoo.mp4" type="video/mp4" />
+            </video>
+
+          </div>
 
           <div className="about-learning-content">
 
@@ -732,6 +806,7 @@ export default function AboutSection() {
         </section>
 
         {/* WHAT STUDENTS LEARN */}
+
         <section className="about-courses">
 
           <span className="about-label">
@@ -750,10 +825,12 @@ export default function AboutSection() {
           <div className="about-course-grid">
 
             <div className="about-course-card">
+
               <img
                 src="https://images.unsplash.com/photo-1487412720507-e7ab37603c6f?auto=format&fit=crop&w=700&q=85"
                 alt="Makeup artistry"
               />
+
               <div>
                 <h3>Makeup Artistry</h3>
                 <p>
@@ -761,13 +838,16 @@ export default function AboutSection() {
                   and creative looks.
                 </p>
               </div>
+
             </div>
 
             <div className="about-course-card">
+
               <img
                 src="https://images.unsplash.com/photo-1570172619644-dfd03ed5d881?auto=format&fit=crop&w=700&q=85"
                 alt="Skincare treatment"
               />
+
               <div>
                 <h3>Skin Care</h3>
                 <p>
@@ -775,13 +855,16 @@ export default function AboutSection() {
                   and skin care techniques.
                 </p>
               </div>
+
             </div>
 
             <div className="about-course-card">
+
               <img
                 src="https://images.unsplash.com/photo-1521590832167-7bcbfaa6381f?auto=format&fit=crop&w=700&q=85"
                 alt="Hair styling"
               />
+
               <div>
                 <h3>Hair Styling</h3>
                 <p>
@@ -789,13 +872,16 @@ export default function AboutSection() {
                   and creative hair looks.
                 </p>
               </div>
+
             </div>
 
             <div className="about-course-card">
+
               <img
                 src="https://images.unsplash.com/photo-1512496015851-a90fb38ba796?auto=format&fit=crop&w=700&q=85"
                 alt="Beauty products and tools"
               />
+
               <div>
                 <h3>Beauty Essentials</h3>
                 <p>
@@ -803,6 +889,7 @@ export default function AboutSection() {
                   hygiene and professional care.
                 </p>
               </div>
+
             </div>
 
           </div>
@@ -810,6 +897,7 @@ export default function AboutSection() {
         </section>
 
         {/* WHY CHOOSE ELORA */}
+
         <section className="about-why">
 
           <span className="about-label">
@@ -862,10 +950,13 @@ export default function AboutSection() {
 
         </section>
 
-        {/* GALLERY */}
+        {/* PREMIUM GALLERY */}
+
         <section className="about-gallery">
 
-          <span className="about-label">Inside Elora</span>
+          <span className="about-label">
+            Inside Elora
+          </span>
 
           <h2>
             Beauty, Learning & <em>Inspiration</em>
@@ -873,19 +964,25 @@ export default function AboutSection() {
 
           <div className="about-gallery-grid">
 
+            {/* Large Left Image */}
+
             <img
-              src="https://images.unsplash.com/photo-1522335789203-aabd1fc54bc9?auto=format&fit=crop&w=900&q=85"
+              src="https://images.unsplash.com/photo-1522335789203-aabd1fc54bc9?auto=format&fit=crop&w=1000&q=85"
               alt="Beauty makeup session"
             />
 
-            <img
-              src="https://images.unsplash.com/photo-1516975080664-ed2fc6a32937?auto=format&fit=crop&w=700&q=85"
-              alt="Beauty products"
-            />
+            {/* Right Top Image */}
 
             <img
-              src="https://images.unsplash.com/photo-1600948836101-f9ffda59d250?auto=format&fit=crop&w=700&q=85"
-              alt="Beauty salon environment"
+              src="https://images.unsplash.com/photo-1516975080664-ed2fc6a32937?auto=format&fit=crop&w=900&q=85"
+              alt="Professional makeup products"
+            />
+
+            {/* Right Bottom Image */}
+
+            <img
+              src="https://images.unsplash.com/photo-1600948836101-f9ffda59d250?auto=format&fit=crop&w=900&q=85"
+              alt="Luxury beauty salon environment"
             />
 
           </div>

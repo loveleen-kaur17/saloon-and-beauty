@@ -112,6 +112,8 @@ export default function ManageCourses() {
         );
       }
 
+      // No success toast
+
     } catch (error) {
       console.log("Course Update Error:", error);
 
@@ -122,6 +124,12 @@ export default function ManageCourses() {
             ? { ...item, status: oldStatus }
             : item
         )
+      );
+
+      toast.error(
+        error.response?.data?.message ||
+        error.message ||
+        "Course status update failed"
       );
 
     } finally {
@@ -396,8 +404,10 @@ export default function ManageCourses() {
           transition: transform 0.25s ease;
         }
 
+        /* ACTIVE - DARK BROWN */
+
         .course-toggle.is-active {
-          background: #4caf68;
+          background: #6B4F3A;
         }
 
         .course-toggle.is-active::before {
@@ -416,7 +426,7 @@ export default function ManageCourses() {
           opacity: 0.7;
         }
 
-        /* ACTION ICONS - SAME AS USERS AND SERVICES */
+        /* ACTION ICONS */
 
         .course-actions {
           display: flex;
@@ -534,7 +544,6 @@ export default function ManageCourses() {
         {/* PAGE HEADER */}
 
         <div className="course-page-header">
-
           <div>
             <h2>Manage Courses</h2>
             <p>Manage your beauty academy courses here.</p>
@@ -543,7 +552,6 @@ export default function ManageCourses() {
           <Link to="/admin/addcourse" className="course-add-btn">
             + Add Course
           </Link>
-
         </div>
 
         {/* STATISTICS */}
@@ -650,7 +658,9 @@ export default function ManageCourses() {
 
                           <button
                             type="button"
-                            className={`course-toggle ${active ? "is-active" : ""}`}
+                            className={`course-toggle ${
+                              active ? "is-active" : ""
+                            }`}
                             role="switch"
                             aria-checked={active}
                             aria-label={`Change ${course.courseName} status`}
@@ -661,7 +671,7 @@ export default function ManageCourses() {
                         </div>
                       </td>
 
-                      {/* EYE AND DELETE ICONS */}
+                      {/* EDIT AND DELETE ICONS */}
 
                       <td>
                         <div className="course-actions">
