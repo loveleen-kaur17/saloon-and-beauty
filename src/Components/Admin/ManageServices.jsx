@@ -14,6 +14,23 @@ export default function ManageServices() {
   const [category, setCategory] = useState("All");
   const [loading, setLoading] = useState(false);
   const [updatingId, setUpdatingId] = useState(null);
+  const [selectedService, setSelectedService] = useState(null);
+
+  // DELETE MODAL STATES
+  const [deleteItem, setDeleteItem] = useState(null);
+  const [deleting, setDeleting] = useState(false);
+
+  // CENTER TOAST STATE
+  const [centerToast, setCenterToast] = useState(null);
+
+  // CENTER TOAST
+  const showCenterToast = (type, message) => {
+    setCenterToast({ type, message });
+
+    setTimeout(() => {
+      setCenterToast(null);
+    }, 2500);
+  };
 
   // FETCH SERVICES
   const fetchServices = async () => {
@@ -23,12 +40,17 @@ export default function ManageServices() {
       const res = await AllServices({});
 
       if (res.data.success) {
-        setServices(res.data.data || []);
+        // Only show non-deleted services
+        const activeList = (res.data.data || []).filter(
+          (item) => item.isDelete !== true
+        );
+
+        setServices(activeList);
       } else {
         toast.error(res.data.message || "Unable to fetch services");
       }
     } catch (error) {
-      console.log("Fetch Services Error:", error);
+      console.log(error);
       toast.error("Failed to load services");
     } finally {
       setLoading(false);
@@ -39,14 +61,7 @@ export default function ManageServices() {
     fetchServices();
   }, []);
 
-  // CATEGORIES
-  const categories = [
-    ...new Set(
-      services.map((service) => service.category).filter(Boolean)
-    )
-  ];
-
-  // CHECK STATUS
+  // STATUS CHECK
   const isActive = (status) => {
     return (
       status === true ||
@@ -55,21 +70,27 @@ export default function ManageServices() {
     );
   };
 
-  // ACTIVE SERVICES COUNT
-  const activeServices = services.filter((service) =>
-    isActive(service.status)
+  // CATEGORY LIST
+  const categories = [
+    ...new Set(
+      services
+        .map((item) => item.category)
+        .filter(Boolean)
+    )
+  ];
+
+  // ACTIVE SERVICES
+  const activeServices = services.filter((item) =>
+    isActive(item.status)
   ).length;
 
   // SEARCH AND FILTER
   const filteredServices = services.filter((service) => {
     const searchText = search.toLowerCase().trim();
 
-    const serviceName = (service.serviceName || "").toLowerCase();
-    const serviceCategory = (service.category || "").toLowerCase();
-
     const matchesSearch =
-      serviceName.includes(searchText) ||
-      serviceCategory.includes(searchText);
+      (service.serviceName || "").toLowerCase().includes(searchText) ||
+      (service.category || "").toLowerCase().includes(searchText);
 
     const matchesCategory =
       category === "All" || service.category === category;
@@ -86,13 +107,18 @@ export default function ManageServices() {
 
     setUpdatingId(service._id);
 
-    // Immediately update UI
-    setServices((previousServices) =>
-      previousServices.map((item) =>
+    setServices((prev) =>
+      prev.map((item) =>
         item._id === service._id
           ? { ...item, status: newStatus }
           : item
       )
+    );
+
+    setSelectedService((prev) =>
+      prev?._id === service._id
+        ? { ...prev, status: newStatus }
+        : prev
     );
 
     try {
@@ -101,15 +127,16 @@ export default function ManageServices() {
       });
 
       if (!res.data.success) {
-        throw new Error(
-          res.data.message || "Unable to update service status"
-        );
+        throw new Error(res.data.message || "Status update failed");
       }
 
-      const updatedStatus = isActive(res.data.data?.status);
+      const updatedStatus =
+        res.data.data?.status !== undefined
+          ? isActive(res.data.data.status)
+          : newStatus;
 
-      setServices((previousServices) =>
-        previousServices.map((item) =>
+      setServices((prev) =>
+        prev.map((item) =>
           item._id === service._id
             ? {
                 ...item,
@@ -120,79 +147,114 @@ export default function ManageServices() {
         )
       );
 
-    } catch (error) {
-      console.log("Toggle Service Status Error:", error);
+      setSelectedService((prev) =>
+        prev?._id === service._id
+          ? {
+              ...prev,
+              ...res.data.data,
+              status: updatedStatus
+            }
+          : prev
+      );
 
-      // Restore old status if API fails
-      setServices((previousServices) =>
-        previousServices.map((item) =>
+    } catch (error) {
+      console.log(error);
+
+      setServices((prev) =>
+        prev.map((item) =>
           item._id === service._id
             ? { ...item, status: oldStatus }
             : item
         )
       );
 
+      setSelectedService((prev) =>
+        prev?._id === service._id
+          ? { ...prev, status: oldStatus }
+          : prev
+      );
+
       toast.error(
-        error.response?.data?.message || "Status update failed"
+        error.response?.data?.message ||
+        error.message ||
+        "Status update failed"
       );
     } finally {
       setUpdatingId(null);
     }
   };
 
+  // OPEN DELETE CONFIRMATION
+  const openDeleteModal = (service) => {
+    setDeleteItem(service);
+  };
+
   // DELETE SERVICE
-  const deleteService = async (id) => {
-    if (!window.confirm("Are you sure you want to delete this service?")) {
-      return;
-    }
+  const deleteService = async () => {
+    if (!deleteItem || deleting) return;
 
     try {
-      const res = await SoftDeleteService({ _id: id });
+      setDeleting(true);
 
-      if (res.data.success) {
-        setServices((previousServices) =>
-          previousServices.filter((service) => service._id !== id)
-        );
+      const deletedId = deleteItem._id;
 
-        toast.success("Service deleted successfully!");
-      } else {
-        toast.error(res.data.message || "Unable to delete service");
+      const res = await SoftDeleteService({
+        _id: deletedId
+      });
+
+      if (!res.data.success) {
+        throw new Error(res.data.message || "Delete failed");
       }
+
+      // REMOVE FROM FRONTEND AFTER BACKEND SUCCESS
+      setServices((prev) =>
+        prev.filter((item) => item._id !== deletedId)
+      );
+
+      // CLOSE DETAILS MODAL IF SAME SERVICE
+      setSelectedService((prev) =>
+        prev?._id === deletedId ? null : prev
+      );
+
+      // CLOSE DELETE MODAL
+      setDeleteItem(null);
+
+      showCenterToast(
+        "success",
+        "Service deleted successfully!"
+      );
+
     } catch (error) {
-      console.log("Delete Error:", error);
-      toast.error(error.response?.data?.message || "Delete failed");
+      console.log(error);
+
+      setDeleteItem(null);
+
+      showCenterToast(
+        "error",
+        error.response?.data?.message ||
+        error.message ||
+        "Unable to delete service"
+      );
+    } finally {
+      setDeleting(false);
     }
   };
 
   // EYE ICON
   const EyeIcon = () => (
-    <svg
-      width="21"
-      height="21"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
+    <svg width="21" height="21" viewBox="0 0 24 24"
+      fill="none" stroke="currentColor" strokeWidth="2"
+      strokeLinecap="round" strokeLinejoin="round">
       <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" />
       <circle cx="12" cy="12" r="3" />
     </svg>
   );
 
-  // TRASH ICON
+  // DELETE ICON
   const TrashIcon = () => (
-    <svg
-      width="21"
-      height="21"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
+    <svg width="21" height="21" viewBox="0 0 24 24"
+      fill="none" stroke="currentColor" strokeWidth="2"
+      strokeLinecap="round" strokeLinejoin="round">
       <path d="M3 6h18" />
       <path d="M8 6V4h8v2" />
       <path d="m19 6-1 14H6L5 6" />
@@ -213,8 +275,6 @@ export default function ManageServices() {
           color: #49372e;
           font-family: Arial, sans-serif;
         }
-
-        /* HEADER */
 
         .service-page-header {
           display: flex;
@@ -245,7 +305,7 @@ export default function ManageServices() {
           background: #a77b45;
           color: white;
           text-decoration: none;
-          border-radius: 7px;
+          border-radius: 8px;
           font-size: 14px;
           font-weight: 600;
           transition: 0.3s;
@@ -254,9 +314,8 @@ export default function ManageServices() {
         .service-add-btn:hover {
           background: #79552f;
           color: white;
+          transform: translateY(-2px);
         }
-
-        /* STATISTICS */
 
         .service-stats {
           display: grid;
@@ -269,8 +328,8 @@ export default function ManageServices() {
           padding: 22px;
           background: white;
           border: 1px solid #eee3d5;
-          border-radius: 12px;
-          box-shadow: 0 3px 12px rgba(73, 55, 46, 0.05);
+          border-radius: 13px;
+          box-shadow: 0 3px 12px rgba(73,55,46,0.05);
         }
 
         .service-stat-card h3 {
@@ -285,8 +344,6 @@ export default function ManageServices() {
           font-size: 14px;
         }
 
-        /* SEARCH AND FILTER */
-
         .service-filter-bar {
           display: flex;
           gap: 15px;
@@ -299,7 +356,7 @@ export default function ManageServices() {
           padding: 0 14px;
           background: white;
           border: 1px solid #e4d8ca;
-          border-radius: 7px;
+          border-radius: 8px;
           outline: none;
           color: #49372e;
           font-size: 14px;
@@ -318,11 +375,8 @@ export default function ManageServices() {
 
         .service-filter-bar input:focus,
         .service-filter-bar select:focus {
-          border-color: #6B4F3A;
-          box-shadow: 0 0 0 3px rgba(107, 79, 58, 0.12);
+          border-color: #6b4f3a;
         }
-
-        /* TABLE */
 
         .service-table-wrapper {
           width: 100%;
@@ -330,7 +384,7 @@ export default function ManageServices() {
           background: white;
           border: 1px solid #eee3d5;
           border-radius: 12px;
-          box-shadow: 0 3px 12px rgba(73, 55, 46, 0.05);
+          box-shadow: 0 3px 12px rgba(73,55,46,0.05);
         }
 
         .service-table {
@@ -368,11 +422,21 @@ export default function ManageServices() {
           background: #fdfaf6;
         }
 
-        /* TOGGLE SWITCH */
+        .service-name-btn {
+          padding: 0;
+          border: none;
+          background: transparent;
+          color: #625247;
+          font: inherit;
+          font-weight: 500;
+          text-align: left;
+          cursor: pointer;
+          transition: 0.2s;
+        }
 
-        .service-toggle-wrapper {
-          display: flex;
-          align-items: center;
+        .service-name-btn:hover {
+          color: #a77b45;
+          text-decoration: underline;
         }
 
         .service-toggle {
@@ -380,31 +444,20 @@ export default function ManageServices() {
           display: inline-block;
           width: 44px;
           height: 24px;
-          flex-shrink: 0;
           cursor: pointer;
           user-select: none;
-          -webkit-tap-highlight-color: transparent;
         }
 
         .service-toggle input {
-          display: none !important;
-          appearance: none !important;
-          -webkit-appearance: none !important;
+          display: none;
         }
 
         .service-toggle-slider {
           position: absolute;
           inset: 0;
-          width: 44px;
-          height: 24px;
           background: #c9c1b9;
           border-radius: 30px;
-          cursor: pointer;
-          transition: background-color 0.25s ease;
-          outline: none !important;
-          border: none !important;
-          box-shadow: none !important;
-          -webkit-tap-highlight-color: transparent;
+          transition: 0.25s;
         }
 
         .service-toggle-slider::before {
@@ -414,19 +467,13 @@ export default function ManageServices() {
           height: 18px;
           left: 3px;
           top: 3px;
-          background: #ffffff;
+          background: white;
           border-radius: 50%;
-          border: none !important;
-          outline: none !important;
-          box-shadow: none !important;
-          transform: translateX(0);
-          transition: transform 0.25s ease;
+          transition: 0.25s;
         }
 
-        /* ACTIVE TOGGLE - DARK BROWN */
-
         .service-toggle input:checked + .service-toggle-slider {
-          background: #6B4F3A;
+          background: #6b4f3a;
         }
 
         .service-toggle input:checked + .service-toggle-slider::before {
@@ -434,19 +481,9 @@ export default function ManageServices() {
         }
 
         .service-toggle input:disabled + .service-toggle-slider {
+          opacity: 0.6;
           cursor: not-allowed;
-          opacity: 0.65;
         }
-
-        .service-toggle:focus,
-        .service-toggle:focus-within,
-        .service-toggle-slider:focus,
-        .service-toggle-slider:active {
-          outline: none !important;
-          box-shadow: none !important;
-        }
-
-        /* ACTION ICONS */
 
         .service-actions {
           display: flex;
@@ -464,11 +501,8 @@ export default function ManageServices() {
           border-radius: 10px;
           cursor: pointer;
           text-decoration: none;
-          transition: all 0.2s ease;
-          box-sizing: border-box;
+          transition: 0.2s;
         }
-
-        /* EYE ICON */
 
         .service-edit-btn {
           background: #f5e8d8;
@@ -477,11 +511,8 @@ export default function ManageServices() {
 
         .service-edit-btn:hover {
           background: #ead5bc;
-          color: #654735;
           transform: translateY(-2px);
         }
-
-        /* TRASH ICON */
 
         .service-delete-btn {
           background: #fde7e7;
@@ -490,13 +521,7 @@ export default function ManageServices() {
 
         .service-delete-btn:hover {
           background: #fbcaca;
-          color: #dc2626;
           transform: translateY(-2px);
-        }
-
-        .service-action-btn:focus-visible {
-          outline: 2px solid #6B4F3A;
-          outline-offset: 3px;
         }
 
         .service-no-data {
@@ -505,24 +530,375 @@ export default function ManageServices() {
           color: #88766a !important;
         }
 
-        /* RESPONSIVE */
+        /* SERVICE DETAILS MODAL */
+
+        .service-modal-backdrop {
+          position: fixed;
+          inset: 0;
+          z-index: 9999;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          padding: 15px;
+          background: rgba(45,32,24,0.55);
+          backdrop-filter: blur(4px);
+        }
+
+        .service-details-modal {
+          width: 100%;
+          max-width: 500px;
+          max-height: 85vh;
+          overflow-y: auto;
+          padding: 20px;
+          box-sizing: border-box;
+          background: #fffdf9;
+          border-radius: 15px;
+          border: 1px solid #eadccc;
+          box-shadow: 0 12px 35px rgba(40,25,15,0.2);
+          animation: modalAppear 0.25s ease;
+        }
+
+        @keyframes modalAppear {
+          from {
+            opacity: 0;
+            transform: scale(0.96);
+          }
+          to {
+            opacity: 1;
+            transform: scale(1);
+          }
+        }
+
+        .service-modal-header {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          margin-bottom: 15px;
+        }
+
+        .service-modal-heading {
+          font-size: 19px;
+          color: #634936;
+          font-weight: 700;
+          margin: 0;
+        }
+
+        .service-modal-subtitle {
+          font-size: 11px;
+          color: #9b8776;
+          margin: 4px 0 0;
+        }
+
+        .service-modal-close {
+          width: 32px;
+          height: 32px;
+          border: none;
+          border-radius: 50%;
+          background: #f4e9dc;
+          color: #634936;
+          font-size: 21px;
+          cursor: pointer;
+          flex-shrink: 0;
+        }
+
+        .service-modal-close:hover {
+          background: #6b4f3a;
+          color: white;
+        }
+
+        .service-modal-image {
+          width: 100%;
+          height: 150px;
+          object-fit: cover;
+          border-radius: 11px;
+          margin-bottom: 15px;
+          display: block;
+        }
+
+        .service-modal-details {
+          display: grid;
+          grid-template-columns: repeat(2,minmax(0,1fr));
+          gap: 10px;
+        }
+
+        .service-modal-detail {
+          min-width: 0;
+          padding: 12px;
+          background: #fffaf4;
+          border: 1px solid #eee2d4;
+          border-radius: 10px;
+          transition: 0.2s;
+        }
+
+        .service-modal-detail:hover {
+          background: #f8eee1;
+        }
+
+        .service-modal-detail.full-width {
+          grid-column: 1 / -1;
+        }
+
+        .service-modal-label {
+          display: block;
+          color: #a28b76;
+          font-size: 10px;
+          font-weight: 700;
+          letter-spacing: 0.7px;
+          margin-bottom: 6px;
+          text-transform: uppercase;
+        }
+
+        .service-modal-value {
+          display: block;
+          color: #49372e;
+          font-size: 14px;
+          font-weight: 600;
+          line-height: 1.5;
+          overflow-wrap: anywhere;
+        }
+
+        .service-price-value {
+          color: #a77b45;
+          font-size: 17px;
+          font-weight: 700;
+        }
+
+        .service-modal-status {
+          display: inline-flex;
+          align-items: center;
+          gap: 6px;
+          padding: 5px 11px;
+          border-radius: 20px;
+          font-size: 11px;
+          font-weight: 700;
+        }
+
+        .service-modal-status.active {
+          color: #28743a;
+          background: #e6f5e9;
+        }
+
+        .service-modal-status.inactive {
+          color: #c03939;
+          background: #fdeaea;
+        }
+
+        .status-dot {
+          width: 6px;
+          height: 6px;
+          border-radius: 50%;
+          background: currentColor;
+        }
+
+        .service-modal-footer {
+          display: flex;
+          justify-content: flex-end;
+          margin-top: 15px;
+        }
+
+        .service-modal-done {
+          padding: 9px 23px;
+          border: none;
+          border-radius: 7px;
+          background: #6b4f3a;
+          color: white;
+          font-size: 13px;
+          font-weight: 600;
+          cursor: pointer;
+        }
+
+        .service-modal-done:hover {
+          background: #a77b45;
+        }
+
+        /* DELETE CONFIRMATION MODAL */
+
+        .delete-modal-backdrop {
+          position: fixed;
+          inset: 0;
+          z-index: 10001;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          padding: 15px;
+          background: rgba(35,25,20,0.48);
+          backdrop-filter: blur(5px);
+        }
+
+        .delete-confirm-modal {
+          width: 100%;
+          max-width: 370px;
+          padding: 27px 25px;
+          background: #fffdf9;
+          border: 1px solid #eadccc;
+          border-radius: 16px;
+          text-align: center;
+          box-shadow: 0 15px 45px rgba(40,25,15,0.22);
+          animation: modalAppear 0.25s ease;
+        }
+
+        .delete-warning-icon {
+          width: 57px;
+          height: 57px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          margin: 0 auto 15px;
+          border-radius: 50%;
+          background: #fdeaea;
+          color: #d44848;
+        }
+
+        .delete-warning-icon svg {
+          width: 27px;
+          height: 27px;
+        }
+
+        .delete-confirm-modal h3 {
+          margin: 0 0 9px;
+          color: #49372e;
+          font-size: 19px;
+        }
+
+        .delete-confirm-modal p {
+          margin: 0;
+          color: #88766a;
+          font-size: 13px;
+          line-height: 1.6;
+        }
+
+        .delete-service-name {
+          display: block;
+          margin-top: 8px;
+          color: #654735;
+          font-weight: 700;
+          overflow-wrap: anywhere;
+        }
+
+        .delete-modal-actions {
+          display: flex;
+          justify-content: center;
+          gap: 12px;
+          margin-top: 23px;
+        }
+
+        .delete-cancel-btn,
+        .delete-confirm-btn {
+          min-width: 105px;
+          padding: 10px 17px;
+          border: none;
+          border-radius: 8px;
+          font-size: 13px;
+          font-weight: 600;
+          cursor: pointer;
+          transition: 0.2s;
+        }
+
+        .delete-cancel-btn {
+          background: #f2e9df;
+          color: #654735;
+        }
+
+        .delete-cancel-btn:hover {
+          background: #e8d9c8;
+        }
+
+        .delete-confirm-btn {
+          background: #c94b4b;
+          color: white;
+        }
+
+        .delete-confirm-btn:hover {
+          background: #a93232;
+        }
+
+        .delete-confirm-btn:disabled,
+        .delete-cancel-btn:disabled {
+          opacity: 0.6;
+          cursor: not-allowed;
+        }
+
+        /* CENTER TOAST */
+
+        .center-toast-wrapper {
+          position: fixed;
+          inset: 0;
+          z-index: 10010;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          padding: 15px;
+          pointer-events: none;
+        }
+
+        .center-toast {
+          display: flex;
+          align-items: center;
+          gap: 12px;
+          min-width: 260px;
+          max-width: 90%;
+          padding: 16px 22px;
+          border-radius: 12px;
+          background: #fffdf9;
+          box-shadow: 0 12px 40px rgba(35,25,20,0.2);
+          border: 1px solid #eadccc;
+          animation: toastAppear 0.25s ease;
+        }
+
+        .center-toast.success {
+          border-left: 5px solid #398653;
+        }
+
+        .center-toast.error {
+          border-left: 5px solid #d44848;
+        }
+
+        .center-toast-icon {
+          width: 31px;
+          height: 31px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          border-radius: 50%;
+          flex-shrink: 0;
+          font-size: 18px;
+          font-weight: bold;
+        }
+
+        .center-toast.success .center-toast-icon {
+          background: #e6f5e9;
+          color: #28743a;
+        }
+
+        .center-toast.error .center-toast-icon {
+          background: #fdeaea;
+          color: #c03939;
+        }
+
+        .center-toast-message {
+          color: #49372e;
+          font-size: 14px;
+          font-weight: 600;
+        }
+
+        @keyframes toastAppear {
+          from {
+            opacity: 0;
+            transform: translateY(10px) scale(0.96);
+          }
+          to {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+          }
+        }
 
         @media (max-width: 768px) {
           .manage-services-page {
             padding: 18px;
           }
 
-          .service-page-header h2 {
-            font-size: 23px;
-          }
-
           .service-stats {
-            grid-template-columns: repeat(2, minmax(0, 1fr));
-            gap: 12px;
-          }
-
-          .service-stat-card {
-            padding: 17px;
+            grid-template-columns: repeat(2,minmax(0,1fr));
           }
 
           .service-filter-bar {
@@ -539,21 +915,32 @@ export default function ManageServices() {
             padding: 12px;
           }
 
-          .service-page-header h2 {
-            font-size: 21px;
-          }
-
-          .service-add-btn {
-            padding: 10px 13px;
-            font-size: 12px;
-          }
-
           .service-stats {
             grid-template-columns: 1fr;
           }
 
-          .service-stat-card h3 {
-            font-size: 24px;
+          .service-details-modal {
+            padding: 15px;
+          }
+
+          .service-modal-image {
+            height: 125px;
+          }
+
+          .service-modal-details {
+            gap: 8px;
+          }
+
+          .service-modal-detail {
+            padding: 10px;
+          }
+
+          .service-modal-value {
+            font-size: 13px;
+          }
+
+          .delete-confirm-modal {
+            padding: 22px 17px;
           }
         }
 
@@ -561,8 +948,7 @@ export default function ManageServices() {
 
       <div className="manage-services-page">
 
-        {/* PAGE HEADER */}
-
+        {/* HEADER */}
         <div className="service-page-header">
           <div>
             <h2>Manage Services</h2>
@@ -574,10 +960,8 @@ export default function ManageServices() {
           </Link>
         </div>
 
-        {/* SERVICE STATISTICS */}
-
+        {/* STATISTICS */}
         <div className="service-stats">
-
           <div className="service-stat-card">
             <h3>{services.length}</h3>
             <p>Total Services</p>
@@ -592,13 +976,10 @@ export default function ManageServices() {
             <h3>{categories.length}</h3>
             <p>Total Categories</p>
           </div>
-
         </div>
 
-        {/* SEARCH AND CATEGORY FILTER */}
-
+        {/* SEARCH AND CATEGORY */}
         <div className="service-filter-bar">
-
           <input
             type="text"
             placeholder="Search services or category..."
@@ -617,17 +998,12 @@ export default function ManageServices() {
                 {item}
               </option>
             ))}
-
           </select>
-
         </div>
 
-        {/* SERVICES TABLE */}
-
+        {/* TABLE */}
         <div className="service-table-wrapper">
-
           <table className="service-table">
-
             <thead>
               <tr>
                 <th>#</th>
@@ -640,89 +1016,68 @@ export default function ManageServices() {
             </thead>
 
             <tbody>
-
               {loading ? (
-
                 <tr>
                   <td colSpan="6" className="service-no-data">
                     Loading services...
                   </td>
                 </tr>
-
               ) : filteredServices.length > 0 ? (
+                filteredServices.map((service, index) => (
+                  <tr key={service._id}>
+                    <td>{index + 1}</td>
 
-                filteredServices.map((service, index) => {
+                    <td>
+                      <button
+                        type="button"
+                        className="service-name-btn"
+                        onClick={() => setSelectedService(service)}
+                      >
+                        {service.serviceName || "Unnamed Service"}
+                      </button>
+                    </td>
 
-                  const active = isActive(service.status);
+                    <td>{service.category || "N/A"}</td>
 
-                  return (
-                    <tr key={service._id}>
+                    <td>
+                      ₹{Number(service.price || 0).toLocaleString("en-IN")}
+                    </td>
 
-                      <td>{index + 1}</td>
+                    <td>
+                      <label className="service-toggle">
+                        <input
+                          type="checkbox"
+                          checked={isActive(service.status)}
+                          disabled={updatingId === service._id}
+                          onChange={() => toggleStatus(service)}
+                        />
+                        <span className="service-toggle-slider"></span>
+                      </label>
+                    </td>
 
-                      <td>{service.serviceName}</td>
+                    <td>
+                      <div className="service-actions">
+                        <Link
+                          to={`/admin/editservice/${service._id}`}
+                          className="service-action-btn service-edit-btn"
+                          title="Edit Service"
+                        >
+                          <EyeIcon />
+                        </Link>
 
-                      <td>{service.category}</td>
-
-                      <td>
-                        ₹{Number(service.price || 0).toLocaleString("en-IN")}
-                      </td>
-
-                      {/* TOGGLE */}
-
-                      <td>
-                        <div className="service-toggle-wrapper">
-
-                          <label className="service-toggle">
-
-                            <input
-                              type="checkbox"
-                              checked={active}
-                              disabled={updatingId === service._id}
-                              onChange={() => toggleStatus(service)}
-                            />
-
-                            <span className="service-toggle-slider"></span>
-
-                          </label>
-
-                        </div>
-                      </td>
-
-                      {/* EYE AND DELETE ICONS */}
-
-                      <td>
-                        <div className="service-actions">
-
-                          <Link
-                            to={`/admin/editservice/${service._id}`}
-                            className="service-action-btn service-edit-btn"
-                            title="Edit Service"
-                            aria-label="Edit Service"
-                          >
-                            <EyeIcon />
-                          </Link>
-
-                          <button
-                            type="button"
-                            className="service-action-btn service-delete-btn"
-                            onClick={() => deleteService(service._id)}
-                            title="Delete Service"
-                            aria-label="Delete Service"
-                          >
-                            <TrashIcon />
-                          </button>
-
-                        </div>
-                      </td>
-
-                    </tr>
-                  );
-
-                })
-
+                        <button
+                          type="button"
+                          className="service-action-btn service-delete-btn"
+                          onClick={() => openDeleteModal(service)}
+                          title="Delete Service"
+                        >
+                          <TrashIcon />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))
               ) : (
-
                 <tr>
                   <td colSpan="6" className="service-no-data">
                     {services.length === 0
@@ -730,14 +1085,192 @@ export default function ManageServices() {
                       : "No services match your search or category."}
                   </td>
                 </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
 
+        {/* SERVICE DETAILS MODAL */}
+        {selectedService && (
+          <div
+            className="service-modal-backdrop"
+            onClick={() => setSelectedService(null)}
+          >
+            <div
+              className="service-details-modal"
+              role="dialog"
+              aria-modal="true"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="service-modal-header">
+                <div>
+                  <h2 className="service-modal-heading">
+                    Service Details
+                  </h2>
+                  <p className="service-modal-subtitle">
+                    Beauty & Glow | Service Information
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  className="service-modal-close"
+                  onClick={() => setSelectedService(null)}
+                >
+                  &times;
+                </button>
+              </div>
+
+              {selectedService.image && (
+                <img
+                  src={selectedService.image}
+                  alt={selectedService.serviceName || "Service"}
+                  className="service-modal-image"
+                  onError={(e) => {
+                    e.currentTarget.style.display = "none";
+                  }}
+                />
               )}
 
-            </tbody>
+              <div className="service-modal-details">
+                <div className="service-modal-detail">
+                  <span className="service-modal-label">Service Name</span>
+                  <span className="service-modal-value">
+                    {selectedService.serviceName || "N/A"}
+                  </span>
+                </div>
 
-          </table>
+                <div className="service-modal-detail">
+                  <span className="service-modal-label">Category</span>
+                  <span className="service-modal-value">
+                    {selectedService.category || "N/A"}
+                  </span>
+                </div>
 
-        </div>
+                <div className="service-modal-detail full-width">
+                  <span className="service-modal-label">Description</span>
+                  <span className="service-modal-value">
+                    {selectedService.description || "No description available"}
+                  </span>
+                </div>
+
+                <div className="service-modal-detail">
+                  <span className="service-modal-label">Price</span>
+                  <span className="service-modal-value service-price-value">
+                    ₹{Number(selectedService.price || 0).toLocaleString("en-IN")}
+                  </span>
+                </div>
+
+                <div className="service-modal-detail">
+                  <span className="service-modal-label">Duration</span>
+                  <span className="service-modal-value">
+                    {selectedService.duration || "N/A"}
+                  </span>
+                </div>
+
+                <div className="service-modal-detail full-width">
+                  <span className="service-modal-label">Status</span>
+                  <span
+                    className={`service-modal-status ${
+                      isActive(selectedService.status)
+                        ? "active"
+                        : "inactive"
+                    }`}
+                  >
+                    <span className="status-dot"></span>
+                    {isActive(selectedService.status) ? "Active" : "Inactive"}
+                  </span>
+                </div>
+              </div>
+
+              <div className="service-modal-footer">
+                <button
+                  type="button"
+                  className="service-modal-done"
+                  onClick={() => setSelectedService(null)}
+                >
+                  Close
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* DELETE CONFIRMATION MODAL */}
+        {deleteItem && (
+          <div
+            className="delete-modal-backdrop"
+            onClick={() => !deleting && setDeleteItem(null)}
+          >
+            <div
+              className="delete-confirm-modal"
+              role="dialog"
+              aria-modal="true"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="delete-warning-icon">
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <path d="M3 6h18" />
+                  <path d="M8 6V4h8v2" />
+                  <path d="m19 6-1 14H6L5 6" />
+                  <path d="M10 11v5M14 11v5" />
+                </svg>
+              </div>
+
+              <h3>Delete Service?</h3>
+
+              <p>
+                Are you sure you want to delete this service?
+                <span className="delete-service-name">
+                  {deleteItem.serviceName}
+                </span>
+                This action will remove it from the services list.
+              </p>
+
+              <div className="delete-modal-actions">
+                <button
+                  type="button"
+                  className="delete-cancel-btn"
+                  disabled={deleting}
+                  onClick={() => setDeleteItem(null)}
+                >
+                  Cancel
+                </button>
+
+                <button
+                  type="button"
+                  className="delete-confirm-btn"
+                  disabled={deleting}
+                  onClick={deleteService}
+                >
+                  {deleting ? "Deleting..." : "Yes, Delete"}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* CENTER SUCCESS / ERROR TOAST */}
+        {centerToast && (
+          <div className="center-toast-wrapper">
+            <div className={`center-toast ${centerToast.type}`}>
+              <div className="center-toast-icon">
+                {centerToast.type === "success" ? "✓" : "!"}
+              </div>
+
+              <div className="center-toast-message">
+                {centerToast.message}
+              </div>
+            </div>
+          </div>
+        )}
 
       </div>
     </>

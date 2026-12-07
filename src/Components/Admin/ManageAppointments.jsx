@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from "react";
 import { Eye } from "lucide-react";
 import { allappointment } from "../../services/AdminService";
@@ -11,7 +10,7 @@ export default function ManageAppointments() {
   const [selectedAppointment, setSelectedAppointment] = useState(null);
   const [loading, setLoading] = useState(false);
 
-  // Get all appointments
+  // GET ALL APPOINTMENTS
   const fetchAppointments = async () => {
     try {
       setLoading(true);
@@ -35,28 +34,70 @@ export default function ManageAppointments() {
     fetchAppointments();
   }, []);
 
-  // Search and filter appointments
+  // SEARCH AND FILTER
   const filteredAppointments = appointments.filter((item) => {
-    const matchesSearch =
-      (item.name || "").toLowerCase().includes(search.toLowerCase()) ||
-      (item.serviceName || "").toLowerCase().includes(search.toLowerCase()) ||
-      (item.phone || "").includes(search);
+    const searchText = search.toLowerCase().trim();
+
+    const matchesSearch = [
+      item.name,
+      item.phone,
+      item.serviceName,
+      item.date,
+      item.time
+    ].some((value) =>
+      String(value || "").toLowerCase().includes(searchText)
+    );
 
     const matchesStatus =
-      statusFilter === "All" || item.status === statusFilter;
+      statusFilter === "All" ||
+      item.status === statusFilter;
 
     return matchesSearch && matchesStatus;
   });
 
+  // STATISTICS
+  const pendingCount = appointments.filter(
+    (a) => a.status === "Pending"
+  ).length;
+
+  const approvedCount = appointments.filter(
+    (a) => a.status === "Approved"
+  ).length;
+
+  const completedCount = appointments.filter(
+    (a) => a.status === "Completed"
+  ).length;
+
+  // DATE FORMAT
+  const formatDate = (date) => {
+    if (!date) return "N/A";
+    return date;
+  };
+
+  // STATUS CLASS
+  const getStatusClass = (status) => {
+    return (status || "Pending").toLowerCase();
+  };
+
   return (
-    <div className="manage-appointments">
+    <>
       <style>{`
+
+        .manage-appointments,
+        .manage-appointments * {
+          box-sizing: border-box;
+        }
+
         .manage-appointments {
-          padding: 28px;
+          width: 100%;
           min-height: 100vh;
+          padding: 25px;
           background: #faf7f2;
           color: #49372e;
+          font-family: Arial, sans-serif;
         }
+
+        /* HEADER */
 
         .appointment-header {
           display: flex;
@@ -69,15 +110,17 @@ export default function ManageAppointments() {
 
         .appointment-header h2 {
           margin: 0 0 8px;
-          font-family: Georgia, serif;
-          color: #654735;
+          font-size: 27px;
+          color: #49372e;
         }
 
         .appointment-header p {
           margin: 0;
-          color: #88796e;
+          color: #88766a;
           font-size: 14px;
         }
+
+        /* STATISTICS */
 
         .appointment-stats {
           display: grid;
@@ -89,58 +132,116 @@ export default function ManageAppointments() {
         .appointment-stat {
           padding: 22px;
           background: white;
-          border: 1px solid #eee5da;
+          border: 1px solid #eee3d5;
           border-radius: 12px;
+          box-shadow: 0 3px 12px rgba(73, 55, 46, 0.05);
         }
 
         .appointment-stat p {
-          margin: 0 0 12px;
-          color: #88796e;
+          margin: 0 0 10px;
+          color: #88766a;
           font-size: 14px;
         }
 
         .appointment-stat h3 {
           margin: 0;
-          font-size: 27px;
-          color: #654735;
+          font-size: 28px;
+          color: #a77b45;
         }
+
+        /* MAIN CARD */
 
         .appointment-card {
           padding: 22px;
           background: white;
-          border: 1px solid #eee5da;
+          border: 1px solid #eee3d5;
           border-radius: 12px;
+          box-shadow: 0 3px 12px rgba(73, 55, 46, 0.05);
         }
+
+        /* TOOLBAR */
 
         .appointment-toolbar {
           display: flex;
           justify-content: space-between;
           align-items: center;
           flex-wrap: wrap;
-          gap: 12px;
+          gap: 14px;
           margin-bottom: 20px;
         }
 
         .appointment-toolbar h3 {
           margin: 0;
-          color: #654735;
+          color: #49372e;
+          font-size: 19px;
         }
 
-        .appointment-search,
-        .appointment-filter {
-          padding: 10px 12px;
-          border: 1px solid #e3d8cb;
-          border-radius: 7px;
-          background: white;
-          color: #49372e;
-          font-size: 13px;
-          outline: none;
+        .appointment-toolbar-controls {
+          display: flex;
+          align-items: center;
+          gap: 12px;
+          flex-wrap: wrap;
+          flex: 1;
+          justify-content: flex-end;
+        }
+
+        .appointment-search-wrapper {
+          position: relative;
+          width: 280px;
+          max-width: 100%;
+        }
+
+        .appointment-search-icon {
+          position: absolute;
+          left: 13px;
+          top: 50%;
+          transform: translateY(-50%);
+          color: #a28b76;
+          font-size: 17px;
+          pointer-events: none;
         }
 
         .appointment-search {
-          width: 240px;
-          max-width: 100%;
+          width: 100%;
+          height: 43px;
+          padding: 0 13px 0 39px;
+          border: 1px solid #e4d8ca;
+          border-radius: 8px;
+          background: #fffdf9;
+          color: #49372e;
+          font-size: 13px;
+          outline: none;
+          transition: 0.2s;
         }
+
+        .appointment-search:focus {
+          border-color: #a77b45;
+          box-shadow: 0 0 0 3px rgba(167, 123, 69, 0.12);
+        }
+
+        .appointment-search::placeholder {
+          color: #aa9b8d;
+        }
+
+        .appointment-filter {
+          width: 165px;
+          height: 43px;
+          padding: 0 12px;
+          border: 1px solid #e4d8ca;
+          border-radius: 8px;
+          background: #fffdf9;
+          color: #634936;
+          font-size: 13px;
+          outline: none;
+          cursor: pointer;
+        }
+
+        .appointment-filter:focus {
+          border-color: #a77b45;
+          box-shadow: 0 0 0 3px rgba(167, 123, 69, 0.12);
+        }
+
+        /* TABLE */
 
         .appointment-table-wrap {
           width: 100%;
@@ -149,29 +250,77 @@ export default function ManageAppointments() {
 
         .appointment-table {
           width: 100%;
-          min-width: 950px;
+          min-width: 900px;
           border-collapse: collapse;
+          text-align: left;
         }
 
-        .appointment-table th,
-        .appointment-table td {
-          padding: 14px 12px;
-          text-align: left;
-          border-bottom: 1px solid #f0e9e1;
-          font-size: 13px;
+        .appointment-table thead {
+          background: #eee3d5;
         }
 
         .appointment-table th {
-          background: #fcfaf7;
-          color: #88796e;
+          padding: 15px 14px;
+          color: #5a4232;
+          font-size: 13px;
+          font-weight: 700;
+          white-space: nowrap;
         }
 
+        .appointment-table td {
+          padding: 15px 14px;
+          border-bottom: 1px solid #f0e8df;
+          color: #625247;
+          font-size: 13px;
+          vertical-align: middle;
+        }
+
+        .appointment-table tbody tr:last-child td {
+          border-bottom: none;
+        }
+
+        .appointment-table tbody tr:hover {
+          background: #fdfaf6;
+        }
+
+        /* CUSTOMER NAME */
+
+        .appointment-customer-name {
+          padding: 0;
+          border: none;
+          background: transparent;
+          color: #634936;
+          font-size: 13px;
+          font-weight: 700;
+          text-align: left;
+          cursor: pointer;
+          transition: 0.2s;
+        }
+
+        .appointment-customer-name:hover {
+          color: #a77b45;
+          text-decoration: underline;
+        }
+
+        /* STATUS */
+
         .appointment-status {
-          display: inline-block;
-          padding: 6px 9px;
+          display: inline-flex;
+          align-items: center;
+          gap: 6px;
+          padding: 6px 11px;
           border-radius: 20px;
           font-size: 11px;
-          font-weight: 600;
+          font-weight: 700;
+          white-space: nowrap;
+        }
+
+        .appointment-status::before {
+          content: "";
+          width: 6px;
+          height: 6px;
+          border-radius: 50%;
+          background: currentColor;
         }
 
         .appointment-status.pending {
@@ -180,100 +329,242 @@ export default function ManageAppointments() {
         }
 
         .appointment-status.approved {
-          background: #e8f5e9;
-          color: #2e7d32;
+          background: #e6f5e9;
+          color: #28743a;
         }
 
         .appointment-status.completed {
-          background: #e3f2fd;
-          color: #1565c0;
+          background: #e3f0fb;
+          color: #24649b;
         }
 
         .appointment-status.rejected,
         .appointment-status.cancelled {
-          background: #fbe9e7;
-          color: #c62828;
+          background: #fdeaea;
+          color: #c03939;
         }
+
+        /* ACTIONS */
 
         .appointment-actions {
           display: flex;
-          gap: 7px;
           align-items: center;
+          gap: 8px;
         }
 
-        /* View Eye Icon Button */
         .appointment-action-btn {
-          width: 60px;
-          height: 50px;
-          padding: 0;
-          border: none;
-          border-radius: 12px;
-          display: flex;
+          width: 42px;
+          height: 40px;
+          display: inline-flex;
           align-items: center;
           justify-content: center;
+          border: none;
+          border-radius: 9px;
           cursor: pointer;
-          transition: 0.2s ease;
+          transition: 0.2s;
         }
 
         .appointment-view {
-          background: #F4E8D8;
-          color: #6B4F3A;
+          background: #f5e8d8;
+          color: #654735;
         }
 
         .appointment-view:hover {
-          background: #EAD8C2;
+          background: #ead5bc;
           transform: translateY(-2px);
         }
 
         .appointment-empty {
           padding: 35px !important;
           text-align: center !important;
-          color: #88796e;
+          color: #88766a !important;
         }
+
+        /* MODAL BACKDROP */
 
         .appointment-modal-backdrop {
           position: fixed;
           inset: 0;
-          z-index: 1000;
-          background: #0007;
+          z-index: 9999;
           display: flex;
-          justify-content: center;
           align-items: center;
-          padding: 20px;
+          justify-content: center;
+          padding: 15px;
+          background: rgba(45, 32, 24, 0.55);
+          backdrop-filter: blur(4px);
         }
+
+        /* MODAL */
 
         .appointment-modal {
           width: 100%;
-          max-width: 420px;
-          padding: 25px;
-          border-radius: 12px;
-          background: white;
-          box-sizing: border-box;
+          max-width: 500px;
+          max-height: 85vh;
+          overflow-y: auto;
+          padding: 20px;
+          background: #fffdf9;
+          border: 1px solid #eadccc;
+          border-radius: 15px;
+          box-shadow: 0 12px 35px rgba(40, 25, 15, 0.2);
+          animation: appointmentModalAppear 0.25s ease;
         }
 
-        .appointment-modal h3 {
-          color: #654735;
-          font-family: Georgia, serif;
+        @keyframes appointmentModalAppear {
+          from {
+            opacity: 0;
+            transform: scale(0.96);
+          }
+          to {
+            opacity: 1;
+            transform: scale(1);
+          }
         }
 
-        .appointment-modal p {
-          margin: 12px 0;
-          font-size: 14px;
+        .appointment-modal-header {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          gap: 10px;
+          margin-bottom: 17px;
         }
 
-        .appointment-close {
-          margin-top: 12px;
-          padding: 10px 16px;
-          background: #76543e;
-          color: white;
+        .appointment-modal-heading {
+          margin: 0;
+          color: #634936;
+          font-size: 19px;
+          font-weight: 700;
+        }
+
+        .appointment-modal-subtitle {
+          margin: 5px 0 0;
+          color: #9b8776;
+          font-size: 11px;
+        }
+
+        .appointment-modal-close-icon {
+          width: 32px;
+          height: 32px;
+          flex-shrink: 0;
           border: none;
-          border-radius: 6px;
+          border-radius: 50%;
+          background: #f4e9dc;
+          color: #634936;
+          font-size: 21px;
           cursor: pointer;
         }
 
-        @media (max-width: 700px) {
+        .appointment-modal-close-icon:hover {
+          background: #6b4f3a;
+          color: white;
+        }
+
+        /* MODAL DETAILS */
+
+        .appointment-modal-details {
+          display: grid;
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          gap: 10px;
+        }
+
+        .appointment-detail-box {
+          min-width: 0;
+          padding: 12px;
+          background: #fffaf4;
+          border: 1px solid #eee2d4;
+          border-radius: 10px;
+        }
+
+        .appointment-detail-box.full-width {
+          grid-column: 1 / -1;
+        }
+
+        .appointment-detail-label {
+          display: block;
+          margin-bottom: 6px;
+          color: #a28b76;
+          font-size: 10px;
+          font-weight: 700;
+          letter-spacing: 0.7px;
+          text-transform: uppercase;
+        }
+
+        .appointment-detail-value {
+          display: block;
+          color: #49372e;
+          font-size: 14px;
+          font-weight: 600;
+          line-height: 1.5;
+          overflow-wrap: anywhere;
+        }
+
+        .appointment-price {
+          color: #a77b45;
+          font-size: 17px;
+        }
+
+        /* MODAL FOOTER */
+
+        .appointment-modal-footer {
+          display: flex;
+          justify-content: flex-end;
+          margin-top: 16px;
+        }
+
+        .appointment-close {
+          padding: 9px 23px;
+          border: none;
+          border-radius: 7px;
+          background: #6b4f3a;
+          color: white;
+          font-size: 13px;
+          font-weight: 600;
+          cursor: pointer;
+          transition: 0.2s;
+        }
+
+        .appointment-close:hover {
+          background: #a77b45;
+        }
+
+        /* RESPONSIVE */
+
+        @media (max-width: 768px) {
           .manage-appointments {
-            padding: 16px;
+            padding: 18px;
+          }
+
+          .appointment-stats {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 12px;
+          }
+
+          .appointment-stat {
+            padding: 17px;
+          }
+
+          .appointment-toolbar {
+            align-items: flex-start;
+            flex-direction: column;
+          }
+
+          .appointment-toolbar-controls {
+            width: 100%;
+            justify-content: flex-start;
+          }
+
+          .appointment-search-wrapper {
+            flex: 1;
+            width: auto;
+          }
+        }
+
+        @media (max-width: 480px) {
+          .manage-appointments {
+            padding: 12px;
+          }
+
+          .appointment-header h2 {
+            font-size: 22px;
           }
 
           .appointment-stats {
@@ -281,184 +572,376 @@ export default function ManageAppointments() {
           }
 
           .appointment-card {
+            padding: 14px;
+          }
+
+          .appointment-toolbar-controls {
+            flex-direction: column;
+            align-items: stretch;
+          }
+
+          .appointment-search-wrapper,
+          .appointment-filter {
+            width: 100%;
+          }
+
+          .appointment-modal {
             padding: 15px;
           }
 
-          .appointment-search {
-            width: 100%;
+          .appointment-modal-details {
+            gap: 8px;
+          }
+
+          .appointment-detail-box {
+            padding: 10px;
+          }
+
+          .appointment-detail-value {
+            font-size: 13px;
           }
         }
+
       `}</style>
 
-      {/* Header */}
-      <div className="appointment-header">
-        <div>
-          <h2>Manage Appointments</h2>
-          <p>View and manage your salon bookings.</p>
-        </div>
-      </div>
+      <div className="manage-appointments">
 
-      {/* Stats */}
-      <div className="appointment-stats">
-        <div className="appointment-stat">
-          <p>Total Appointments</p>
-          <h3>{appointments.length}</h3>
-        </div>
+        {/* HEADER */}
 
-        <div className="appointment-stat">
-          <p>Pending</p>
-          <h3>
-            {appointments.filter((a) => a.status === "Pending").length}
-          </h3>
-        </div>
-
-        <div className="appointment-stat">
-          <p>Approved</p>
-          <h3>
-            {appointments.filter((a) => a.status === "Approved").length}
-          </h3>
-        </div>
-      </div>
-
-      {/* Appointment Table */}
-      <div className="appointment-card">
-        <div className="appointment-toolbar">
-          <h3>All Appointments</h3>
-
-          <input
-            className="appointment-search"
-            type="text"
-            placeholder="Search customer, phone, service..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
-
-          <select
-            className="appointment-filter"
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-          >
-            <option value="All">All Statuses</option>
-            <option value="Pending">Pending</option>
-            <option value="Approved">Approved</option>
-            <option value="Rejected">Rejected</option>
-            <option value="Completed">Completed</option>
-            <option value="Cancelled">Cancelled</option>
-          </select>
-        </div>
-
-        <div className="appointment-table-wrap">
-          <table className="appointment-table">
-            <thead>
-              <tr>
-                <th>No.</th>
-                <th>Customer</th>
-                <th>Phone</th>
-                <th>Service</th>
-                <th>Date</th>
-                <th>Time</th>
-                <th>Status</th>
-                <th>Actions</th>
-              </tr>
-            </thead>
-
-            <tbody>
-              {loading ? (
-                <tr>
-                  <td colSpan="8" className="appointment-empty">
-                    Loading appointments...
-                  </td>
-                </tr>
-              ) : filteredAppointments.length > 0 ? (
-                filteredAppointments.map((item, index) => (
-                  <tr key={item._id}>
-                    <td>{index + 1}</td>
-                    <td>{item.name}</td>
-                    <td>{item.phone}</td>
-                    <td>{item.serviceName}</td>
-                    <td>{item.date}</td>
-                    <td>{item.time}</td>
-
-                    <td>
-                      <span
-                        className={`appointment-status ${(item.status || "Pending").toLowerCase()}`}
-                      >
-                        {item.status || "Pending"}
-                      </span>
-                    </td>
-
-                    <td>
-                      <div className="appointment-actions">
-                        <button
-                          type="button"
-                          className="appointment-action-btn appointment-view"
-                          onClick={() => setSelectedAppointment(item)}
-                          title="View Appointment"
-                          aria-label="View Appointment"
-                        >
-                          <Eye size={21} strokeWidth={2.2} />
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))
-              ) : (
-                <tr>
-                  <td colSpan="8" className="appointment-empty">
-                    No appointments found.
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      {/* View Appointment Modal */}
-      {selectedAppointment && (
-        <div
-          className="appointment-modal-backdrop"
-          onClick={() => setSelectedAppointment(null)}
-        >
-          <div
-            className="appointment-modal"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <h3>Appointment Details</h3>
-
-            <p>
-              <strong>Customer:</strong> {selectedAppointment.name}
-            </p>
-
-            <p>
-              <strong>Phone:</strong> {selectedAppointment.phone}
-            </p>
-
-            <p>
-              <strong>Service:</strong> {selectedAppointment.serviceName}
-            </p>
-
-            <p>
-              <strong>Date:</strong> {selectedAppointment.date}
-            </p>
-
-            <p>
-              <strong>Time:</strong> {selectedAppointment.time}
-            </p>
-
-            <p>
-              <strong>Status:</strong> {selectedAppointment.status || "Pending"}
-            </p>
-
-            <button
-              className="appointment-close"
-              onClick={() => setSelectedAppointment(null)}
-            >
-              Close
-            </button>
+        <div className="appointment-header">
+          <div>
+            <h2>Manage Appointments</h2>
+            <p>View and manage your salon bookings.</p>
           </div>
         </div>
-      )}
-    </div>
+
+        {/* STATISTICS */}
+
+        <div className="appointment-stats">
+
+          <div className="appointment-stat">
+            <p>Total Appointments</p>
+            <h3>{appointments.length}</h3>
+          </div>
+
+          <div className="appointment-stat">
+            <p>Pending Appointments</p>
+            <h3>{pendingCount}</h3>
+          </div>
+
+          <div className="appointment-stat">
+            <p>Approved Appointments</p>
+            <h3>{approvedCount}</h3>
+          </div>
+
+        </div>
+
+        {/* APPOINTMENT TABLE CARD */}
+
+        <div className="appointment-card">
+
+          {/* TOOLBAR */}
+
+          <div className="appointment-toolbar">
+
+            <h3>All Appointments</h3>
+
+            <div className="appointment-toolbar-controls">
+
+              <div className="appointment-search-wrapper">
+
+                <span className="appointment-search-icon">
+                  ⌕
+                </span>
+
+                <input
+                  className="appointment-search"
+                  type="text"
+                  placeholder="Search customer, phone, service..."
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                />
+
+              </div>
+
+              <select
+                className="appointment-filter"
+                value={statusFilter}
+                onChange={(e) => setStatusFilter(e.target.value)}
+              >
+                <option value="All">All Statuses</option>
+                <option value="Pending">Pending</option>
+                <option value="Approved">Approved</option>
+                <option value="Rejected">Rejected</option>
+                <option value="Completed">Completed</option>
+                <option value="Cancelled">Cancelled</option>
+              </select>
+
+            </div>
+
+          </div>
+
+          {/* TABLE */}
+
+          <div className="appointment-table-wrap">
+
+            <table className="appointment-table">
+
+              <thead>
+                <tr>
+                  <th>No.</th>
+                  <th>Customer</th>
+                  <th>Phone</th>
+                  <th>Service</th>
+                  <th>Date</th>
+                  <th>Time</th>
+                  <th>Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+
+              <tbody>
+
+                {loading ? (
+
+                  <tr>
+                    <td colSpan="8" className="appointment-empty">
+                      Loading appointments...
+                    </td>
+                  </tr>
+
+                ) : filteredAppointments.length > 0 ? (
+
+                  filteredAppointments.map((item, index) => (
+
+                    <tr key={item._id}>
+
+                      <td>{index + 1}</td>
+
+                      <td>
+                        <button
+                          type="button"
+                          className="appointment-customer-name"
+                          onClick={() => setSelectedAppointment(item)}
+                        >
+                          {item.name || "N/A"}
+                        </button>
+                      </td>
+
+                      <td>{item.phone || "N/A"}</td>
+
+                      <td>{item.serviceName || "N/A"}</td>
+
+                      <td>{formatDate(item.date)}</td>
+
+                      <td>{item.time || "N/A"}</td>
+
+                      <td>
+                        <span
+                          className={`appointment-status ${getStatusClass(item.status)}`}
+                        >
+                          {item.status || "Pending"}
+                        </span>
+                      </td>
+
+                      <td>
+                        <div className="appointment-actions">
+
+                          <button
+                            type="button"
+                            className="appointment-action-btn appointment-view"
+                            onClick={() => setSelectedAppointment(item)}
+                            title="View Appointment"
+                            aria-label="View Appointment"
+                          >
+                            <Eye size={20} strokeWidth={2.2} />
+                          </button>
+
+                        </div>
+                      </td>
+
+                    </tr>
+
+                  ))
+
+                ) : (
+
+                  <tr>
+                    <td colSpan="8" className="appointment-empty">
+                      No appointments found.
+                    </td>
+                  </tr>
+
+                )}
+
+              </tbody>
+
+            </table>
+
+          </div>
+
+        </div>
+
+        {/* APPOINTMENT DETAILS MODAL */}
+
+        {selectedAppointment && (
+
+          <div
+            className="appointment-modal-backdrop"
+            onClick={() => setSelectedAppointment(null)}
+          >
+
+            <div
+              className="appointment-modal"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="appointment-modal-title"
+              onClick={(e) => e.stopPropagation()}
+            >
+
+              {/* MODAL HEADER */}
+
+              <div className="appointment-modal-header">
+
+                <div>
+                  <h3
+                    className="appointment-modal-heading"
+                    id="appointment-modal-title"
+                  >
+                    Appointment Details
+                  </h3>
+
+                  <p className="appointment-modal-subtitle">
+                    Beauty & Glow | Booking Information
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  className="appointment-modal-close-icon"
+                  onClick={() => setSelectedAppointment(null)}
+                  aria-label="Close modal"
+                >
+                  &times;
+                </button>
+
+              </div>
+
+              {/* DETAILS */}
+
+              <div className="appointment-modal-details">
+
+                <div className="appointment-detail-box">
+                  <span className="appointment-detail-label">
+                    Customer Name
+                  </span>
+
+                  <span className="appointment-detail-value">
+                    {selectedAppointment.name || "N/A"}
+                  </span>
+                </div>
+
+                <div className="appointment-detail-box">
+                  <span className="appointment-detail-label">
+                    Phone Number
+                  </span>
+
+                  <span className="appointment-detail-value">
+                    {selectedAppointment.phone || "N/A"}
+                  </span>
+                </div>
+
+                <div className="appointment-detail-box full-width">
+                  <span className="appointment-detail-label">
+                    Service Name
+                  </span>
+
+                  <span className="appointment-detail-value">
+                    {selectedAppointment.serviceName || "N/A"}
+                  </span>
+                </div>
+
+                <div className="appointment-detail-box">
+                  <span className="appointment-detail-label">
+                    Service Price
+                  </span>
+
+                  <span className="appointment-detail-value appointment-price">
+                    {selectedAppointment.servicePrice != null
+                      ? `₹${Number(selectedAppointment.servicePrice).toLocaleString("en-IN")}`
+                      : "N/A"}
+                  </span>
+                </div>
+
+                <div className="appointment-detail-box">
+                  <span className="appointment-detail-label">
+                    Appointment Date
+                  </span>
+
+                  <span className="appointment-detail-value">
+                    {selectedAppointment.date || "N/A"}
+                  </span>
+                </div>
+
+                <div className="appointment-detail-box">
+                  <span className="appointment-detail-label">
+                    Appointment Time
+                  </span>
+
+                  <span className="appointment-detail-value">
+                    {selectedAppointment.time || "N/A"}
+                  </span>
+                </div>
+
+                <div className="appointment-detail-box">
+                  <span className="appointment-detail-label">
+                    Status
+                  </span>
+
+                  <span
+                    className={`appointment-status ${getStatusClass(selectedAppointment.status)}`}
+                  >
+                    {selectedAppointment.status || "Pending"}
+                  </span>
+                </div>
+
+                {selectedAppointment.message && (
+
+                  <div className="appointment-detail-box full-width">
+                    <span className="appointment-detail-label">
+                      Message
+                    </span>
+
+                    <span className="appointment-detail-value">
+                      {selectedAppointment.message}
+                    </span>
+                  </div>
+
+                )}
+
+              </div>
+
+              {/* MODAL FOOTER */}
+
+              <div className="appointment-modal-footer">
+
+                <button
+                  type="button"
+                  className="appointment-close"
+                  onClick={() => setSelectedAppointment(null)}
+                >
+                  Close
+                </button>
+
+              </div>
+
+            </div>
+
+          </div>
+
+        )}
+
+      </div>
+    </>
   );
 }

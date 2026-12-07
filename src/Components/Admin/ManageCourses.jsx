@@ -4,9 +4,8 @@ import { Link } from "react-router-dom";
 import {
   AllCourse,
   SoftDeletecourse,
-  UpdateCourse
+  ToggleCourseStatus
 } from "../../services/AdminService";
-import { toast } from "react-toastify";
 
 export default function ManageCourses() {
   const [courses, setCourses] = useState([]);
@@ -14,8 +13,45 @@ export default function ManageCourses() {
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [loading, setLoading] = useState(false);
   const [updatingId, setUpdatingId] = useState(null);
+  const [selectedCourse, setSelectedCourse] = useState(null);
 
-  // FETCH COURSES
+  // DELETE MODAL
+  const [deleteItem, setDeleteItem] = useState(null);
+  const [deleting, setDeleting] = useState(false);
+
+  // CENTER TOAST
+  const [centerToast, setCenterToast] = useState({
+    show: false,
+    type: "",
+    message: ""
+  });
+
+  // ================= CENTER TOAST =================
+
+  const showCenterToast = (type, message) => {
+    setCenterToast({
+      show: true,
+      type,
+      message
+    });
+  };
+
+  useEffect(() => {
+    if (!centerToast.show) return;
+
+    const timer = setTimeout(() => {
+      setCenterToast({
+        show: false,
+        type: "",
+        message: ""
+      });
+    }, 2800);
+
+    return () => clearTimeout(timer);
+  }, [centerToast]);
+
+  // ================= FETCH COURSES =================
+
   const fetchCourses = async () => {
     try {
       setLoading(true);
@@ -23,13 +59,25 @@ export default function ManageCourses() {
       const res = await AllCourse({});
 
       if (res.data.success) {
-        setCourses(res.data.data || []);
+        // Deleted courses will not appear
+        const activeList = (res.data.data || []).filter(
+          (item) => item.isDelete !== true
+        );
+
+        setCourses(activeList);
       } else {
-        toast.error(res.data.message || "Unable to fetch courses");
+        showCenterToast(
+          "error",
+          res.data.message || "Unable to fetch courses"
+        );
       }
     } catch (error) {
-      console.log(error);
-      toast.error("Failed to load courses");
+      console.log("Fetch Course Error:", error);
+
+      showCenterToast(
+        "error",
+        error.response?.data?.message || "Failed to load courses"
+      );
     } finally {
       setLoading(false);
     }
@@ -39,14 +87,16 @@ export default function ManageCourses() {
     fetchCourses();
   }, []);
 
-  // CATEGORIES
+  // ================= CATEGORIES =================
+
   const categories = [
     ...new Set(
       courses.map((item) => item.category).filter(Boolean)
     )
   ];
 
-  // STATUS CHECK
+  // ================= STATUS CHECK =================
+
   const isActive = (status) => {
     return (
       status === true ||
@@ -55,12 +105,26 @@ export default function ManageCourses() {
     );
   };
 
-  // STATISTICS
+  // ================= TRAINER NAME =================
+
+  const getTrainerName = (trainer) => {
+    if (!trainer) return "N/A";
+
+    if (typeof trainer === "object") {
+      return trainer.name || trainer.email || "N/A";
+    }
+
+    return "N/A";
+  };
+
+  // ================= STATISTICS =================
+
   const activeCourses = courses.filter((item) =>
     isActive(item.status)
   ).length;
 
-  // SEARCH AND FILTER
+  // ================= SEARCH AND FILTER =================
+
   const filteredCourses = courses.filter((item) => {
     const searchText = search.toLowerCase().trim();
 
@@ -75,7 +139,8 @@ export default function ManageCourses() {
     return matchesSearch && matchesCategory;
   });
 
-  // TOGGLE STATUS
+  // ================= TOGGLE STATUS =================
+
   const toggleStatus = async (course) => {
     if (updatingId === course._id) return;
 
@@ -84,7 +149,7 @@ export default function ManageCourses() {
 
     setUpdatingId(course._id);
 
-    // Immediately update UI
+    // Optimistic UI update
     setCourses((previousCourses) =>
       previousCourses.map((item) =>
         item._id === course._id
@@ -93,18 +158,16 @@ export default function ManageCourses() {
       )
     );
 
-    try {
-      const payload = {
-        _id: course._id,
-        courseName: course.courseName,
-        description: course.description,
-        fee: course.fee,
-        duration: course.duration,
-        category: course.category,
-        status: newStatus
-      };
+    setSelectedCourse((prev) =>
+      prev?._id === course._id
+        ? { ...prev, status: newStatus }
+        : prev
+    );
 
-      const res = await UpdateCourse(payload);
+    try {
+      const res = await ToggleCourseStatus({
+        _id: course._id
+      });
 
       if (!res.data.success) {
         throw new Error(
@@ -112,10 +175,32 @@ export default function ManageCourses() {
         );
       }
 
-      // No success toast
+      // Use backend status if returned
+      if (res.data.data?.status !== undefined) {
+        const updatedStatus = res.data.data.status;
+
+        setCourses((previousCourses) =>
+          previousCourses.map((item) =>
+            item._id === course._id
+              ? { ...item, status: updatedStatus }
+              : item
+          )
+        );
+
+        setSelectedCourse((prev) =>
+          prev?._id === course._id
+            ? { ...prev, status: updatedStatus }
+            : prev
+        );
+      }
+
+      showCenterToast(
+        "success",
+        "Course status updated successfully!"
+      );
 
     } catch (error) {
-      console.log("Course Update Error:", error);
+      console.log("Course Status Error:", error);
 
       // Restore previous status
       setCourses((previousCourses) =>
@@ -126,7 +211,14 @@ export default function ManageCourses() {
         )
       );
 
-      toast.error(
+      setSelectedCourse((prev) =>
+        prev?._id === course._id
+          ? { ...prev, status: oldStatus }
+          : prev
+      );
+
+      showCenterToast(
+        "error",
         error.response?.data?.message ||
         error.message ||
         "Course status update failed"
@@ -137,32 +229,71 @@ export default function ManageCourses() {
     }
   };
 
-  // DELETE COURSE
-  const deletecourse = async (id) => {
-    if (!window.confirm("Are you sure you want to delete this course?")) {
-      return;
-    }
+  // ================= OPEN DELETE MODAL =================
+
+  const openDeleteModal = (course) => {
+    setDeleteItem(course);
+  };
+
+  // ================= DELETE COURSE =================
+
+  const deleteCourse = async () => {
+    if (!deleteItem || deleting) return;
 
     try {
-      const res = await SoftDeletecourse({ _id: id });
+      setDeleting(true);
 
-      if (res.data.success) {
-        setCourses((previousCourses) =>
-          previousCourses.filter((course) => course._id !== id)
+      const deletedId = deleteItem._id;
+
+      const res = await SoftDeletecourse({
+        _id: deletedId
+      });
+
+      if (!res.data.success) {
+        throw new Error(
+          res.data.message || "Unable to delete course"
         );
-
-        toast.success("Course deleted successfully!");
-      } else {
-        toast.error(res.data.message || "Unable to delete course");
       }
 
+      // Remove course from frontend only after backend success
+      setCourses((previousCourses) =>
+        previousCourses.filter(
+          (course) => course._id !== deletedId
+        )
+      );
+
+      // Close details modal if same course selected
+      setSelectedCourse((prev) =>
+        prev?._id === deletedId ? null : prev
+      );
+
+      // Close confirmation modal
+      setDeleteItem(null);
+
+      showCenterToast(
+        "success",
+        "Course deleted successfully!"
+      );
+
     } catch (error) {
-      console.log("Delete Error:", error);
-      toast.error(error.response?.data?.message || "Delete failed");
+      console.log("Course Delete Error:", error);
+
+      setDeleteItem(null);
+
+      showCenterToast(
+        "error",
+        error.response?.data?.message ||
+        error.message ||
+        "Course deletion failed"
+      );
+
+    } finally {
+      setDeleting(false);
     }
   };
 
-  // EYE ICON
+  // ================= EYE ICON =================
+
   const EyeIcon = () => (
     <svg
       width="21"
@@ -179,7 +310,8 @@ export default function ManageCourses() {
     </svg>
   );
 
-  // TRASH ICON
+  // ================= TRASH ICON =================
+
   const TrashIcon = () => (
     <svg
       width="21"
@@ -366,6 +498,25 @@ export default function ManageCourses() {
           background: #fdfaf6;
         }
 
+        /* COURSE NAME */
+
+        .course-name-btn {
+          padding: 0;
+          border: none;
+          background: transparent;
+          color: #625247;
+          font: inherit;
+          font-weight: 600;
+          text-align: left;
+          cursor: pointer;
+          transition: 0.2s;
+        }
+
+        .course-name-btn:hover {
+          color: #a77b45;
+          text-decoration: underline;
+        }
+
         /* TOGGLE */
 
         .course-toggle-wrapper {
@@ -388,8 +539,6 @@ export default function ManageCourses() {
           box-shadow: none !important;
           appearance: none;
           -webkit-appearance: none;
-          -webkit-tap-highlight-color: transparent;
-          user-select: none;
         }
 
         .course-toggle::before {
@@ -403,8 +552,6 @@ export default function ManageCourses() {
           background: #ffffff;
           transition: transform 0.25s ease;
         }
-
-        /* ACTIVE - DARK BROWN */
 
         .course-toggle.is-active {
           background: #6B4F3A;
@@ -448,8 +595,6 @@ export default function ManageCourses() {
           box-sizing: border-box;
         }
 
-        /* EYE ICON */
-
         .course-edit-btn {
           background: #f5e8d8;
           color: #654735;
@@ -460,8 +605,6 @@ export default function ManageCourses() {
           color: #654735;
           transform: translateY(-2px);
         }
-
-        /* TRASH ICON */
 
         .course-delete-btn {
           background: #fde7e7;
@@ -474,15 +617,364 @@ export default function ManageCourses() {
           transform: translateY(-2px);
         }
 
-        .course-action-btn:focus-visible {
-          outline: 2px solid #a77b45;
-          outline-offset: 3px;
+        .course-action-btn:disabled {
+          opacity: 0.6;
+          cursor: not-allowed;
         }
 
         .course-no-data {
           text-align: center !important;
           padding: 35px !important;
           color: #88766a !important;
+        }
+
+        /* DETAILS MODAL */
+
+        .course-modal-backdrop {
+          position: fixed;
+          inset: 0;
+          z-index: 9998;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          padding: 15px;
+          background: rgba(45, 32, 24, 0.55);
+          backdrop-filter: blur(4px);
+        }
+
+        .course-details-modal {
+          width: 100%;
+          max-width: 500px;
+          max-height: 85vh;
+          overflow-y: auto;
+          padding: 20px;
+          box-sizing: border-box;
+          background: #fffdf9;
+          border-radius: 15px;
+          border: 1px solid #eadccc;
+          box-shadow: 0 12px 35px rgba(40, 25, 15, 0.2);
+          animation: courseModalAppear 0.25s ease;
+        }
+
+        @keyframes courseModalAppear {
+          from {
+            opacity: 0;
+            transform: scale(0.96);
+          }
+          to {
+            opacity: 1;
+            transform: scale(1);
+          }
+        }
+
+        .course-modal-header {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          margin-bottom: 15px;
+        }
+
+        .course-modal-heading {
+          font-size: 19px;
+          color: #634936;
+          font-weight: 700;
+          margin: 0;
+        }
+
+        .course-modal-subtitle {
+          font-size: 11px;
+          color: #9b8776;
+          margin: 4px 0 0;
+        }
+
+        .course-modal-close {
+          width: 32px;
+          height: 32px;
+          border: none;
+          border-radius: 50%;
+          background: #f4e9dc;
+          color: #634936;
+          font-size: 21px;
+          cursor: pointer;
+        }
+
+        .course-modal-close:hover {
+          background: #6b4f3a;
+          color: white;
+        }
+
+        .course-modal-image {
+          width: 100%;
+          height: 150px;
+          object-fit: cover;
+          border-radius: 11px;
+          margin-bottom: 15px;
+          display: block;
+        }
+
+        .course-modal-details {
+          display: grid;
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          gap: 10px;
+        }
+
+        .course-modal-detail {
+          min-width: 0;
+          padding: 12px;
+          background: #fffaf4;
+          border: 1px solid #eee2d4;
+          border-radius: 10px;
+        }
+
+        .course-modal-detail.full-width {
+          grid-column: 1 / -1;
+        }
+
+        .course-modal-label {
+          display: block;
+          color: #a28b76;
+          font-size: 10px;
+          font-weight: 700;
+          letter-spacing: 0.7px;
+          margin-bottom: 6px;
+          text-transform: uppercase;
+        }
+
+        .course-modal-value {
+          display: block;
+          color: #49372e;
+          font-size: 14px;
+          font-weight: 600;
+          line-height: 1.5;
+          overflow-wrap: anywhere;
+        }
+
+        .course-fee-value {
+          color: #a77b45;
+          font-size: 17px;
+          font-weight: 700;
+        }
+
+        .course-modal-status {
+          display: inline-flex;
+          align-items: center;
+          gap: 6px;
+          padding: 5px 11px;
+          border-radius: 20px;
+          font-size: 11px;
+          font-weight: 700;
+        }
+
+        .course-modal-status.active {
+          color: #28743a;
+          background: #e6f5e9;
+        }
+
+        .course-modal-status.inactive {
+          color: #c03939;
+          background: #fdeaea;
+        }
+
+        .course-status-dot {
+          width: 6px;
+          height: 6px;
+          border-radius: 50%;
+          background: currentColor;
+        }
+
+        .course-modal-footer {
+          display: flex;
+          justify-content: flex-end;
+          margin-top: 15px;
+        }
+
+        .course-modal-done {
+          padding: 9px 23px;
+          border: none;
+          border-radius: 7px;
+          background: #6b4f3a;
+          color: white;
+          font-size: 13px;
+          font-weight: 600;
+          cursor: pointer;
+        }
+
+        .course-modal-done:hover {
+          background: #a77b45;
+        }
+
+        /* DELETE CONFIRMATION MODAL */
+
+        .course-delete-backdrop {
+          position: fixed;
+          inset: 0;
+          z-index: 10000;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          padding: 15px;
+          background: rgba(35, 25, 19, 0.55);
+          backdrop-filter: blur(5px);
+        }
+
+        .course-delete-modal {
+          width: 100%;
+          max-width: 370px;
+          padding: 28px 25px;
+          background: #fffdf9;
+          border: 1px solid #eee0d0;
+          border-radius: 16px;
+          text-align: center;
+          box-shadow: 0 15px 45px rgba(40, 25, 15, 0.2);
+          animation: courseModalAppear 0.22s ease;
+        }
+
+        .course-delete-icon {
+          width: 58px;
+          height: 58px;
+          margin: 0 auto 15px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          border-radius: 50%;
+          background: #fdeaea;
+          color: #d64545;
+        }
+
+        .course-delete-icon svg {
+          width: 27px;
+          height: 27px;
+        }
+
+        .course-delete-modal h3 {
+          margin: 0 0 9px;
+          color: #49372e;
+          font-size: 20px;
+        }
+
+        .course-delete-modal p {
+          margin: 0;
+          color: #88766a;
+          font-size: 13px;
+          line-height: 1.6;
+        }
+
+        .course-delete-name {
+          display: block;
+          margin-top: 7px;
+          color: #6b4f3a;
+          font-weight: 700;
+        }
+
+        .course-delete-actions {
+          display: flex;
+          justify-content: center;
+          gap: 12px;
+          margin-top: 23px;
+        }
+
+        .course-cancel-btn,
+        .course-confirm-delete-btn {
+          min-width: 105px;
+          padding: 10px 15px;
+          border: none;
+          border-radius: 7px;
+          font-size: 13px;
+          font-weight: 600;
+          cursor: pointer;
+          transition: 0.2s;
+        }
+
+        .course-cancel-btn {
+          background: #f0e8df;
+          color: #654735;
+        }
+
+        .course-cancel-btn:hover {
+          background: #e5d6c6;
+        }
+
+        .course-confirm-delete-btn {
+          background: #d64545;
+          color: white;
+        }
+
+        .course-confirm-delete-btn:hover {
+          background: #b92f2f;
+        }
+
+        .course-cancel-btn:disabled,
+        .course-confirm-delete-btn:disabled {
+          opacity: 0.6;
+          cursor: not-allowed;
+        }
+
+        /* CENTER TOAST */
+
+        .course-center-toast {
+          position: fixed;
+          top: 50%;
+          left: 50%;
+          z-index: 11000;
+          min-width: 270px;
+          max-width: calc(100% - 35px);
+          display: flex;
+          align-items: center;
+          gap: 12px;
+          padding: 15px 20px;
+          border-radius: 12px;
+          background: #ffffff;
+          box-shadow: 0 10px 35px rgba(0, 0, 0, 0.17);
+          transform: translate(-50%, -50%);
+          animation: courseToastAppear 0.3s ease;
+        }
+
+        @keyframes courseToastAppear {
+          from {
+            opacity: 0;
+            transform: translate(-50%, -42%);
+          }
+          to {
+            opacity: 1;
+            transform: translate(-50%, -50%);
+          }
+        }
+
+        .course-center-toast.success {
+          border-left: 5px solid #2f9e59;
+        }
+
+        .course-center-toast.error {
+          border-left: 5px solid #dc4545;
+        }
+
+        .course-toast-icon {
+          width: 31px;
+          height: 31px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          flex-shrink: 0;
+          border-radius: 50%;
+          font-size: 18px;
+          font-weight: 700;
+        }
+
+        .course-center-toast.success .course-toast-icon {
+          background: #e6f5e9;
+          color: #2f9e59;
+        }
+
+        .course-center-toast.error .course-toast-icon {
+          background: #fdeaea;
+          color: #dc4545;
+        }
+
+        .course-toast-message {
+          color: #49372e;
+          font-size: 13px;
+          font-weight: 600;
+          line-height: 1.5;
         }
 
         /* RESPONSIVE */
@@ -534,6 +1026,30 @@ export default function ManageCourses() {
 
           .course-stat-card h3 {
             font-size: 24px;
+          }
+
+          .course-details-modal {
+            padding: 15px;
+          }
+
+          .course-modal-image {
+            height: 125px;
+          }
+
+          .course-modal-details {
+            gap: 8px;
+          }
+
+          .course-modal-detail {
+            padding: 10px;
+          }
+
+          .course-modal-value {
+            font-size: 13px;
+          }
+
+          .course-delete-modal {
+            padding: 23px 17px;
           }
         }
 
@@ -633,7 +1149,6 @@ export default function ManageCourses() {
               ) : filteredCourses.length > 0 ? (
 
                 filteredCourses.map((course, index) => {
-
                   const active = isActive(course.status);
 
                   return (
@@ -641,21 +1156,26 @@ export default function ManageCourses() {
 
                       <td>{index + 1}</td>
 
-                      <td>{course.courseName}</td>
+                      <td>
+                        <button
+                          type="button"
+                          className="course-name-btn"
+                          onClick={() => setSelectedCourse(course)}
+                        >
+                          {course.courseName || "Unnamed Course"}
+                        </button>
+                      </td>
 
-                      <td>{course.category}</td>
+                      <td>{course.category || "N/A"}</td>
 
-                      <td>{course.duration}</td>
+                      <td>{course.duration || "N/A"}</td>
 
                       <td>
                         ₹{Number(course.fee || 0).toLocaleString("en-IN")}
                       </td>
 
-                      {/* STATUS TOGGLE */}
-
                       <td>
                         <div className="course-toggle-wrapper">
-
                           <button
                             type="button"
                             className={`course-toggle ${
@@ -667,11 +1187,8 @@ export default function ManageCourses() {
                             disabled={updatingId === course._id}
                             onClick={() => toggleStatus(course)}
                           />
-
                         </div>
                       </td>
-
-                      {/* EDIT AND DELETE ICONS */}
 
                       <td>
                         <div className="course-actions">
@@ -688,7 +1205,7 @@ export default function ManageCourses() {
                           <button
                             type="button"
                             className="course-action-btn course-delete-btn"
-                            onClick={() => deletecourse(course._id)}
+                            onClick={() => openDeleteModal(course)}
                             title="Delete Course"
                             aria-label="Delete Course"
                           >
@@ -717,6 +1234,261 @@ export default function ManageCourses() {
           </table>
 
         </div>
+
+        {/* COURSE DETAILS MODAL */}
+
+        {selectedCourse && (
+
+          <div
+            className="course-modal-backdrop"
+            onClick={() => setSelectedCourse(null)}
+          >
+
+            <div
+              className="course-details-modal"
+              role="dialog"
+              aria-modal="true"
+              onClick={(e) => e.stopPropagation()}
+            >
+
+              <div className="course-modal-header">
+
+                <div>
+                  <h2 className="course-modal-heading">
+                    Course Details
+                  </h2>
+
+                  <p className="course-modal-subtitle">
+                    Beauty & Glow | Academy Information
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  className="course-modal-close"
+                  onClick={() => setSelectedCourse(null)}
+                  aria-label="Close modal"
+                >
+                  &times;
+                </button>
+
+              </div>
+
+              {selectedCourse.image && (
+
+                <img
+                  src={selectedCourse.image}
+                  alt={selectedCourse.courseName || "Course"}
+                  className="course-modal-image"
+                  onError={(e) => {
+                    e.currentTarget.style.display = "none";
+                  }}
+                />
+
+              )}
+
+              <div className="course-modal-details">
+
+                <div className="course-modal-detail">
+                  <span className="course-modal-label">
+                    Course Name
+                  </span>
+
+                  <span className="course-modal-value">
+                    {selectedCourse.courseName || "N/A"}
+                  </span>
+                </div>
+
+                <div className="course-modal-detail">
+                  <span className="course-modal-label">
+                    Category
+                  </span>
+
+                  <span className="course-modal-value">
+                    {selectedCourse.category || "N/A"}
+                  </span>
+                </div>
+
+                <div className="course-modal-detail full-width">
+                  <span className="course-modal-label">
+                    Description
+                  </span>
+
+                  <span className="course-modal-value">
+                    {selectedCourse.description || "No description available"}
+                  </span>
+                </div>
+
+                <div className="course-modal-detail">
+                  <span className="course-modal-label">
+                    Course Fee
+                  </span>
+
+                  <span className="course-modal-value course-fee-value">
+                    ₹{Number(selectedCourse.fee || 0).toLocaleString("en-IN")}
+                  </span>
+                </div>
+
+                <div className="course-modal-detail">
+                  <span className="course-modal-label">
+                    Duration
+                  </span>
+
+                  <span className="course-modal-value">
+                    {selectedCourse.duration || "N/A"}
+                  </span>
+                </div>
+
+                <div className="course-modal-detail full-width">
+                  <span className="course-modal-label">
+                    Trainer Name
+                  </span>
+
+                  <span className="course-modal-value">
+                    {selectedCourse.trainerName ||
+                      getTrainerName(selectedCourse.trainerId)}
+                  </span>
+                </div>
+
+                <div className="course-modal-detail">
+                  <span className="course-modal-label">
+                    Certification
+                  </span>
+
+                  <span className="course-modal-value">
+                    {selectedCourse.certification === true
+                      ? "Available"
+                      : selectedCourse.certification === false
+                        ? "Not Available"
+                        : "N/A"}
+                  </span>
+                </div>
+
+                <div className="course-modal-detail">
+                  <span className="course-modal-label">
+                    Status
+                  </span>
+
+                  <span
+                    className={`course-modal-status ${
+                      isActive(selectedCourse.status)
+                        ? "active"
+                        : "inactive"
+                    }`}
+                  >
+                    <span className="course-status-dot"></span>
+
+                    {isActive(selectedCourse.status)
+                      ? "Active"
+                      : "Inactive"}
+                  </span>
+                </div>
+
+              </div>
+
+              <div className="course-modal-footer">
+
+                <button
+                  type="button"
+                  className="course-modal-done"
+                  onClick={() => setSelectedCourse(null)}
+                >
+                  Close
+                </button>
+
+              </div>
+
+            </div>
+
+          </div>
+
+        )}
+
+        {/* DELETE CONFIRMATION MODAL */}
+
+        {deleteItem && (
+
+          <div
+            className="course-delete-backdrop"
+            onClick={() => {
+              if (!deleting) setDeleteItem(null);
+            }}
+          >
+
+            <div
+              className="course-delete-modal"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="course-delete-title"
+              onClick={(e) => e.stopPropagation()}
+            >
+
+              <div className="course-delete-icon">
+                <TrashIcon />
+              </div>
+
+              <h3 id="course-delete-title">
+                Delete Course?
+              </h3>
+
+              <p>
+                Are you sure you want to delete this course?
+
+                <span className="course-delete-name">
+                  {deleteItem.courseName}
+                </span>
+
+                This course will be removed from your course list.
+              </p>
+
+              <div className="course-delete-actions">
+
+                <button
+                  type="button"
+                  className="course-cancel-btn"
+                  disabled={deleting}
+                  onClick={() => setDeleteItem(null)}
+                >
+                  Cancel
+                </button>
+
+                <button
+                  type="button"
+                  className="course-confirm-delete-btn"
+                  disabled={deleting}
+                  onClick={deleteCourse}
+                >
+                  {deleting ? "Deleting..." : "Yes, Delete"}
+                </button>
+
+              </div>
+
+            </div>
+
+          </div>
+
+        )}
+
+        {/* CENTER SUCCESS / ERROR TOAST */}
+
+        {centerToast.show && (
+
+          <div
+            className={`course-center-toast ${centerToast.type}`}
+            role="alert"
+          >
+
+            <div className="course-toast-icon">
+              {centerToast.type === "success" ? "✓" : "!"}
+            </div>
+
+            <div className="course-toast-message">
+              {centerToast.message}
+            </div>
+
+          </div>
+
+        )}
 
       </div>
     </>
