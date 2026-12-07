@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 
 import { Link, useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
-import { GetPublicCategories } from "../../../services/AdminService";
+import { GetPublicCategories,AddBeautician as AddBeauticianApi} from "../../../services/AdminService";
 
 export default function AddBeautician() {
   const navigate = useNavigate();
@@ -186,7 +186,7 @@ export default function AddBeautician() {
         formData.append("image", image);
       }
 
-      const res = await AddBeautician(formData);
+      const res = await AddBeauticianApi(formData);
 
       if (res.data.success) {
         toast.success("Beautician added successfully!");

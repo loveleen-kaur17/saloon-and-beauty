@@ -233,13 +233,12 @@ export function DeleteUser(data) {
 
 // ================= BEAUTICIAN APIs =================
 
-export function GetAllInstructors() {
-  return axios.post(
-    ADMIN_BASE_URL + INSTRUCTORS,
-    {},
-    getToken()
-  );
-}
+export const GetAllInstructors = async () => {
+    return await axios.post(
+        CUSTOMER_BASE_URL + INSTRUCTORS,
+        {}
+    );
+};
 
 // ================= ADD BEAUTICIAN API =================
 
@@ -247,11 +246,6 @@ export function AddBeautician(data) {
   return axios.post(
     ADMIN_BASE_URL + "/user/beautician/add",
     data,
-    {
-      headers: {
-        Authorization: localStorage.getItem("token"),
-        "Content-Type": "multipart/form-data"
-      }
-    }
+    getToken()
   );
 }

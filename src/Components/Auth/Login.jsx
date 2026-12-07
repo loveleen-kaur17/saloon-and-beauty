@@ -48,6 +48,8 @@ export default function Login() {
         setData(loginData);
 
         // Admin
+        
+        // Admin
         if (loginData.userType === 1) {
           toast.success("Admin login successful!");
           nav("/admin", { replace: true });
@@ -56,7 +58,15 @@ export default function Login() {
         // Customer / User
         else if (loginData.userType === 2) {
           toast.success("User login successful!");
-          nav("/", { replace: true });
+
+          const redirect = sessionStorage.getItem("bookingRedirect");
+
+          if (redirect) {
+            sessionStorage.removeItem("bookingRedirect");
+            nav(redirect, { replace: true });
+          } else {
+            nav("/", { replace: true });
+          }
         }
 
         // Student
@@ -75,6 +85,9 @@ export default function Login() {
         else {
           toast.error("Invalid user type");
         }
+
+
+        
 
       } else {
         toast.error(res?.message || "Login failed");
