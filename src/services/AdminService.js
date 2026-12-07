@@ -160,3 +160,18 @@ export function ToggleUserStatus(data) {
 export function GetAllInstructors() {
   return axios.post(ADMIN_BASE_URL + INSTRUCTORS, {}, getToken());
 }
+
+// ================= ADD BEAUTICIAN API =================
+
+export function AddBeautician(data) {
+  return axios.post(
+    ADMIN_BASE_URL + "/user/beautician/add",
+    data,
+    {
+      headers: {
+        Authorization: localStorage.getItem("token"),
+        "Content-Type": "multipart/form-data"
+      }
+    }
+  );
+}
