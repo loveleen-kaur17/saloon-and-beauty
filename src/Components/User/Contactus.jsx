@@ -40,7 +40,7 @@ export default function ContactUs() {
               <div className="bg-contact-icon">☎</div>
               <div>
                 <h3>Call Us</h3>
-                <p>Enter your contact number</p>
+                <p>9115761290 , 9056672498</p>
               </div>
             </div>
 
@@ -48,7 +48,7 @@ export default function ContactUs() {
               <div className="bg-contact-icon">✉</div>
               <div>
                 <h3>Email Us</h3>
-                <p>Enter your business email</p>
+                <p>kaur17loveleen@gmail.com , sumitirani17@gmail.com</p>
               </div>
             </div>
 

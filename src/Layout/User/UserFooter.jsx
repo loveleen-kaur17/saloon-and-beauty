@@ -157,7 +157,7 @@ export default function UserFooter() {
             <Link to="/">Home</Link>
             <Link to="/about">About Us</Link>
             <Link to="/services">Our Services</Link>
-            <Link to="/beauty-academy">Beauty Academy</Link>
+            <Link to="/beauty">Beauty Academy</Link>
             <Link to="/contact">Contact Us</Link>
           </div>
 
@@ -167,7 +167,7 @@ export default function UserFooter() {
             <Link to="/login">Customer Login</Link>
             <Link to="/register">Create Account</Link>
             <Link to="/services">Book an Appointment</Link>
-            <Link to="/beauty-academy">Explore Courses</Link>
+            <Link to="/beauty">Explore Courses</Link>
             <Link to="/reviews">Customer Reviews</Link>
           </div>
 
@@ -184,13 +184,13 @@ export default function UserFooter() {
             <p>
               <strong>Email</strong>
               <br />
-              Add your business email here
+              kaur17loveleen@gmail.com , sumitirani17@gmail.com
             </p>
 
             <p>
               <strong>Phone</strong>
               <br />
-              Add your contact number here
+              9115761290 , 9056672498
             </p>
           </div>
         </div>

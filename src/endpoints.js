@@ -37,6 +37,8 @@ export const SOFTDELETEADDAPOINTMENT = "/appointment/softdelete";
 export const ALLCATEGORY = "/all";
 export const ALLUSERS = "/user/all";
 export const INSTRUCTORS = "/user/instructors";
+export const TOGGLE_USER_STATUS = "/user/toggle-status";
+export const DELETE_USER = "/user/delete";
 
 // Profile
 export const MYPROFILE = "/profile";
