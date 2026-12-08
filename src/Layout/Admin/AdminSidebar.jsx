@@ -10,10 +10,11 @@ import {
   CreditCard,
   MessageSquare,
   Star,
-  LogOut
+  LogOut,
+  Sparkles
 } from "lucide-react";
 
-function AdminSidebar({ closeSidebar }) {
+function AdminSidebar({ closeSidebar, isCollapsed }) {
   const navigate = useNavigate();
 
   const handleLogout = () => {
@@ -24,186 +25,248 @@ function AdminSidebar({ closeSidebar }) {
 
     window.dispatchEvent(new Event("authChanged"));
 
-    if (closeSidebar) {
-      closeSidebar();
-    }
-
+    closeSidebar?.();
     navigate("/login");
   };
 
+  const menuItems = [
+    { to: "/admin", label: "Dashboard", icon: LayoutDashboard, end: true },
+    { to: "/admin/services", label: "Services", icon: BriefcaseBusiness },
+    { to: "/admin/courses", label: "Courses", icon: GraduationCap },
+    { to: "/admin/appointments", label: "Appointments", icon: CalendarDays },
+    { to: "/admin/users", label: "Users", icon: Users },
+    { to: "/admin/beauticians", label: "Beauticians", icon: UserRound },
+    { to: "/admin/students", label: "Students", icon: GraduationCap },
+    { to: "/admin/payments", label: "Payments", icon: CreditCard },
+    { to: "/admin/enquiries", label: "Enquiries", icon: MessageSquare },
+    { to: "/admin/reviews", label: "Reviews", icon: Star }
+  ];
+
   return (
     <>
-      <div className="admin-sidebar">
-
+      <aside className={`elora-sidebar ${isCollapsed ? "is-collapsed" : ""}`}>
         <div className="sidebar-brand">
-          <h2>Beauty & Glow</h2>
-          <p>ADMIN PANEL</p>
+          <div className="sidebar-logo">E</div>
+          {!isCollapsed && (
+            <div>
+              <h2>elora<span>.</span></h2>
+              <p>BEAUTY ACADEMY</p>
+            </div>
+          )}
         </div>
 
-        <div className="sidebar-divider"></div>
+        {!isCollapsed && <p className="sidebar-label">MAIN MENU</p>}
 
-        <div className="sidebar-menu">
+        <nav className="sidebar-menu">
+          {menuItems.map((item) => {
+            const Icon = item.icon;
 
-          <NavLink to="/admin" end onClick={closeSidebar}>
-            <LayoutDashboard />
-            <span>Dashboard</span>
-          </NavLink>
+            return (
+              <NavLink
+                key={item.to}
+                to={item.to}
+                end={item.end}
+                onClick={closeSidebar}
+                title={isCollapsed ? item.label : ""}
+              >
+                <Icon size={19} />
+                {!isCollapsed && <span>{item.label}</span>}
+                {!isCollapsed && item.end && <span className="active-mark" />}
+              </NavLink>
+            );
+          })}
+        </nav>
 
-          <NavLink to="/admin/services" onClick={closeSidebar}>
-            <BriefcaseBusiness />
-            <span>Services</span>
-          </NavLink>
+        <div className="sidebar-bottom">
+          {!isCollapsed && (
+            <div className="sidebar-note">
+              <Sparkles size={17} />
+              <p>Make every moment beautiful.</p>
+            </div>
+          )}
 
-          <NavLink to="/admin/courses" onClick={closeSidebar}>
-            <GraduationCap />
-            <span>Courses</span>
-          </NavLink>
-
-          <NavLink to="/admin/appointments" onClick={closeSidebar}>
-            <CalendarDays />
-            <span>Appointments</span>
-          </NavLink>
-
-          <NavLink to="/admin/users" onClick={closeSidebar}>
-            <Users />
-            <span>Users</span>
-          </NavLink>
-
-          <NavLink to="/admin/beauticians" onClick={closeSidebar}>
-            <UserRound />
-            <span>Beauticians</span>
-          </NavLink>
-
-          <NavLink to="/admin/students" onClick={closeSidebar}>
-            <GraduationCap />
-            <span>Students</span>
-          </NavLink>
-
-          <NavLink to="/admin/payments" onClick={closeSidebar}>
-            <CreditCard />
-            <span>Payments</span>
-          </NavLink>
-
-          <NavLink to="/admin/enquiries" onClick={closeSidebar}>
-            <MessageSquare />
-            <span>Enquiries</span>
-          </NavLink>
-
-          <NavLink to="/admin/reviews" onClick={closeSidebar}>
-            <Star />
-            <span>Reviews</span>
-          </NavLink>
-
+          <button className="sidebar-logout" onClick={handleLogout}>
+            <LogOut size={19} />
+            {!isCollapsed && <span>Logout</span>}
+          </button>
         </div>
-
-        <button className="sidebar-logout" onClick={handleLogout}>
-          <LogOut />
-          <span>Logout</span>
-        </button>
-
-      </div>
+      </aside>
 
       <style>{`
-        .admin-sidebar {
-          width: 250px;
-          height: 100vh;
+        .elora-sidebar {
           position: fixed;
           top: 0;
+          bottom: 0;
           left: 0;
-          padding: 25px 16px;
-          background: #6B4F3A;
+          width: 258px;
+          padding: 25px 15px 18px;
+          background: #211d19;
+          color: #eee7dc;
           display: flex;
           flex-direction: column;
-          box-sizing: border-box;
-          z-index: 1000;
           overflow-y: auto;
+          z-index: 1000;
+          transition: width .3s ease;
+        }
+
+        .elora-sidebar.is-collapsed {
+          width: 82px;
+          padding-left: 12px;
+          padding-right: 12px;
         }
 
         .sidebar-brand {
-          text-align: center;
-          padding: 5px 0 15px;
+          display: flex;
+          align-items: center;
+          gap: 11px;
+          padding: 0 8px 28px;
+        }
+
+        .sidebar-logo {
+          width: 39px;
+          height: 39px;
+          flex-shrink: 0;
+          border-radius: 11px;
+          display: grid;
+          place-items: center;
+          background: #c6a36d;
+          color: #211d19;
+          font-family: Georgia, serif;
+          font-size: 24px;
         }
 
         .sidebar-brand h2 {
-          color: #FFFCF8;
           font-family: Georgia, serif;
-          font-size: 23px;
-          font-weight: normal;
+          font-size: 25px;
           margin: 0;
+          color: #fffaf2;
+          font-weight: 500;
         }
+
+        .sidebar-brand h2 span { color: #c6a36d; }
 
         .sidebar-brand p {
-          color: #E8D2A9;
-          font-size: 10px;
-          letter-spacing: 3px;
-          margin-top: 9px;
+          color: #b39a77;
+          font-size: 9px;
+          letter-spacing: 2px;
+          margin: 4px 0 0;
         }
 
-        .sidebar-divider {
-          border-top: 1px solid #ffffff35;
-          margin: 10px 0 20px;
+        .sidebar-label {
+          font-size: 10px;
+          letter-spacing: 1.8px;
+          color: #8e8275;
+          padding: 0 13px;
+          margin: 8px 0 12px;
         }
 
         .sidebar-menu {
           display: flex;
           flex-direction: column;
-          gap: 7px;
+          gap: 5px;
         }
 
         .sidebar-menu a {
+          position: relative;
           display: flex;
           align-items: center;
           gap: 13px;
-          padding: 12px 14px;
-          border-radius: 8px;
+          min-height: 45px;
+          padding: 0 13px;
+          border-radius: 10px;
+          color: #bdb4a9;
           text-decoration: none;
-          color: #F8F1E8;
-          font-size: 14px;
-          transition: 0.25s ease;
+          font-size: 13px;
+          transition: .25s ease;
         }
 
-        .sidebar-menu a svg {
-          width: 19px;
-          height: 19px;
-          stroke-width: 1.8;
-          flex-shrink: 0;
-        }
+        .sidebar-menu a svg { flex-shrink: 0; }
 
         .sidebar-menu a:hover {
-          background: #ffffff18;
-          color: #E8D2A9;
+          background: rgba(255,255,255,.07);
+          color: #fff;
+          transform: translateX(3px);
         }
 
         .sidebar-menu a.active {
-          background: #F8F1E8;
-          color: #493427;
+          color: #e2c38f;
+          background: rgba(198,163,109,.14);
           font-weight: 600;
-          box-shadow: 0 3px 10px #00000015;
+        }
+
+        .active-mark {
+          width: 5px;
+          height: 5px;
+          border-radius: 50%;
+          background: #c6a36d;
+          margin-left: auto;
+        }
+
+        .sidebar-bottom { margin-top: auto; }
+
+        .sidebar-note {
+          padding: 14px 12px;
+          margin-bottom: 15px;
+          border: 1px solid rgba(198,163,109,.2);
+          border-radius: 11px;
+          color: #c6a36d;
+          display: flex;
+          align-items: center;
+          gap: 9px;
+        }
+
+        .sidebar-note p {
+          color: #c7b7a0;
+          font-family: Georgia, serif;
+          font-style: italic;
+          font-size: 11px;
+          margin: 0;
         }
 
         .sidebar-logout {
-          margin-top: auto;
+          width: 100%;
           display: flex;
           align-items: center;
-          justify-content: center;
-          gap: 10px;
+          justify-content: flex-start;
+          gap: 13px;
           padding: 13px;
-          background: #C69C55;
-          color: white;
-          border: none;
-          border-radius: 8px;
-          font-size: 14px;
+          border: 1px solid rgba(255,255,255,.1);
+          border-radius: 10px;
+          color: #e6c4a8;
+          background: rgba(255,255,255,.04);
           cursor: pointer;
-          transition: 0.3s;
+          font-size: 13px;
+          transition: .25s;
         }
 
         .sidebar-logout:hover {
-          background: #B38743;
+          background: rgba(180,95,75,.18);
+          color: #fff;
         }
 
-        .sidebar-logout svg {
-          width: 18px;
-          height: 18px;
+        .is-collapsed .sidebar-brand {
+          justify-content: center;
+          padding-left: 0;
+          padding-right: 0;
+        }
+
+        .is-collapsed .sidebar-menu a,
+        .is-collapsed .sidebar-logout {
+          justify-content: center;
+          padding-left: 0;
+          padding-right: 0;
+        }
+
+        @media(max-width:768px) {
+          .elora-sidebar,
+          .elora-sidebar.is-collapsed {
+            width: 258px;
+            padding: 25px 15px 18px;
+          }
+
+          .is-collapsed .sidebar-brand { justify-content: flex-start; }
+          .is-collapsed .sidebar-menu a { justify-content: flex-start; }
+          .is-collapsed .sidebar-logout { justify-content: flex-start; }
         }
       `}</style>
     </>
