@@ -1,882 +1,652 @@
 
-import { useEffect, useRef } from "react";
+import { useEffect } from "react";
 import { Link } from "react-router-dom";
 import gsap from "gsap";
+import { ArrowUpRight, Sparkles, Star } from "lucide-react";
 
-import {
-  Sparkles,
-  GraduationCap,
-  Scissors,
-  Award,
-  ArrowUpRight,
-  MoveDown,
-} from "lucide-react";
-
-export default function HeroSection() {
-  const heroRef = useRef(null);
-
+function HeroSection() {
   useEffect(() => {
     const ctx = gsap.context(() => {
-      const tl = gsap.timeline({
-        defaults: { ease: "power3.out" },
+      gsap.from(".hero-content > *", {
+        y: 35,
+        opacity: 0,
+        duration: 1,
+        stagger: 0.15,
+        ease: "power3.out"
       });
 
-      tl.fromTo(
-        ".hero-eyebrow",
-        { opacity: 0, y: 20 },
-        { opacity: 1, y: 0, duration: 0.7 }
-      )
-        .fromTo(
-          ".hero-heading",
-          { opacity: 0, y: 45 },
-          { opacity: 1, y: 0, duration: 1 },
-          "-=0.35"
-        )
-        .fromTo(
-          ".hero-description",
-          { opacity: 0, y: 25 },
-          { opacity: 1, y: 0, duration: 0.7 },
-          "-=0.55"
-        )
-        .fromTo(
-          ".hero-actions",
-          { opacity: 0, y: 20 },
-          { opacity: 1, y: 0, duration: 0.7 },
-          "-=0.4"
-        )
-        .fromTo(
-          ".hero-feature",
-          { opacity: 0, y: 20 },
-          {
-            opacity: 1,
-            y: 0,
-            duration: 0.6,
-            stagger: 0.12,
-          },
-          "-=0.35"
-        )
-        .fromTo(
-          ".hero-image-wrap",
-          { opacity: 0, scale: 1.06, x: 35 },
-          {
-            opacity: 1,
-            scale: 1,
-            x: 0,
-            duration: 1.2,
-          },
-          "-=1.2"
-        )
-        .fromTo(
-          ".hero-floating-card",
-          { opacity: 0, y: 20 },
-          { opacity: 1, y: 0, duration: 0.7 },
-          "-=0.4"
-        );
+      gsap.from(".hero-image", {
+        scale: 0.9,
+        opacity: 0,
+        duration: 1.2,
+        stagger: 0.2,
+        ease: "power3.out"
+      });
 
-      gsap.to(".hero-image-decoration", {
+      gsap.to(".hero-float", {
         y: -12,
-        duration: 3,
+        duration: 2.5,
         repeat: -1,
         yoyo: true,
-        ease: "sine.inOut",
+        ease: "sine.inOut"
       });
-    }, heroRef);
+    });
 
     return () => ctx.revert();
   }, []);
 
-  const features = [
-    {
-      icon: <Scissors />,
-      title: "Beauty Services",
-      subtitle: "Expert care",
-    },
-    {
-      icon: <GraduationCap />,
-      title: "Professional Courses",
-      subtitle: "Learn & grow",
-    },
-    {
-      icon: <Award />,
-      title: "Expert Trainers",
-      subtitle: "Guided learning",
-    },
-  ];
-
   return (
     <>
-      <section className="elora-hero" ref={heroRef}>
-        <div className="hero-bg-glow"></div>
-
+      <section className="elora-hero">
         <div className="hero-container">
 
-          {/* LEFT CONTENT */}
-
           <div className="hero-content">
-
-            <div className="hero-eyebrow">
-              <span className="eyebrow-line"></span>
+            <span className="hero-label">
               <Sparkles size={15} />
-              <span>ELORA BEAUTY ACADEMY</span>
-            </div>
+              WELCOME TO ELORA BEAUTY ACADEMY
+            </span>
 
-            <h1 className="hero-heading">
+            <h1>
               Discover Your
-
-              <span className="hero-heading-italic">
-                Most Beautiful
-              </span>
-
-              <span className="hero-heading-last">
-                Self.
-                <span className="hero-heading-dot">✦</span>
-              </span>
+              <span> Natural Beauty</span>
+              With Elegance.
             </h1>
 
             <p className="hero-description">
-              Where beauty meets expertise. Experience exceptional
-              beauty services and discover professional training
-              designed to bring out your true potential.
+              Experience the perfect blend of beauty, care and
+              confidence. Discover premium beauty services and
+              professional beauty courses designed just for you.
             </p>
 
-            {/* BUTTONS */}
-
-            <div className="hero-actions">
-
-              <Link
-                to="/bookappointment"
-                className="hero-btn-primary"
-              >
-                Book Your Experience
+            <div className="hero-buttons">
+              <Link to="/services" className="hero-btn primary-btn">
+                Explore Services
                 <ArrowUpRight size={18} />
               </Link>
 
-              <Link
-                to="/services"
-                className="hero-btn-secondary"
-              >
-                Explore Services
-
-                <span className="hero-btn-circle">
-                  <ArrowUpRight size={17} />
-                </span>
+              <Link to="/bookappointment" className="hero-btn secondary-btn">
+                Book Appointment
               </Link>
-
             </div>
 
-            {/* FEATURES */}
-
-            <div className="hero-features">
-
-              {features.map((feature, index) => (
-                <div className="hero-feature" key={index}>
-
-                  <div className="hero-feature-icon">
-                    {feature.icon}
-                  </div>
-
-                  <div>
-                    <h4>{feature.title}</h4>
-                    <p>{feature.subtitle}</p>
-                  </div>
-
+            <div className="hero-bottom">
+              <div className="hero-rating">
+                <div className="rating-stars">
+                  {[1, 2, 3, 4, 5].map((item) => (
+                    <Star key={item} size={15} fill="currentColor" />
+                  ))}
                 </div>
-              ))}
+                <span>Beauty, Care & Confidence</span>
+              </div>
 
+              <div className="hero-line"></div>
+
+              <span className="hero-small-text">
+                Your Beauty, Our Passion
+              </span>
             </div>
           </div>
 
-          {/* RIGHT IMAGE */}
-
           <div className="hero-visual">
 
-            <div className="hero-image-decoration"></div>
-
-            <div className="hero-image-wrap">
-
+            <div className="hero-image-main hero-image">
               <img
-                src="/images/Luxurious Sunlit Beauty Salon.png"
-                alt="Elegant luxury beauty salon interior"
-                className="hero-main-image"
+                src="/images/imghome1.jpg"
+                alt="Luxury beauty salon"
               />
-
-              <div className="hero-image-overlay"></div>
-
-              <div className="hero-image-caption">
-                <span>THE ART OF BEAUTY</span>
-                <span className="caption-line"></span>
-                <span>EST. WITH PASSION</span>
-              </div>
-
             </div>
 
-            {/* FLOATING CARD */}
+            <div className="hero-image-top hero-image hero-float">
+              <img
+                src="/images/imghome2.jpg"
+                alt="Natural beauty portrait"
+              />
+            </div>
 
-            <div className="hero-floating-card">
+            <div className="hero-image-bottom hero-image hero-float">
+              <img
+                src="/images/imghome3.jpg"
+                alt="Luxury skincare treatment"
+              />
+            </div>
 
-              <div className="floating-card-icon">
+            <div className="hero-circle"></div>
+
+            <div className="hero-floating-card hero-float">
+              <div className="floating-icon">
                 <Sparkles size={21} />
               </div>
-
               <div>
-                <span>YOUR BEAUTY JOURNEY</span>
-                <h3>Begins Here.</h3>
+                <strong>Feel Beautiful</strong>
+                <span>Look Confident</span>
               </div>
-
             </div>
 
-            <div className="hero-side-text">
-              BEAUTY • LEARNING • CONFIDENCE
+            <div className="hero-image-caption">
+              <span>01 / 03</span>
+              <span>THE ELORA EXPERIENCE</span>
             </div>
 
           </div>
         </div>
-
-        {/* SCROLL */}
-
-        <a href="#services" className="hero-scroll">
-          <span>SCROLL TO DISCOVER</span>
-          <MoveDown size={16} />
-        </a>
-
-        <div className="hero-bottom-line"></div>
-
       </section>
 
-      {/* ALL HERO CSS */}
-
       <style>{`
+        
+       
+/* =====================================
+   ELORA BEAUTY ACADEMY - HERO SECTION
+===================================== */
+
+.elora-hero {
+  width: 100%;
+  min-height: 680px;
+  padding: 40px 7% 50px;
+  margin: 0 !important;
+  background: #F8F3EB;
+  position: relative;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
+.elora-hero * {
+  box-sizing: border-box;
+}
+
+/* MAIN CONTAINER */
+
+.hero-container {
+  width: 100%;
+  max-width: 1400px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  gap: 55px;
+}
+
+/* =====================================
+   LEFT CONTENT
+===================================== */
+
+.hero-content {
+  position: relative;
+  z-index: 2;
+  max-width: 570px;
+}
+
+.hero-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  color: #A77B48;
+  font-size: 11px;
+  letter-spacing: 2px;
+  font-weight: 700;
+  margin-bottom: 25px;
+}
+
+.hero-content h1 {
+  font-family: Georgia, serif;
+  color: #574438;
+  font-size: clamp(46px, 5vw, 68px);
+  line-height: 1.15;
+  font-weight: 400;
+  letter-spacing: -1.8px;
+  margin: 0;
+}
+
+.hero-content h1 span {
+  display: block;
+  color: #B89462;
+  font-style: italic;
+}
+
+.hero-description {
+  max-width: 470px;
+  color: rgb(47, 42, 38);
+  font-size: 17px;
+  line-height: 1.9;
+  margin: 24px 0 30px;
+}
+
+/* =====================================
+   BUTTONS
+===================================== */
+
+.hero-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+
+.hero-btn {
+  min-height: 52px;
+  padding: 0 23px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  text-decoration: none;
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: .3px;
+  transition: all .35s ease;
+}
+
+.primary-btn {
+  background: #574438;
+  color: #fff;
+  border: 1px solid #574438;
+  box-shadow: 0 7px 18px #57443818;
+}
+
+.primary-btn:hover {
+  background: #B89462;
+  border-color: #B89462;
+  transform: translateY(-4px);
+  box-shadow: 0 12px 25px #57443825;
+}
+
+.secondary-btn {
+  border: 1px solid #B89462;
+  color: #574438;
+  background: transparent;
+}
+
+.secondary-btn:hover {
+  background: #574438;
+  color: #fff;
+  border-color: #574438;
+  transform: translateY(-4px);
+}
+
+/* =====================================
+   BOTTOM RATING
+===================================== */
+
+.hero-bottom {
+  margin-top: 43px;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  flex-wrap: wrap;
+}
+
+.hero-rating {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.rating-stars {
+  display: flex;
+  gap: 3px;
+  color: #B89462;
+}
+
+.hero-rating span,
+.hero-small-text {
+  font-size: 11px;
+  color: #82756A;
+  letter-spacing: .3px;
+}
+
+.hero-line {
+  width: 1px;
+  height: 35px;
+  background: #D5C6B4;
+}
+
+/* =====================================
+   RIGHT IMAGE COLLAGE
+===================================== */
+
+.hero-visual {
+  position: relative;
+  width: 100%;
+  max-width: 620px;
+  height: 530px;
+  margin: auto;
+}
+
+.hero-image {
+  position: absolute;
+  overflow: hidden;
+  background: #E8DCCB;
+  box-shadow: 0 20px 45px #57443820;
+}
+
+.hero-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform .8s ease;
+}
+
+.hero-image:hover img {
+  transform: scale(1.07);
+}
+
+/* MAIN IMAGE */
+
+.hero-image-main {
+  width: 70%;
+  height: 435px;
+  top: 35px;
+  left: 10%;
+  border: 7px solid #FFFCF7;
+  border-radius: 180px 180px 5px 5px;
+  z-index: 1;
+}
+
+/* TOP RIGHT IMAGE */
+
+.hero-image-top {
+  width: 34%;
+  height: 205px;
+  top: 0;
+  right: 0;
+  border: 7px solid #FFFCF7;
+  border-radius: 110px 110px 5px 5px;
+  z-index: 2;
+}
+
+/* BOTTOM LEFT IMAGE */
+
+.hero-image-bottom {
+  width: 39%;
+  height: 210px;
+  bottom: 25px;
+  left: 0;
+  border: 7px solid #FFFCF7;
+  border-radius: 5px 95px 5px 95px;
+  z-index: 3;
+}
+
+/* =====================================
+   DECORATIVE CIRCLE
+===================================== */
+
+.hero-circle {
+  position: absolute;
+  width: 150px;
+  height: 150px;
+  border: 1px solid #B89462;
+  border-radius: 50%;
+  right: 1%;
+  bottom: 5px;
+  opacity: .5;
+  z-index: 0;
+}
+
+/* =====================================
+   FLOATING CARD
+===================================== */
+
+.hero-floating-card {
+  position: absolute;
+  right: 1%;
+  bottom: 95px;
+  z-index: 4;
+  background: #FFFCF7;
+  padding: 15px 19px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  box-shadow: 0 12px 35px #57443820;
+  border: 1px solid #EEE3D4;
+}
+
+.floating-icon {
+  width: 42px;
+  height: 42px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  background: #F0E5D5;
+  color: #A77B48;
+  border-radius: 50%;
+}
+
+.hero-floating-card div:last-child {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.hero-floating-card strong {
+  color: #574438;
+  font-family: Georgia, serif;
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+.hero-floating-card span {
+  color: #948477;
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+/* =====================================
+   IMAGE CAPTION
+===================================== */
+
+.hero-image-caption {
+  position: absolute;
+  right: 5%;
+  bottom: 5px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 5px;
+  color: #9C8062;
+  font-size: 9px;
+  letter-spacing: 2px;
+  z-index: 5;
+  text-align: right;
+}
+
+/* =====================================
+   TABLET RESPONSIVE
+===================================== */
+
+@media (max-width: 1000px) {
+
+  .elora-hero {
+    padding: 40px 5%;
+    min-height: 600px;
+  }
+
+  .hero-container {
+    gap: 30px;
+  }
+
+  .hero-content h1 {
+    font-size: clamp(42px, 5vw, 56px);
+  }
+
+  .hero-description {
+    font-size: 14px;
+  }
+
+  .hero-visual {
+    height: 450px;
+  }
+
+  .hero-image-main {
+    height: 365px;
+  }
+
+  .hero-image-top {
+    height: 170px;
+  }
+
+  .hero-image-bottom {
+    height: 175px;
+  }
+
+  .hero-floating-card {
+    right: 0;
+    bottom: 75px;
+  }
+}
+
+/* =====================================
+   MOBILE RESPONSIVE
+===================================== */
+
+@media (max-width: 650px) {
+
+  .elora-hero {
+    min-height: auto;
+    padding: 45px 6% 35px;
+  }
+
+  .hero-container {
+    grid-template-columns: 1fr;
+    gap: 35px;
+  }
+
+  .hero-label {
+    font-size: 10px;
+    letter-spacing: 1.5px;
+    margin-bottom: 20px;
+  }
+
+  .hero-content h1 {
+    font-size: clamp(40px, 9vw, 49px);
+    line-height: 1.15;
+    letter-spacing: -1px;
+  }
+
+  .hero-description {
+    font-size: 14px;
+    line-height: 1.85;
+    margin: 20px 0 25px;
+  }
+
+  .hero-buttons {
+    gap: 11px;
+  }
+
+  .hero-btn {
+    min-height: 48px;
+    padding: 0 16px;
+    font-size: 11px;
+  }
+
+  .hero-bottom {
+    margin-top: 30px;
+    gap: 14px;
+  }
+
+  .hero-visual {
+    height: 390px;
+    max-width: 460px;
+    width: 100%;
+  }
+
+  .hero-image-main {
+    width: 72%;
+    height: 310px;
+    left: 12%;
+    top: 28px;
+  }
+
+  .hero-image-top {
+    width: 34%;
+    height: 145px;
+  }
+
+  .hero-image-bottom {
+    width: 39%;
+    height: 155px;
+    bottom: 28px;
+  }
+
+  .hero-floating-card {
+    right: 0;
+    bottom: 55px;
+    padding: 11px 12px;
+    gap: 8px;
+  }
+
+  .floating-icon {
+    width: 35px;
+    height: 35px;
+  }
+
+  .hero-floating-card strong {
+    font-size: 11px;
+  }
+
+  .hero-floating-card span {
+    font-size: 9px;
+  }
+
+  .hero-image-caption {
+    right: 5%;
+    bottom: 0;
+    font-size: 8px;
+    letter-spacing: 1.5px;
+  }
+
+  .hero-circle {
+    width: 100px;
+    height: 100px;
+  }
+}
+
+/* =====================================
+   SMALL MOBILE
+===================================== */
+
+@media (max-width: 380px) {
+
+  .hero-content h1 {
+    font-size: 38px;
+  }
+
+  .hero-visual {
+    height: 350px;
+  }
+
+  .hero-image-main {
+    height: 280px;
+  }
+
+  .hero-image-top {
+    height: 125px;
+  }
+
+  .hero-image-bottom {
+    height: 140px;
+  }
+
+  .hero-floating-card {
+    bottom: 48px;
+  }
+}
+
+/* =====================================
+   REDUCED MOTION
+===================================== */
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-image img,
+  .hero-btn {
+    transition: none;
+  }
+}
 
-        .elora-hero {
-          --hero-cream: #F8F3EB;
-          --hero-mocha: #574438;
-          --hero-gold: #B89462;
-          --hero-dark: #46332E;
-
-          position: relative;
-          min-height: 690px;
-          display: flex;
-          align-items: center;
-          overflow: hidden;
-          isolation: isolate;
-          background: var(--hero-cream);
-          padding: 65px 7.5% 85px;
-          box-sizing: border-box;
-        }
-
-        .elora-hero *,
-        .elora-hero *::before,
-        .elora-hero *::after {
-          box-sizing: border-box;
-        }
-
-        /* BACKGROUND */
-
-        .hero-bg-glow {
-          position: absolute;
-          width: 480px;
-          height: 480px;
-          border-radius: 50%;
-          background: rgba(184,148,98,0.09);
-          filter: blur(100px);
-          top: -200px;
-          left: -160px;
-          pointer-events: none;
-          z-index: -1;
-        }
-
-        .hero-container {
-          width: 100%;
-          max-width: 1450px;
-          margin: auto;
-          display: grid;
-          grid-template-columns: 1.03fr 0.97fr;
-          align-items: center;
-          gap: 65px;
-        }
-
-        /* CONTENT */
-
-        .hero-content {
-          position: relative;
-          z-index: 2;
-          padding: 15px 0;
-        }
-
-        .hero-eyebrow {
-          display: flex;
-          align-items: center;
-          gap: 12px;
-          margin-bottom: 28px;
-          color: var(--hero-gold);
-          font-family: Arial, sans-serif;
-          font-size: 11px;
-          font-weight: 600;
-          letter-spacing: 3.5px;
-        }
-
-        .eyebrow-line {
-          width: 38px;
-          height: 1px;
-          background: var(--hero-gold);
-        }
-
-        .hero-heading {
-          margin: 0;
-          color: var(--hero-dark);
-          font-family: Georgia, "Times New Roman", serif;
-          font-size: clamp(55px, 5.5vw, 83px);
-          font-weight: 400;
-          line-height: 1.06;
-          letter-spacing: -3px;
-        }
-
-        .hero-heading-italic {
-          display: block;
-          color: var(--hero-gold);
-          font-style: italic;
-          font-size: 0.88em;
-          line-height: 1.2;
-          margin-top: 8px;
-        }
-
-        .hero-heading-last {
-          display: block;
-        }
-
-        .hero-heading-dot {
-          display: inline-block;
-          margin-left: 12px;
-          color: var(--hero-gold);
-          font-size: 0.38em;
-          vertical-align: top;
-          margin-top: 10px;
-        }
-
-        .hero-description {
-          max-width: 470px;
-          margin: 27px 0 32px;
-          color: #79665A;
-          font-family: Arial, sans-serif;
-          font-size: 15px;
-          line-height: 1.9;
-        }
-
-        /* BUTTONS */
-
-        .hero-actions {
-          display: flex;
-          align-items: center;
-          flex-wrap: wrap;
-          gap: 27px;
-          margin-bottom: 55px;
-        }
-
-        .hero-btn-primary {
-          min-height: 54px;
-          padding: 0 24px;
-          display: inline-flex;
-          align-items: center;
-          justify-content: center;
-          gap: 20px;
-          background: var(--hero-mocha);
-          color: #fff;
-          text-decoration: none;
-          border: 1px solid var(--hero-mocha);
-          font-size: 13px;
-          font-weight: 600;
-          letter-spacing: 0.3px;
-          transition: all 0.35s ease;
-        }
-
-        .hero-btn-primary:hover {
-          background: var(--hero-gold);
-          border-color: var(--hero-gold);
-          color: white;
-          transform: translateY(-4px);
-          box-shadow: 0 12px 25px rgba(87,68,56,0.17);
-        }
-
-        .hero-btn-secondary {
-          display: inline-flex;
-          align-items: center;
-          gap: 12px;
-          color: var(--hero-mocha);
-          font-size: 13px;
-          font-weight: 600;
-          text-decoration: none;
-          transition: color 0.3s ease;
-        }
-
-        .hero-btn-secondary:hover {
-          color: var(--hero-gold);
-        }
-
-        .hero-btn-circle {
-          width: 38px;
-          height: 38px;
-          border: 1px solid rgba(184,148,98,0.7);
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          border-radius: 50%;
-          transition: all 0.35s ease;
-        }
-
-        .hero-btn-secondary:hover .hero-btn-circle {
-          background: var(--hero-gold);
-          color: white;
-          transform: rotate(45deg);
-        }
-
-        /* FEATURES */
-
-        .hero-features {
-          display: grid;
-          grid-template-columns: repeat(3,minmax(0,1fr));
-          gap: 17px;
-          padding-top: 24px;
-          border-top: 1px solid rgba(184,148,98,0.35);
-        }
-
-        .hero-feature {
-          display: flex;
-          align-items: center;
-          gap: 11px;
-          min-width: 0;
-        }
-
-        .hero-feature-icon {
-          flex-shrink: 0;
-          width: 43px;
-          height: 43px;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          background: #EEE4D6;
-          color: var(--hero-gold);
-          border-radius: 50%;
-          transition: all 0.35s ease;
-        }
-
-        .hero-feature-icon svg {
-          width: 19px;
-          height: 19px;
-          stroke-width: 1.5;
-        }
-
-        .hero-feature:hover .hero-feature-icon {
-          background: var(--hero-gold);
-          color: white;
-          transform: translateY(-4px) rotate(-8deg);
-        }
-
-        .hero-feature h4 {
-          margin: 0;
-          color: var(--hero-mocha);
-          font-family: Georgia, serif;
-          font-size: 12px;
-          font-weight: 600;
-          line-height: 1.4;
-        }
-
-        .hero-feature p {
-          margin: 4px 0 0;
-          color: #947E6F;
-          font-family: Arial, sans-serif;
-          font-size: 10px;
-        }
-
-        /* RIGHT IMAGE */
-
-        .hero-visual {
-          position: relative;
-          width: 100%;
-          max-width: 590px;
-          height: 530px;
-          margin-left: auto;
-        }
-
-        .hero-image-decoration {
-          position: absolute;
-          width: 75%;
-          height: 86%;
-          top: -19px;
-          right: -18px;
-          border: 1px solid var(--hero-gold);
-          opacity: 0.65;
-          pointer-events: none;
-        }
-
-        .hero-image-wrap {
-          position: absolute;
-          inset: 0 22px 20px 0;
-          overflow: hidden;
-          background: #E6D8C8;
-        }
-
-        .hero-main-image {
-          display: block;
-          width: 100%;
-          height: 100%;
-          object-fit: cover;
-          object-position: center;
-          transition: transform 1s ease;
-        }
-
-        .hero-image-wrap:hover .hero-main-image {
-          transform: scale(1.045);
-        }
-
-        .hero-image-overlay {
-          position: absolute;
-          inset: 0;
-          background: linear-gradient(
-            0deg,
-            rgba(45,32,25,0.45),
-            transparent 32%
-          );
-          pointer-events: none;
-        }
-
-        .hero-image-caption {
-          position: absolute;
-          bottom: 27px;
-          left: 27px;
-          right: 27px;
-          display: flex;
-          align-items: center;
-          gap: 13px;
-          color: white;
-          font-family: Arial, sans-serif;
-          font-size: 9px;
-          letter-spacing: 2px;
-        }
-
-        .caption-line {
-          height: 1px;
-          flex: 1;
-          background: rgba(255,255,255,0.65);
-        }
-
-        /* FLOATING CARD */
-
-        .hero-floating-card {
-          position: absolute;
-          left: -45px;
-          bottom: 65px;
-          z-index: 3;
-          display: flex;
-          align-items: center;
-          gap: 14px;
-          padding: 17px 22px;
-          min-width: 245px;
-          background: #FFFDF9;
-          box-shadow: 0 15px 45px rgba(65,47,35,0.13);
-          border: 1px solid rgba(184,148,98,0.2);
-        }
-
-        .floating-card-icon {
-          width: 42px;
-          height: 42px;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          background: #F1E8DC;
-          color: var(--hero-gold);
-          border-radius: 50%;
-        }
-
-        .hero-floating-card span {
-          color: #A28B75;
-          font-family: Arial, sans-serif;
-          font-size: 9px;
-          letter-spacing: 1.5px;
-        }
-
-        .hero-floating-card h3 {
-          margin: 5px 0 0;
-          color: var(--hero-mocha);
-          font-family: Georgia, serif;
-          font-size: 20px;
-          font-weight: 400;
-        }
-
-        .hero-side-text {
-          position: absolute;
-          right: -39px;
-          top: 35%;
-          writing-mode: vertical-rl;
-          color: #A58D72;
-          font-family: Arial, sans-serif;
-          font-size: 9px;
-          letter-spacing: 3px;
-        }
-
-        /* SCROLL */
-
-        .hero-scroll {
-          position: absolute;
-          left: 7.5%;
-          bottom: 22px;
-          display: flex;
-          align-items: center;
-          gap: 12px;
-          color: #947D69;
-          text-decoration: none;
-          font-family: Arial, sans-serif;
-          font-size: 9px;
-          letter-spacing: 2px;
-          transition: color 0.3s ease;
-        }
-
-        .hero-scroll:hover {
-          color: var(--hero-gold);
-        }
-
-        .hero-scroll svg {
-          animation: heroScroll 1.6s ease-in-out infinite;
-        }
-
-        .hero-bottom-line {
-          position: absolute;
-          bottom: 0;
-          left: 0;
-          width: 100%;
-          height: 3px;
-          background: linear-gradient(
-            90deg,
-            transparent,
-            var(--hero-gold),
-            transparent
-          );
-          opacity: 0.5;
-        }
-
-        @keyframes heroScroll {
-          0%,100% {
-            transform: translateY(0);
-          }
-
-          50% {
-            transform: translateY(6px);
-          }
-        }
-
-        /* TABLET */
-
-        @media (max-width: 1050px) {
-          .elora-hero {
-            padding: 55px 5% 80px;
-          }
-
-          .hero-container {
-            gap: 35px;
-          }
-
-          .hero-heading {
-            font-size: clamp(49px,6vw,68px);
-          }
-
-          .hero-visual {
-            height: 460px;
-          }
-
-          .hero-features {
-            gap: 10px;
-          }
-
-          .hero-feature {
-            gap: 7px;
-          }
-
-          .hero-feature-icon {
-            width: 36px;
-            height: 36px;
-          }
-
-          .hero-feature h4 {
-            font-size: 10px;
-          }
-
-          .hero-floating-card {
-            left: -25px;
-          }
-
-          .hero-scroll {
-            left: 5%;
-          }
-        }
-
-        /* MOBILE */
-
-        @media (max-width: 700px) {
-          .elora-hero {
-            min-height: auto;
-            padding: 55px 6% 75px;
-          }
-
-          .hero-container {
-            grid-template-columns: 1fr;
-            gap: 55px;
-          }
-
-          .hero-content {
-            padding: 0;
-          }
-
-          .hero-eyebrow {
-            font-size: 9px;
-            letter-spacing: 2.5px;
-            margin-bottom: 22px;
-          }
-
-          .hero-heading {
-            font-size: clamp(48px,11vw,66px);
-            letter-spacing: -2px;
-          }
-
-          .hero-heading-italic {
-            font-size: 0.85em;
-          }
-
-          .hero-description {
-            font-size: 14px;
-            line-height: 1.8;
-            margin: 22px 0 27px;
-          }
-
-          .hero-actions {
-            gap: 17px;
-            margin-bottom: 35px;
-          }
-
-          .hero-btn-primary {
-            min-height: 49px;
-            padding: 0 16px;
-            gap: 10px;
-            font-size: 11px;
-          }
-
-          .hero-btn-secondary {
-            font-size: 11px;
-            gap: 7px;
-          }
-
-          .hero-btn-circle {
-            width: 33px;
-            height: 33px;
-          }
-
-          .hero-features {
-            gap: 7px;
-            padding-top: 20px;
-          }
-
-          .hero-feature {
-            flex-direction: column;
-            align-items: flex-start;
-            gap: 8px;
-          }
-
-          .hero-feature h4 {
-            font-size: 10px;
-          }
-
-          .hero-feature p {
-            font-size: 9px;
-          }
-
-          .hero-visual {
-            height: 390px;
-            max-width: 520px;
-            width: 95%;
-            margin: 0 auto;
-          }
-
-          .hero-image-decoration {
-            right: -10px;
-            top: -12px;
-          }
-
-          .hero-image-wrap {
-            inset: 0 12px 14px 0;
-          }
-
-          .hero-floating-card {
-            left: -12px;
-            bottom: 35px;
-            min-width: 205px;
-            padding: 12px 14px;
-            gap: 10px;
-          }
-
-          .floating-card-icon {
-            width: 36px;
-            height: 36px;
-          }
-
-          .hero-floating-card span {
-            font-size: 8px;
-          }
-
-          .hero-floating-card h3 {
-            font-size: 17px;
-          }
-
-          .hero-side-text {
-            right: -24px;
-            font-size: 7px;
-          }
-
-          .hero-scroll {
-            left: 6%;
-            bottom: 22px;
-            font-size: 8px;
-          }
-        }
-
-        /* SMALL MOBILE */
-
-        @media (max-width: 380px) {
-          .hero-heading {
-            font-size: 44px;
-          }
-
-          .hero-actions {
-            align-items: flex-start;
-            flex-direction: column;
-          }
-
-          .hero-features {
-            grid-template-columns: repeat(3,minmax(0,1fr));
-          }
-
-          .hero-feature h4 {
-            font-size: 9px;
-          }
-
-          .hero-visual {
-            height: 320px;
-          }
-        }
-
-        /* ACCESSIBILITY */
-
-        @media (prefers-reduced-motion: reduce) {
-          .hero-scroll svg {
-            animation: none;
-          }
-
-          .hero-main-image,
-          .hero-feature-icon,
-          .hero-btn-primary,
-          .hero-btn-circle {
-            transition: none;
-          }
-        }
 
       `}</style>
     </>
   );
 }
+
+export default HeroSection;
