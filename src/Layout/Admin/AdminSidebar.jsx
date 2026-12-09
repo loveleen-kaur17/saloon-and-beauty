@@ -11,7 +11,8 @@ import {
   MessageSquare,
   Star,
   LogOut,
-  Sparkles
+  Sparkles,
+  Tags
 } from "lucide-react";
 
 function AdminSidebar({ closeSidebar, isCollapsed }) {
@@ -33,6 +34,10 @@ function AdminSidebar({ closeSidebar, isCollapsed }) {
     { to: "/admin", label: "Dashboard", icon: LayoutDashboard, end: true },
     { to: "/admin/services", label: "Services", icon: BriefcaseBusiness },
     { to: "/admin/courses", label: "Courses", icon: GraduationCap },
+
+    // NEW CATEGORY MENU
+    { to: "/admin/categories", label: "Categories", icon: Tags },
+
     { to: "/admin/appointments", label: "Appointments", icon: CalendarDays },
     { to: "/admin/users", label: "Users", icon: Users },
     { to: "/admin/beauticians", label: "Beauticians", icon: UserRound },
@@ -47,6 +52,7 @@ function AdminSidebar({ closeSidebar, isCollapsed }) {
       <aside className={`elora-sidebar ${isCollapsed ? "is-collapsed" : ""}`}>
         <div className="sidebar-brand">
           <div className="sidebar-logo">E</div>
+
           {!isCollapsed && (
             <div>
               <h2>elora<span>.</span></h2>
@@ -55,7 +61,9 @@ function AdminSidebar({ closeSidebar, isCollapsed }) {
           )}
         </div>
 
-        {!isCollapsed && <p className="sidebar-label">MAIN MENU</p>}
+        {!isCollapsed && (
+          <p className="sidebar-label">MAIN MENU</p>
+        )}
 
         <nav className="sidebar-menu">
           {menuItems.map((item) => {
@@ -70,8 +78,12 @@ function AdminSidebar({ closeSidebar, isCollapsed }) {
                 title={isCollapsed ? item.label : ""}
               >
                 <Icon size={19} />
+
                 {!isCollapsed && <span>{item.label}</span>}
-                {!isCollapsed && item.end && <span className="active-mark" />}
+
+                {!isCollapsed && item.end && (
+                  <span className="active-mark" />
+                )}
               </NavLink>
             );
           })}
@@ -85,8 +97,12 @@ function AdminSidebar({ closeSidebar, isCollapsed }) {
             </div>
           )}
 
-          <button className="sidebar-logout" onClick={handleLogout}>
+          <button
+            className="sidebar-logout"
+            onClick={handleLogout}
+          >
             <LogOut size={19} />
+
             {!isCollapsed && <span>Logout</span>}
           </button>
         </div>
@@ -143,7 +159,9 @@ function AdminSidebar({ closeSidebar, isCollapsed }) {
           font-weight: 500;
         }
 
-        .sidebar-brand h2 span { color: #c6a36d; }
+        .sidebar-brand h2 span {
+          color: #c6a36d;
+        }
 
         .sidebar-brand p {
           color: #b39a77;
@@ -180,7 +198,9 @@ function AdminSidebar({ closeSidebar, isCollapsed }) {
           transition: .25s ease;
         }
 
-        .sidebar-menu a svg { flex-shrink: 0; }
+        .sidebar-menu a svg {
+          flex-shrink: 0;
+        }
 
         .sidebar-menu a:hover {
           background: rgba(255,255,255,.07);
@@ -202,7 +222,9 @@ function AdminSidebar({ closeSidebar, isCollapsed }) {
           margin-left: auto;
         }
 
-        .sidebar-bottom { margin-top: auto; }
+        .sidebar-bottom {
+          margin-top: auto;
+        }
 
         .sidebar-note {
           padding: 14px 12px;
@@ -264,9 +286,17 @@ function AdminSidebar({ closeSidebar, isCollapsed }) {
             padding: 25px 15px 18px;
           }
 
-          .is-collapsed .sidebar-brand { justify-content: flex-start; }
-          .is-collapsed .sidebar-menu a { justify-content: flex-start; }
-          .is-collapsed .sidebar-logout { justify-content: flex-start; }
+          .is-collapsed .sidebar-brand {
+            justify-content: flex-start;
+          }
+
+          .is-collapsed .sidebar-menu a {
+            justify-content: flex-start;
+          }
+
+          .is-collapsed .sidebar-logout {
+            justify-content: flex-start;
+          }
         }
       `}</style>
     </>

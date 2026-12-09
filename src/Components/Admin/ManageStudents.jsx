@@ -1,9 +1,10 @@
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
 import {
   GetAllUsers,
-  ToggleUserStatus
+  ToggleUserStatus,
+  DeleteUser
 } from "../../services/AdminService";
 
 export default function ManageStudents() {
@@ -11,11 +12,54 @@ export default function ManageStudents() {
   const [search, setSearch] = useState("");
   const [selectedCourse, setSelectedCourse] = useState("All");
   const [selectedStudent, setSelectedStudent] = useState(null);
+
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [updatingIds, setUpdatingIds] = useState([]);
 
-  // GET ALL STUDENTS
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [deleting, setDeleting] = useState(false);
+
+  const toastTimer = useRef(null);
+
+  const [toast, setToast] = useState({
+    show: false,
+    message: "",
+    type: "success"
+  });
+
+  // ================= TOAST =================
+
+  const showToast = (message, type = "success") => {
+    if (toastTimer.current) {
+      clearTimeout(toastTimer.current);
+    }
+
+    setToast({
+      show: true,
+      message,
+      type
+    });
+
+    toastTimer.current = setTimeout(() => {
+      setToast({
+        show: false,
+        message: "",
+        type: "success"
+      });
+    }, 2800);
+  };
+
+  useEffect(() => {
+    return () => {
+      if (toastTimer.current) {
+        clearTimeout(toastTimer.current);
+      }
+    };
+  }, []);
+
+  // ================= GET ALL STUDENTS =================
+
   const getStudents = async () => {
     try {
       setLoading(true);
@@ -23,7 +67,7 @@ export default function ManageStudents() {
 
       const response = await GetAllUsers();
 
-      if (response.data.success) {
+      if (response.data?.success) {
         const studentData = (response.data.data || [])
           .filter((item) => Number(item.userType) === 3)
           .map((item) => ({
@@ -42,12 +86,14 @@ export default function ManageStudents() {
 
         setStudents(studentData);
       } else {
-        setError(response.data.message || "Students not found");
+        setError(response.data?.message || "Students not found");
       }
     } catch (err) {
       console.error("Get Students Error:", err);
+
       setError(
-        err.response?.data?.message || "Failed to load students"
+        err.response?.data?.message ||
+        "Failed to load students"
       );
     } finally {
       setLoading(false);
@@ -58,19 +104,25 @@ export default function ManageStudents() {
     getStudents();
   }, []);
 
-  // COURSES
+  // ================= COURSES =================
+
   const courses = [
-    ...new Set(students.map((student) => student.course))
+    ...new Set(
+      students
+        .map((student) => student.course)
+        .filter((course) => course && course !== "N/A")
+    )
   ];
 
-  // SEARCH AND FILTER
+  // ================= SEARCH AND FILTER =================
+
   const filteredStudents = students.filter((student) => {
     const searchText = search.toLowerCase().trim();
 
     const matchesSearch =
       (student.name || "").toLowerCase().includes(searchText) ||
       (student.email || "").toLowerCase().includes(searchText) ||
-      String(student.phone || "").includes(search) ||
+      String(student.phone || "").includes(searchText) ||
       (student.course || "").toLowerCase().includes(searchText);
 
     const matchesCourse =
@@ -80,7 +132,8 @@ export default function ManageStudents() {
     return matchesSearch && matchesCourse;
   });
 
-  // TOGGLE STUDENT STATUS - BACKEND
+  // ================= TOGGLE STUDENT STATUS =================
+
   const toggleStatus = async (id) => {
     if (updatingIds.includes(id)) return;
 
@@ -93,7 +146,7 @@ export default function ManageStudents() {
 
     setUpdatingIds((previous) => [...previous, id]);
 
-    // Optimistic UI update
+    // Optimistic update
     setStudents((previous) =>
       previous.map((item) =>
         item._id === id
@@ -111,13 +164,12 @@ export default function ManageStudents() {
     try {
       const response = await ToggleUserStatus({ _id: id });
 
-      if (!response.data.success) {
+      if (!response.data?.success) {
         throw new Error(
-          response.data.message || "Status update failed"
+          response.data?.message || "Status update failed"
         );
       }
 
-      // Use actual backend status if returned
       const updatedStudent = response.data.data || {};
 
       const finalStatus =
@@ -129,23 +181,31 @@ export default function ManageStudents() {
       setStudents((previous) =>
         previous.map((item) =>
           item._id === id
-            ? { ...item, ...updatedStudent, status: finalStatus }
+            ? {
+                ...item,
+                ...updatedStudent,
+                status: finalStatus
+              }
             : item
         )
       );
 
       setSelectedStudent((previous) =>
         previous?._id === id
-          ? { ...previous, ...updatedStudent, status: finalStatus }
+          ? {
+              ...previous,
+              ...updatedStudent,
+              status: finalStatus
+            }
           : previous
       );
 
-      // No success toast
+      showToast("Student status updated successfully", "success");
 
     } catch (err) {
       console.error("Student Status Error:", err);
 
-      // Restore previous status if API fails
+      // Rollback
       setStudents((previous) =>
         previous.map((item) =>
           item._id === id
@@ -160,10 +220,11 @@ export default function ManageStudents() {
           : previous
       );
 
-      alert(
+      showToast(
         err.response?.data?.message ||
         err.message ||
-        "Unable to update student status"
+        "Unable to update student status",
+        "error"
       );
 
     } finally {
@@ -173,27 +234,126 @@ export default function ManageStudents() {
     }
   };
 
-  // DELETE STUDENT (FRONTEND ONLY)
-  const deleteStudent = (id) => {
-    if (window.confirm("Are you sure you want to delete this student?")) {
+  // ================= DELETE STUDENT =================
+
+  const deleteStudent = async () => {
+    if (!deleteTarget || deleting) return;
+
+    const id = deleteTarget._id;
+
+    try {
+      setDeleting(true);
+
+      // Backend API call
+      const response = await DeleteUser({
+        _id: id
+      });
+
+      if (!response.data?.success) {
+        throw new Error(
+          response.data?.message || "Unable to delete student"
+        );
+      }
+
+      // Remove student from frontend list after backend success
       setStudents((previous) =>
         previous.filter((student) => student._id !== id)
       );
 
+      // Close details modal if same student is selected
       if (selectedStudent?._id === id) {
         setSelectedStudent(null);
       }
+
+      setDeleteTarget(null);
+
+      showToast(
+        response.data.message || "Student deleted successfully",
+        "success"
+      );
+
+    } catch (err) {
+      console.error("Student Delete Error:", err);
+
+      showToast(
+        err.response?.data?.message ||
+        err.message ||
+        "Unable to delete student",
+        "error"
+      );
+
+    } finally {
+      setDeleting(false);
     }
   };
+
+  // ================= DATE FORMAT =================
+
+  const formatDate = (date) => {
+    if (!date) return "N/A";
+
+    const parsedDate = new Date(date);
+
+    if (Number.isNaN(parsedDate.getTime())) return "N/A";
+
+    return parsedDate.toLocaleDateString("en-IN", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric"
+    });
+  };
+
+  // ================= ICONS =================
+
+  const EyeIcon = () => (
+    <svg
+      width="21"
+      height="21"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" />
+      <circle cx="12" cy="12" r="3" />
+    </svg>
+  );
+
+  const TrashIcon = () => (
+    <svg
+      width="21"
+      height="21"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M3 6h18" />
+      <path d="M8 6V4h8v2" />
+      <path d="m19 6-1 14H6L5 6" />
+      <path d="M10 11v5M14 11v5" />
+    </svg>
+  );
+
+  // ================= UI =================
 
   return (
     <>
       <style>{`
+
+        .manage-students,
+        .manage-students * {
+          box-sizing: border-box;
+        }
+
         .manage-students {
           width: 100%;
           min-height: 100vh;
           padding: 25px;
-          box-sizing: border-box;
           background: #faf7f2;
           color: #49372e;
           font-family: Arial, sans-serif;
@@ -251,7 +411,7 @@ export default function ManageStudents() {
           background: white;
           border: 1px solid #eee3d5;
           border-radius: 12px;
-          box-shadow: 0 3px 12px rgba(73, 55, 46, 0.05);
+          box-shadow: 0 3px 12px rgba(73,55,46,0.05);
         }
 
         .student-stat-card h3 {
@@ -282,7 +442,6 @@ export default function ManageStudents() {
           background: white;
           color: #49372e;
           font-size: 14px;
-          box-sizing: border-box;
         }
 
         .student-filters input {
@@ -298,7 +457,7 @@ export default function ManageStudents() {
         .student-filters input:focus,
         .student-filters select:focus {
           border-color: #a77b45;
-          box-shadow: 0 0 0 3px rgba(167, 123, 69, 0.12);
+          box-shadow: 0 0 0 3px rgba(167,123,69,0.12);
         }
 
         .student-table-wrapper {
@@ -307,7 +466,7 @@ export default function ManageStudents() {
           background: white;
           border: 1px solid #eee3d5;
           border-radius: 12px;
-          box-shadow: 0 3px 12px rgba(73, 55, 46, 0.05);
+          box-shadow: 0 3px 12px rgba(73,55,46,0.05);
         }
 
         .student-table {
@@ -318,7 +477,7 @@ export default function ManageStudents() {
         }
 
         .student-table thead {
-          background: #fbf9f6;
+          background: #eee3d5;
         }
 
         .student-table th {
@@ -344,12 +503,23 @@ export default function ManageStudents() {
           background: #fdfaf6;
         }
 
-        .student-name {
-          color: #49372e;
-          font-weight: 600;
+        .student-name-btn {
+          border: none;
+          background: transparent;
+          color: #79552f;
+          font-size: 13px;
+          font-weight: 700;
+          cursor: pointer;
+          padding: 0;
+          text-align: left;
+          transition: 0.2s;
         }
 
-        /* TOGGLE SWITCH */
+        .student-name-btn:hover {
+          color: #a77b45;
+          text-decoration: underline;
+        }
+
         .student-switch {
           position: relative;
           display: inline-block;
@@ -358,7 +528,6 @@ export default function ManageStudents() {
           flex-shrink: 0;
           cursor: pointer;
           user-select: none;
-          -webkit-tap-highlight-color: transparent;
         }
 
         .student-switch input {
@@ -371,10 +540,9 @@ export default function ManageStudents() {
         .student-slider {
           position: absolute;
           inset: 0;
-          cursor: pointer;
           background: #C9C1B9;
           border-radius: 30px;
-          transition: background-color 0.25s ease;
+          transition: 0.25s;
         }
 
         .student-slider::before {
@@ -386,7 +554,7 @@ export default function ManageStudents() {
           top: 3px;
           background: white;
           border-radius: 50%;
-          transition: transform 0.25s ease;
+          transition: 0.25s;
           box-shadow: 0 1px 3px rgba(0,0,0,0.15);
         }
 
@@ -399,11 +567,10 @@ export default function ManageStudents() {
         }
 
         .student-switch input:disabled + .student-slider {
-          cursor: not-allowed;
           opacity: 0.65;
+          cursor: not-allowed;
         }
 
-        /* ACTION ICON BUTTONS */
         .student-actions {
           display: flex;
           align-items: center;
@@ -411,13 +578,13 @@ export default function ManageStudents() {
         }
 
         .student-icon-btn {
-          width: 54px;
-          height: 45px;
+          width: 43px;
+          height: 40px;
           display: inline-flex;
           align-items: center;
           justify-content: center;
           border: none;
-          border-radius: 11px;
+          border-radius: 9px;
           cursor: pointer;
           transition: 0.2s;
         }
@@ -429,25 +596,17 @@ export default function ManageStudents() {
 
         .student-view-btn:hover {
           background: #e9d6c0;
+          transform: translateY(-2px);
         }
 
         .student-delete-btn {
           background: #fde7e7;
-          color: #ef2929;
+          color: #dc2929;
         }
 
         .student-delete-btn:hover {
           background: #f8d3d3;
-        }
-
-        .student-icon-btn svg {
-          width: 21px;
-          height: 21px;
-          stroke: currentColor;
-          fill: none;
-          stroke-width: 2;
-          stroke-linecap: round;
-          stroke-linejoin: round;
+          transform: translateY(-2px);
         }
 
         .student-empty {
@@ -464,51 +623,285 @@ export default function ManageStudents() {
           align-items: center;
           justify-content: center;
           padding: 20px;
-          background: rgba(40, 29, 22, 0.55);
+          background: rgba(55,43,34,0.48);
+          backdrop-filter: blur(4px);
         }
 
-        .student-modal {
+        .student-details-modal {
           width: 100%;
-          max-width: 450px;
+          max-width: 565px;
+          max-height: 88vh;
+          overflow-y: auto;
           padding: 25px;
-          box-sizing: border-box;
-          background: #fffdf9;
-          border: 1px solid #eee3d5;
-          border-radius: 14px;
-          box-shadow: 0 10px 35px rgba(0, 0, 0, 0.15);
+          background: #fffefa;
+          border-radius: 18px;
+          box-shadow: 0 15px 45px rgba(0,0,0,0.16);
         }
 
-        .student-modal h3 {
-          margin: 0 0 20px;
+        .student-modal-header {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          margin-bottom: 20px;
+        }
+
+        .student-modal-header h2 {
+          margin: 0 0 5px;
+          font-size: 21px;
+          color: #5b493d;
+        }
+
+        .student-modal-header p {
+          margin: 0;
+          font-size: 12px;
+          color: #968779;
+        }
+
+        .student-modal-close-icon {
+          width: 38px;
+          height: 38px;
+          flex-shrink: 0;
+          border: none;
+          border-radius: 50%;
+          background: #f3e9dc;
+          color: #6a5140;
+          font-size: 25px;
+          cursor: pointer;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+        }
+
+        .student-modal-close-icon:hover {
+          background: #e8d7c3;
+        }
+
+        .student-profile-card {
+          display: flex;
+          align-items: center;
+          gap: 15px;
+          padding: 15px;
+          margin-bottom: 14px;
+          background: #fdfaf6;
+          border: 1px solid #e9dfd3;
+          border-radius: 13px;
+        }
+
+        .student-profile-card img,
+        .student-avatar {
+          width: 55px;
+          height: 55px;
+          flex-shrink: 0;
+          border-radius: 50%;
+        }
+
+        .student-profile-card img {
+          object-fit: cover;
+        }
+
+        .student-avatar {
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          background: #f0e5d6;
+          color: #70533e;
           font-size: 22px;
+          font-weight: 700;
+        }
+
+        .student-profile-card h3 {
+          margin: 0 0 5px;
+          font-size: 16px;
           color: #49372e;
         }
 
-        .student-detail {
-          margin: 12px 0;
-          font-size: 14px;
-          line-height: 1.6;
+        .student-profile-card p {
+          margin: 0;
+          font-size: 12px;
+          color: #968779;
           overflow-wrap: anywhere;
         }
 
-        .student-detail strong {
-          color: #79552f;
+        .student-details-grid {
+          display: grid;
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          gap: 11px;
         }
 
-        .student-modal-close {
+        .student-info-box {
+          min-width: 0;
+          min-height: 72px;
+          padding: 13px;
+          background: #fdfaf6;
+          border: 1px solid #e9dfd3;
+          border-radius: 12px;
+        }
+
+        .student-info-box.full {
+          grid-column: 1 / -1;
+        }
+
+        .student-info-box label {
+          display: block;
+          margin-bottom: 8px;
+          color: #a39483;
+          font-size: 10px;
+          font-weight: 700;
+          letter-spacing: 1px;
+        }
+
+        .student-info-box h4 {
+          margin: 0;
+          color: #49372e;
+          font-size: 14px;
+          font-weight: 600;
+          line-height: 1.5;
+          overflow-wrap: anywhere;
+        }
+
+        .student-status-badge {
+          display: inline-block;
+          padding: 5px 12px;
+          border-radius: 20px;
+          font-size: 11px;
+          font-weight: 700;
+        }
+
+        .student-status-badge.active {
+          background: #e2f4e8;
+          color: #398454;
+        }
+
+        .student-status-badge.inactive {
+          background: #fbe6e3;
+          color: #bd5148;
+        }
+
+        .student-modal-footer {
+          display: flex;
+          justify-content: flex-end;
+          margin-top: 18px;
+        }
+
+        .student-modal-footer button {
+          min-width: 90px;
+          padding: 10px 20px;
+          border: none;
+          border-radius: 8px;
+          background: #6a4d3a;
+          color: white;
+          font-size: 13px;
+          cursor: pointer;
+          transition: 0.2s;
+        }
+
+        .student-modal-footer button:hover {
+          background: #49372e;
+        }
+
+        .student-delete-modal {
           width: 100%;
-          margin-top: 15px;
-          padding: 11px;
+          max-width: 390px;
+          padding: 25px;
+          background: #fffdf9;
+          border: 1px solid #eee3d5;
+          border-radius: 14px;
+          text-align: center;
+          box-shadow: 0 10px 35px rgba(0,0,0,0.18);
+        }
+
+        .student-delete-icon {
+          width: 52px;
+          height: 52px;
+          margin: 0 auto 14px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          border-radius: 50%;
+          background: #fde7e7;
+          color: #dc2626;
+          font-size: 25px;
+          font-weight: 700;
+        }
+
+        .student-delete-modal h3 {
+          margin: 0 0 9px;
+          color: #49372e;
+          font-size: 20px;
+        }
+
+        .student-delete-modal p {
+          margin: 0;
+          color: #88766a;
+          font-size: 14px;
+          line-height: 1.6;
+        }
+
+        .student-delete-actions {
+          display: flex;
+          justify-content: center;
+          gap: 12px;
+          margin-top: 22px;
+        }
+
+        .student-delete-actions button {
+          min-width: 105px;
+          padding: 10px 16px;
           border: none;
           border-radius: 7px;
-          background: #a77b45;
-          color: white;
           cursor: pointer;
+          font-size: 13px;
           font-weight: 600;
         }
 
-        .student-modal-close:hover {
-          background: #79552f;
+        .student-cancel-delete {
+          background: #eee3d5;
+          color: #5a4232;
+        }
+
+        .student-confirm-delete {
+          background: #dc2626;
+          color: white;
+        }
+
+        .student-confirm-delete:disabled {
+          opacity: 0.65;
+          cursor: not-allowed;
+        }
+
+        .student-toast {
+          position: fixed;
+          top: 24px;
+          right: 24px;
+          z-index: 2000;
+          min-width: 260px;
+          max-width: calc(100vw - 40px);
+          padding: 14px 18px;
+          border-radius: 9px;
+          color: white;
+          font-size: 14px;
+          font-weight: 600;
+          box-shadow: 0 8px 25px rgba(0,0,0,0.16);
+          animation: studentToastIn 0.25s ease;
+        }
+
+        .student-toast.success {
+          background: #557b55;
+        }
+
+        .student-toast.error {
+          background: #bd4545;
+        }
+
+        @keyframes studentToastIn {
+          from {
+            opacity: 0;
+            transform: translateY(-8px);
+          }
+          to {
+            opacity: 1;
+            transform: translateY(0);
+          }
         }
 
         @media (max-width: 768px) {
@@ -538,6 +931,20 @@ export default function ManageStudents() {
           }
         }
 
+        @media (max-width: 550px) {
+          .student-details-modal {
+            padding: 18px;
+          }
+
+          .student-details-grid {
+            grid-template-columns: 1fr;
+          }
+
+          .student-info-box.full {
+            grid-column: auto;
+          }
+        }
+
         @media (max-width: 480px) {
           .manage-students {
             padding: 12px;
@@ -559,12 +966,19 @@ export default function ManageStudents() {
           .student-stat-card h3 {
             font-size: 24px;
           }
+
+          .student-toast {
+            top: 12px;
+            right: 12px;
+          }
         }
+
       `}</style>
 
       <div className="manage-students">
 
         {/* HEADER */}
+
         <div className="student-header">
           <div>
             <h2>Manage Students</h2>
@@ -573,12 +987,16 @@ export default function ManageStudents() {
             </p>
           </div>
 
-          <Link to="/admin/addstudent" className="student-add-btn">
+          <Link
+            to="/admin/addstudent"
+            className="student-add-btn"
+          >
             + Add Student
           </Link>
         </div>
 
-        {/* STATISTICS */}
+        {/* STATS */}
+
         <div className="student-stats">
           <div className="student-stat-card">
             <h3>{students.length}</h3>
@@ -601,10 +1019,11 @@ export default function ManageStudents() {
         </div>
 
         {/* SEARCH AND FILTER */}
+
         <div className="student-filters">
           <input
             type="text"
-            placeholder="Search name, email or phone..."
+            placeholder="Search name, email, phone or course..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
@@ -624,6 +1043,7 @@ export default function ManageStudents() {
         </div>
 
         {/* STUDENTS TABLE */}
+
         <div className="student-table-wrapper">
           <table className="student-table">
             <thead>
@@ -657,8 +1077,14 @@ export default function ManageStudents() {
                   <tr key={student._id}>
                     <td>{index + 1}</td>
 
-                    <td className="student-name">
-                      {student.name || "N/A"}
+                    <td>
+                      <button
+                        type="button"
+                        className="student-name-btn"
+                        onClick={() => setSelectedStudent(student)}
+                      >
+                        {student.name || "N/A"}
+                      </button>
                     </td>
 
                     <td>{student.email || "N/A"}</td>
@@ -666,7 +1092,6 @@ export default function ManageStudents() {
                     <td>{student.course}</td>
                     <td>{student.enrollmentDate}</td>
 
-                    {/* STATUS TOGGLE */}
                     <td>
                       <label className="student-switch">
                         <input
@@ -679,7 +1104,6 @@ export default function ManageStudents() {
                       </label>
                     </td>
 
-                    {/* ACTIONS */}
                     <td>
                       <div className="student-actions">
 
@@ -690,10 +1114,7 @@ export default function ManageStudents() {
                           aria-label="View Student"
                           onClick={() => setSelectedStudent(student)}
                         >
-                          <svg viewBox="0 0 24 24">
-                            <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" />
-                            <circle cx="12" cy="12" r="3" />
-                          </svg>
+                          <EyeIcon />
                         </button>
 
                         <button
@@ -701,15 +1122,9 @@ export default function ManageStudents() {
                           className="student-icon-btn student-delete-btn"
                           title="Delete Student"
                           aria-label="Delete Student"
-                          onClick={() => deleteStudent(student._id)}
+                          onClick={() => setDeleteTarget(student)}
                         >
-                          <svg viewBox="0 0 24 24">
-                            <path d="M3 6h18" />
-                            <path d="M8 6V4h8v2" />
-                            <path d="m19 6-1 14H6L5 6" />
-                            <path d="M10 11v5" />
-                            <path d="M14 11v5" />
-                          </svg>
+                          <TrashIcon />
                         </button>
 
                       </div>
@@ -728,51 +1143,184 @@ export default function ManageStudents() {
         </div>
 
         {/* STUDENT DETAILS MODAL */}
+
         {selectedStudent && (
           <div
             className="student-modal-overlay"
             onClick={() => setSelectedStudent(null)}
           >
             <div
-              className="student-modal"
+              className="student-details-modal"
               onClick={(e) => e.stopPropagation()}
             >
-              <h3>Student Details</h3>
 
-              <p className="student-detail">
-                <strong>Name:</strong> {selectedStudent.name || "N/A"}
-              </p>
+              <div className="student-modal-header">
+                <div>
+                  <h2>Student Details</h2>
+                  <p>
+                    Beauty & Glow | Student Information
+                  </p>
+                </div>
 
-              <p className="student-detail">
-                <strong>Email:</strong> {selectedStudent.email || "N/A"}
-              </p>
+                <button
+                  type="button"
+                  className="student-modal-close-icon"
+                  onClick={() => setSelectedStudent(null)}
+                >
+                  ×
+                </button>
+              </div>
 
-              <p className="student-detail">
-                <strong>Phone:</strong> {selectedStudent.phone || "N/A"}
-              </p>
+              <div className="student-profile-card">
+                {selectedStudent.profileImage ? (
+                  <img
+                    src={selectedStudent.profileImage}
+                    alt={selectedStudent.name || "Student"}
+                  />
+                ) : (
+                  <div className="student-avatar">
+                    {(selectedStudent.name || "S")
+                      .charAt(0)
+                      .toUpperCase()}
+                  </div>
+                )}
 
-              <p className="student-detail">
-                <strong>Course:</strong> {selectedStudent.course}
-              </p>
+                <div>
+                  <h3>
+                    {selectedStudent.name || "N/A"}
+                  </h3>
+                  <p>
+                    {selectedStudent.email || "N/A"}
+                  </p>
+                </div>
+              </div>
 
-              <p className="student-detail">
-                <strong>Joined Date:</strong>{" "}
-                {selectedStudent.enrollmentDate}
-              </p>
+              <div className="student-details-grid">
 
-              <p className="student-detail">
-                <strong>Status:</strong>{" "}
-                {selectedStudent.status ? "Accepted" : "Rejected"}
-              </p>
+                <div className="student-info-box">
+                  <label>STUDENT NAME</label>
+                  <h4>
+                    {selectedStudent.name || "N/A"}
+                  </h4>
+                </div>
 
-              <button
-                type="button"
-                className="student-modal-close"
-                onClick={() => setSelectedStudent(null)}
-              >
-                Close
-              </button>
+                <div className="student-info-box">
+                  <label>PHONE NUMBER</label>
+                  <h4>
+                    {selectedStudent.phone || "N/A"}
+                  </h4>
+                </div>
+
+                <div className="student-info-box full">
+                  <label>EMAIL ADDRESS</label>
+                  <h4>
+                    {selectedStudent.email || "N/A"}
+                  </h4>
+                </div>
+
+                <div className="student-info-box">
+                  <label>COURSE NAME</label>
+                  <h4>
+                    {selectedStudent.course || "N/A"}
+                  </h4>
+                </div>
+
+                <div className="student-info-box">
+                  <label>GENDER</label>
+                  <h4>
+                    {selectedStudent.gender || "N/A"}
+                  </h4>
+                </div>
+
+                <div className="student-info-box">
+                  <label>JOINED DATE</label>
+                  <h4>
+                    {formatDate(selectedStudent.createdAt)}
+                  </h4>
+                </div>
+
+                <div className="student-info-box">
+                  <label>ACCOUNT STATUS</label>
+                  <span
+                    className={`student-status-badge ${
+                      selectedStudent.status ? "active" : "inactive"
+                    }`}
+                  >
+                    {selectedStudent.status ? "Active" : "Inactive"}
+                  </span>
+                </div>
+
+              </div>
+
+              <div className="student-modal-footer">
+                <button
+                  type="button"
+                  onClick={() => setSelectedStudent(null)}
+                >
+                  Close
+                </button>
+              </div>
+
             </div>
+          </div>
+        )}
+
+        {/* DELETE CONFIRMATION MODAL */}
+
+        {deleteTarget && (
+          <div
+            className="student-modal-overlay"
+            onClick={() => !deleting && setDeleteTarget(null)}
+          >
+            <div
+              className="student-delete-modal"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="student-delete-icon">
+                !
+              </div>
+
+              <h3>Delete Student?</h3>
+
+              <p>
+                Are you sure you want to delete{" "}
+                <strong>
+                  {deleteTarget.name || "this student"}
+                </strong>
+                ? This will remove the student from the active list.
+              </p>
+
+              <div className="student-delete-actions">
+                <button
+                  type="button"
+                  className="student-cancel-delete"
+                  onClick={() => setDeleteTarget(null)}
+                  disabled={deleting}
+                >
+                  Cancel
+                </button>
+
+                <button
+                  type="button"
+                  className="student-confirm-delete"
+                  onClick={deleteStudent}
+                  disabled={deleting}
+                >
+                  {deleting ? "Deleting..." : "Yes, Delete"}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* TOAST */}
+
+        {toast.show && (
+          <div
+            className={`student-toast ${toast.type}`}
+            role="alert"
+          >
+            {toast.message}
           </div>
         )}
 
