@@ -18,6 +18,35 @@ export default function UserHeader() {
   const [profile, setProfile] = useState(null);
   const [scrolled, setScrolled] = useState(false);
 
+  // LIGHT / DARK THEME
+  const [theme, setTheme] = useState(
+  () => localStorage.getItem("site-theme") || "light"
+);
+
+useEffect(() => {
+  const handleThemeChange = (event) => {
+    setTheme(event.detail);
+  };
+
+  window.addEventListener("themeChanged", handleThemeChange);
+
+  return () => {
+    window.removeEventListener("themeChanged", handleThemeChange);
+  };
+}, []);
+
+const toggleTheme = () => {
+  const newTheme = theme === "light" ? "dark" : "light";
+
+  localStorage.setItem("site-theme", newTheme);
+  document.documentElement.setAttribute("data-theme", newTheme);
+
+  setTheme(newTheme);
+  window.dispatchEvent(
+    new CustomEvent("themeChanged", { detail: newTheme })
+  );
+};
+
   const [isLoggedIn, setIsLoggedIn] = useState(
     () => !!localStorage.getItem("token")
   );
@@ -348,6 +377,17 @@ export default function UserHeader() {
 
             <div className="elora-mobile-actions">
 
+              <button
+                type="button"
+                className="elora-theme-toggle"
+                onClick={toggleTheme}
+                aria-label={theme === "light" ? "Enable dark mode" : "Enable light mode"}
+                title={theme === "light" ? "Dark mode" : "Light mode"}
+              >
+                {theme === "light" ? "☾" : "☀"}
+                <span>{theme === "light" ? "Dark Mode" : "Light Mode"}</span>
+              </button>
+
               {isLoggedIn ? (
                 <div className="elora-mobile-profile">
                   <ProfileButton />
@@ -380,6 +420,16 @@ export default function UserHeader() {
           {/* DESKTOP ACTIONS */}
 
           <div className="elora-actions">
+
+            <button
+              type="button"
+              className="elora-theme-toggle desktop-theme-toggle"
+              onClick={toggleTheme}
+              aria-label={theme === "light" ? "Enable dark mode" : "Enable light mode"}
+              title={theme === "light" ? "Dark mode" : "Light mode"}
+            >
+              {theme === "light" ? "☾" : "☀"}
+            </button>
 
             {isLoggedIn ? (
               <div className="elora-profile-wrapper">
@@ -1000,6 +1050,30 @@ export default function UserHeader() {
             margin-top: 8px;
           }
 
+          .elora-mobile-actions .elora-theme-toggle {
+            display: inline-flex;
+            min-width: 145px;
+          }
+
+          html[data-theme="dark"] .elora-nav {
+            background: #202020;
+            border-top-color: #494039;
+          }
+
+          html[data-theme="dark"] .academy-header .elora-nav {
+            background: #202020;
+            border-top-color: #494039;
+          }
+
+          html[data-theme="dark"] .academy-header .elora-nav > a.active {
+            background: #3A3025;
+          }
+
+          html[data-theme="dark"] .academy-mobile-back {
+            color: #D6B47E !important;
+            border-color: #B89462 !important;
+          }
+
           .elora-mobile-profile {
             display: flex;
             flex-direction: column;
@@ -1155,6 +1229,131 @@ export default function UserHeader() {
             font-size: 6px;
             letter-spacing: .3px;
           }
+        }
+
+        /* =========================================
+           LIGHT / DARK MODE TOGGLE
+        ========================================= */
+
+        .elora-theme-toggle {
+          min-width: 42px;
+          min-height: 42px;
+          padding: 0 12px;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          gap: 8px;
+          border: 1px solid #B89462;
+          border-radius: 30px;
+          background: transparent;
+          color: #58371F;
+          font-size: 21px;
+          line-height: 1;
+          cursor: pointer;
+          transition: all .3s ease;
+        }
+
+        .elora-theme-toggle:hover {
+          background: #EAD2A6;
+          color: #3E291C;
+        }
+
+        .elora-theme-toggle span {
+          font-family: Georgia, serif;
+          font-size: 13px;
+        }
+
+        .elora-mobile-actions .elora-theme-toggle {
+          display: none;
+        }
+
+        /* Header colors when the global theme is dark */
+        html[data-theme="dark"] .elora-header {
+          background: #202020;
+          border-bottom-color: #494039;
+          box-shadow: 0 3px 15px rgba(0,0,0,.3);
+        }
+
+        html[data-theme="dark"] .elora-nav > a,
+        html[data-theme="dark"] .academy-header .elora-nav > a {
+          color: #E6D8C6;
+        }
+
+        html[data-theme="dark"] .elora-nav > a:hover,
+        html[data-theme="dark"] .elora-nav > a.active,
+        html[data-theme="dark"] .academy-header .elora-nav > a:hover,
+        html[data-theme="dark"] .academy-header .elora-nav > a.active {
+          color: #D6B47E;
+        }
+
+        html[data-theme="dark"] .elora-login {
+          color: #E6D8C6;
+          background: transparent;
+          border-color: #B89462;
+        }
+
+        html[data-theme="dark"] .elora-book-btn,
+        html[data-theme="dark"] .elora-profile-menu button {
+          color: #211B15;
+          background: #D6B47E;
+          border-color: #D6B47E;
+        }
+
+        html[data-theme="dark"] .elora-profile-btn {
+          color: #F5EBDD;
+          background: #303030;
+          border-color: #B89462;
+        }
+
+        html[data-theme="dark"] .elora-profile-menu {
+          background: #292929;
+          border-color: #51483D;
+          box-shadow: 0 12px 35px rgba(0,0,0,.4);
+        }
+
+        html[data-theme="dark"] .elora-profile-menu a,
+        html[data-theme="dark"] .elora-profile-info strong {
+          color: #F0E5D5;
+        }
+
+        html[data-theme="dark"] .elora-profile-menu a:hover {
+          color: #211B15;
+          background: #D6B47E;
+        }
+
+        html[data-theme="dark"] .elora-profile-info {
+          border-bottom-color: #51483D;
+        }
+
+        html[data-theme="dark"] .elora-profile-info span {
+          color: #BEB1A2;
+        }
+
+        html[data-theme="dark"] .academy-header {
+          background: #202020;
+          border-bottom-color: #494039;
+        }
+
+        html[data-theme="dark"] .academy-bottom-bar {
+          background: #302A24;
+          border-top-color: #51483D;
+        }
+
+        html[data-theme="dark"] .academy-back-link,
+        html[data-theme="dark"] .academy-bottom-caption,
+        html[data-theme="dark"] .academy-bottom-right {
+          color: #D6B47E;
+        }
+
+        html[data-theme="dark"] .elora-theme-toggle {
+          color: #EAD2A6;
+          background: #302A24;
+          border-color: #B89462;
+        }
+
+        html[data-theme="dark"] .elora-theme-toggle:hover {
+          color: #211B15;
+          background: #D6B47E;
         }
 
         /* REDUCED MOTION ACCESSIBILITY */

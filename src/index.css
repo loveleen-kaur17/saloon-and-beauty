@@ -1,111 +1,321 @@
+
+/* =====================================
+   ELEGANCE STUDIO - GLOBAL THEME
+===================================== */
+
 :root {
-  --text: #6b6375;
-  --text-h: #08060d;
-  --bg: #fff;
-  --border: #e5e4e7;
-  --code-bg: #f4f3ec;
-  --accent: #aa3bff;
-  --accent-bg: rgba(170, 59, 255, 0.1);
-  --accent-border: rgba(170, 59, 255, 0.5);
-  --social-bg: rgba(244, 243, 236, 0.5);
-  --shadow:
-    rgba(0, 0, 0, 0.1) 0 10px 15px -3px, rgba(0, 0, 0, 0.05) 0 4px 6px -2px;
+  --bg: #fffaf3;
+  --bg-secondary: #ffffff;
+  --surface: #ffffff;
+  --surface-hover: #f8f0e5;
 
-  --sans: system-ui, 'Segoe UI', Roboto, sans-serif;
-  --heading: system-ui, 'Segoe UI', Roboto, sans-serif;
-  --mono: ui-monospace, Consolas, monospace;
+  --text: #51463f;
+  --text-h: #2f241f;
+  --text-muted: #88796e;
 
-  font: 18px/145% var(--sans);
-  letter-spacing: 0.18px;
-  color-scheme: light dark;
-  color: var(--text);
-  background: var(--bg);
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+  --primary: #b58a55;
+  --primary-hover: #967044;
+  --accent: #c6a16b;
 
-  @media (max-width: 1024px) {
-    font-size: 16px;
-  }
+  --border: #eadfd1;
+  --input-bg: #ffffff;
+
+  --shadow: 0 5px 20px rgba(75, 55, 35, 0.08);
+
+  --success: #21865b;
+  --danger: #d9534f;
+  --warning: #d49b35;
+
+  --sans: system-ui, "Segoe UI", Roboto, sans-serif;
+  --heading: Georgia, "Times New Roman", serif;
+
+  color-scheme: light;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --text: #9ca3af;
-    --text-h: #f3f4f6;
-    --bg: #16171d;
-    --border: #2e303a;
-    --code-bg: #1f2028;
-    --accent: #c084fc;
-    --accent-bg: rgba(192, 132, 252, 0.15);
-    --accent-border: rgba(192, 132, 252, 0.5);
-    --social-bg: rgba(47, 48, 58, 0.5);
-    --shadow:
-      rgba(0, 0, 0, 0.4) 0 10px 15px -3px, rgba(0, 0, 0, 0.25) 0 4px 6px -2px;
-  }
+/* =====================================
+   DARK MODE
+===================================== */
 
-  #social .button-icon {
-    filter: invert(1) brightness(2);
-  }
+html[data-theme="dark"] {
+  --bg: #171717;
+  --bg-secondary: #202020;
+  --surface: #252525;
+  --surface-hover: #303030;
+
+  --text: #ded6cc;
+  --text-h: #fff7ed;
+  --text-muted: #aaa096;
+
+  --primary: #d2ad78;
+  --primary-hover: #e2c18f;
+  --accent: #d6b47e;
+
+  --border: #41403d;
+  --input-bg: #292929;
+
+  --shadow: 0 5px 22px rgba(0, 0, 0, 0.3);
+
+  color-scheme: dark;
+}
+
+/* =====================================
+   GLOBAL RESET
+===================================== */
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  min-height: 100%;
+  scroll-behavior: smooth;
+  background: var(--bg);
 }
 
 body {
   margin: 0;
+  min-height: 100vh;
+  font-family: var(--sans);
+  color: var(--text);
+  background: var(--bg);
+  transition:
+    background-color 0.3s ease,
+    color 0.3s ease;
 }
 
 #root {
-  width: 1126px;
+  width: 100%;
   max-width: 100%;
-  margin: 0 auto;
-  text-align: center;
-  border-inline: 1px solid var(--border);
-  min-height: 100svh;
+  min-height: 100vh;
+  margin: 0;
   display: flex;
   flex-direction: column;
-  box-sizing: border-box;
+  text-align: left;
+  color: var(--text);
+  background: var(--bg);
 }
+
+/* =====================================
+   HEADINGS & TEXT
+===================================== */
 
 h1,
-h2 {
+h2,
+h3,
+h4,
+h5,
+h6 {
+  color: var(--text-h);
   font-family: var(--heading);
-  font-weight: 500;
+}
+
+p,
+span,
+label,
+li {
+  color: inherit;
+}
+
+a {
+  color: var(--primary);
+  text-decoration: none;
+}
+
+a:hover {
+  color: var(--primary-hover);
+}
+
+small,
+.text-muted {
+  color: var(--text-muted);
+}
+
+/* =====================================
+   COMMON SURFACES
+===================================== */
+
+.card,
+.modal-content,
+.dropdown-menu,
+.table,
+.list-group,
+.accordion-item {
+  color: var(--text);
+  background-color: var(--surface);
+  border-color: var(--border);
+}
+
+.card,
+.modal-content {
+  box-shadow: var(--shadow);
+}
+
+html[data-theme="dark"] .bg-white,
+html[data-theme="dark"] .bg-light {
+  background-color: var(--surface) !important;
+  color: var(--text) !important;
+}
+
+html[data-theme="dark"] .text-dark {
+  color: var(--text-h) !important;
+}
+
+html[data-theme="dark"] .text-secondary {
+  color: var(--text-muted) !important;
+}
+
+/* =====================================
+   FORMS
+===================================== */
+
+input,
+textarea,
+select,
+.form-control,
+.form-select {
+  color: var(--text);
+  background-color: var(--input-bg);
+  border: 1px solid var(--border);
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: var(--text-muted);
+}
+
+input:focus,
+textarea:focus,
+select:focus,
+.form-control:focus,
+.form-select:focus {
+  color: var(--text);
+  background-color: var(--input-bg);
+  border-color: var(--primary);
+  box-shadow: 0 0 0 0.2rem rgba(181, 138, 85, 0.15);
+}
+
+html[data-theme="dark"] input,
+html[data-theme="dark"] textarea,
+html[data-theme="dark"] select,
+html[data-theme="dark"] .form-control,
+html[data-theme="dark"] .form-select {
+  color: var(--text);
+  background-color: var(--input-bg);
+  border-color: var(--border);
+}
+
+html[data-theme="dark"] input::placeholder,
+html[data-theme="dark"] textarea::placeholder {
+  color: var(--text-muted);
+}
+
+html[data-theme="dark"] option {
+  color: var(--text);
+  background: var(--surface);
+}
+
+/* =====================================
+   TABLES
+===================================== */
+
+table {
+  color: var(--text);
+  border-color: var(--border);
+}
+
+.table th,
+.table td {
+  color: var(--text);
+  background-color: var(--surface);
+  border-color: var(--border);
+}
+
+html[data-theme="dark"] .table thead th {
   color: var(--text-h);
+  background-color: #303030;
 }
 
-h1 {
-  font-size: 56px;
-  letter-spacing: -1.68px;
-  margin: 32px 0;
-  @media (max-width: 1024px) {
-    font-size: 36px;
-    margin: 20px 0;
+/* =====================================
+   BUTTONS
+===================================== */
+
+.btn-primary {
+  color: #fff;
+  background-color: var(--primary);
+  border-color: var(--primary);
+}
+
+.btn-primary:hover {
+  background-color: var(--primary-hover);
+  border-color: var(--primary-hover);
+}
+
+html[data-theme="dark"] .btn-outline-dark {
+  color: var(--text);
+  border-color: var(--border);
+}
+
+html[data-theme="dark"] .btn-outline-dark:hover {
+  color: #171717;
+  background-color: var(--primary);
+}
+
+/* =====================================
+   BORDERS & SHADOWS
+===================================== */
+
+html[data-theme="dark"] .border {
+  border-color: var(--border) !important;
+}
+
+html[data-theme="dark"] .shadow,
+html[data-theme="dark"] .shadow-sm {
+  box-shadow: var(--shadow) !important;
+}
+
+/* =====================================
+   SCROLLBAR
+===================================== */
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--bg);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--primary);
+  border-radius: 10px;
+}
+
+/* =====================================
+   TRANSITIONS
+===================================== */
+
+.card,
+.modal-content,
+.dropdown-menu,
+input,
+textarea,
+select,
+button,
+.form-control,
+.form-select {
+  transition:
+    background-color 0.3s ease,
+    color 0.3s ease,
+    border-color 0.3s ease;
+}
+
+/* =====================================
+   RESPONSIVE
+===================================== */
+
+@media (max-width: 768px) {
+  body {
+    font-size: 14px;
   }
-}
-h2 {
-  font-size: 24px;
-  line-height: 118%;
-  letter-spacing: -0.24px;
-  margin: 0 0 8px;
-  @media (max-width: 1024px) {
-    font-size: 20px;
-  }
-}
-p {
-  margin: 0;
-}
-
-code,
-.counter {
-  font-family: var(--mono);
-  display: inline-flex;
-  border-radius: 4px;
-  color: var(--text-h);
-}
-
-code {
-  font-size: 15px;
-  line-height: 135%;
-  padding: 4px 8px;
-  background: var(--code-bg);
 }

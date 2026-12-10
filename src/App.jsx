@@ -1,4 +1,5 @@
 
+import { useEffect } from "react";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { ToastContainer } from "react-toastify";
 
@@ -62,6 +63,17 @@ import BeauticianDashboard from "./Components/Beauticians/BeauticianDashboard";
 import UserProfile from "./Components/User/UserProfile";
 
 export default function App() {
+
+  // =====================================
+  // GLOBAL THEME INITIALIZATION
+  // =====================================
+
+  useEffect(() => {
+    const savedTheme = localStorage.getItem("site-theme") || "light";
+
+    document.documentElement.setAttribute("data-theme", savedTheme);
+  }, []);
+
   return (
     <BrowserRouter>
       <Routes>
@@ -104,7 +116,6 @@ export default function App() {
           <Route path="register" element={<Register />} />
         </Route>
 
-
         {/* ================= ADMIN ROUTES ================= */}
 
         <Route path="/admin" element={<AdminLayout />}>
@@ -114,7 +125,6 @@ export default function App() {
           <Route path="services" element={<ManageServices />} />
           <Route path="courses" element={<ManageCourses />} />
 
-          {/* CATEGORY ROUTE */}
           <Route
             path="categories"
             element={<ManageCategories />}
@@ -140,7 +150,6 @@ export default function App() {
           <Route path="editbeautician/:id" element={<EditBeautician />} />
 
         </Route>
-
 
         {/* ================= BEAUTICIAN ROUTES ================= */}
 
