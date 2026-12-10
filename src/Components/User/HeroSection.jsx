@@ -64,7 +64,7 @@ function HeroSection() {
                 <ArrowUpRight size={18} />
               </Link>
 
-              <Link to="/bookappointment" className="hero-btn secondary-btn">
+              <Link to="bookappointment/:id" className="hero-btn secondary-btn">
                 Book Appointment
               </Link>
             </div>
