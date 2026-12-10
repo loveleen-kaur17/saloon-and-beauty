@@ -1,6 +1,11 @@
 
 import { useEffect, useState } from "react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import {
+  Link,
+  useLocation,
+  useNavigate
+} from "react-router-dom";
+
 import { getmyprofile } from "../../services/AuthService";
 
 export default function UserHeader() {
@@ -9,11 +14,34 @@ export default function UserHeader() {
 
   const [menuOpen, setMenuOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
+  const [coursesOpen, setCoursesOpen] = useState(false);
   const [profile, setProfile] = useState(null);
+  const [scrolled, setScrolled] = useState(false);
 
   const [isLoggedIn, setIsLoggedIn] = useState(
     () => !!localStorage.getItem("token")
   );
+
+  // ACADEMY PAGE
+  const isAcademyPage = location.pathname === "/beauty";
+
+  // ACADEMY NAVIGATION
+  const academyNavItems = [
+    { name: "Academy Home", path: "/beauty" },
+    { name: "Explore Courses", path: "/beauty#courses" },
+    { name: "Our Educators", path: "/beauty#trainers" },
+    { name: "Student Showcase", path: "/beauty#student-gallery" },
+    { name: "Contact", path: "/contact" }
+  ];
+
+  // NORMAL NAVIGATION
+  const normalNavItems = [
+    { name: "Home", path: "/" },
+    { name: "About", path: "/about" },
+    { name: "Services", path: "/services" },
+    { name: "Academy", path: "/beauty" },
+    { name: "Contact", path: "/contact" }
+  ];
 
   // LOGIN STATUS
   useEffect(() => {
@@ -32,7 +60,7 @@ export default function UserHeader() {
     };
   }, [location.pathname]);
 
-  // FETCH LOGGED-IN USER PROFILE
+  // FETCH PROFILE
   useEffect(() => {
     const fetchProfile = async () => {
       try {
@@ -64,7 +92,23 @@ export default function UserHeader() {
   useEffect(() => {
     setMenuOpen(false);
     setProfileOpen(false);
-  }, [location.pathname]);
+    setCoursesOpen(false);
+  }, [location.pathname, location.hash]);
+
+  // HEADER SCROLL EFFECT
+  useEffect(() => {
+    const handleScroll = () => {
+      setScrolled(window.scrollY > 35);
+    };
+
+    window.addEventListener("scroll", handleScroll, { passive: true });
+
+    handleScroll();
+
+    return () => {
+      window.removeEventListener("scroll", handleScroll);
+    };
+  }, []);
 
   // LOGOUT
   const handleLogout = () => {
@@ -82,7 +126,10 @@ export default function UserHeader() {
     navigate("/login");
   };
 
-  const closeMenu = () => setMenuOpen(false);
+  const closeMenu = () => {
+    setMenuOpen(false);
+    setCoursesOpen(false);
+  };
 
   // USER ROLE
   const userType = Number(
@@ -116,7 +163,7 @@ export default function UserHeader() {
     ]
   };
 
-  // REUSABLE PROFILE BUTTON
+  // PROFILE BUTTON
   const ProfileButton = () => (
     <button
       className="elora-profile-btn"
@@ -124,6 +171,7 @@ export default function UserHeader() {
       type="button"
       title="Profile"
       aria-label="Open profile menu"
+      aria-expanded={profileOpen}
     >
       {profile?.profileImage ? (
         <img
@@ -132,15 +180,16 @@ export default function UserHeader() {
           className="elora-profile-image"
         />
       ) : (
-        <span className="elora-profile-icon">👤</span>
+        <span className="elora-profile-icon">♙</span>
       )}
     </button>
   );
 
-  // REUSABLE PROFILE DROPDOWN
+  // PROFILE DROPDOWN
   const ProfileDropdown = ({ mobile = false }) => (
     profileOpen && (
       <div className="elora-profile-menu">
+
         {profile && (
           <div className="elora-profile-info">
             <strong>{profile.name}</strong>
@@ -162,106 +211,233 @@ export default function UserHeader() {
         ))}
 
         <button onClick={handleLogout} type="button">
-          Logout
+          Logout <span>↗</span>
         </button>
+
       </div>
     )
   );
 
+  // ACADEMY NAVIGATION ACTIVE STATE
+  const getAcademyActive = (item) => {
+    if (item.path === "/contact") {
+      return location.pathname === "/contact" ? "active" : "";
+    }
+
+    const [path, hash] = item.path.split("#");
+
+    if (location.pathname !== path) return "";
+
+    if (!hash) {
+      return !location.hash ? "active" : "";
+    }
+
+    return location.hash === `#${hash}` ? "active" : "";
+  };
+
   return (
     <>
-      <header className="elora-header">
+      <header
+        className={`
+          elora-header
+          ${isAcademyPage ? "academy-header" : ""}
+          ${scrolled ? "header-scrolled" : ""}
+        `}
+      >
 
-        {/* LOGO */}
-        <Link to="/" className="elora-logo" onClick={closeMenu}>
-          <img src="/images/Logo.png" alt="Elora Beauty Academy" />
-        </Link>
+        {/* =====================================
+            ACADEMY TOP ANNOUNCEMENT BAR
+        ===================================== */}
 
-        {/* MOBILE TOGGLE */}
-        <button
-          className="elora-toggle"
-          onClick={() => setMenuOpen(!menuOpen)}
-          aria-label="Toggle navigation"
-          aria-expanded={menuOpen}
-          type="button"
-        >
-          {menuOpen ? "✕" : "☰"}
-        </button>
+        {isAcademyPage && (
+          <div className="academy-announcement">
 
-        {/* NAVIGATION */}
-        <nav className={`elora-nav ${menuOpen ? "show-menu" : ""}`}>
+            <span className="announcement-star">✧</span>
 
-          {[
-            { name: "Home", path: "/" },
-            { name: "About", path: "/about" },
-            { name: "Services", path: "/services" },
-            { name: "Courses", path: "/beauty" },
-            { name: "Contact", path: "/contact" }
-          ].map((item) => (
-            <Link
-              key={item.path}
-              to={item.path}
-              className={location.pathname === item.path ? "active" : ""}
-              onClick={closeMenu}
-            >
-              {item.name}
-            </Link>
-          ))}
+            <span>
+              ELORA BEAUTY ACADEMY
+            </span>
 
-          {/* MOBILE ACTIONS */}
-          <div className="elora-mobile-actions">
-            {isLoggedIn ? (
+            <span className="announcement-divider">—</span>
+
+            <span>
+              WHERE BEAUTY MEETS ARTISTRY
+            </span>
+
+            <span className="announcement-star">✧</span>
+
+          </div>
+        )}
+
+        {/* =====================================
+            MAIN HEADER
+        ===================================== */}
+
+        <div className="elora-main-header">
+
+          {/* LOGO */}
+
+          <Link
+            to="/"
+            className="elora-logo"
+            onClick={closeMenu}
+          >
+            <img
+              src="/images/Logo.png"
+              alt="Elora Beauty Academy"
+            />
+          </Link>
+
+          {/* MOBILE TOGGLE */}
+
+          <button
+            className="elora-toggle"
+            onClick={() => setMenuOpen(!menuOpen)}
+            aria-label="Toggle navigation"
+            aria-expanded={menuOpen}
+            type="button"
+          >
+            {menuOpen ? "✕" : "☰"}
+          </button>
+
+          {/* NAVIGATION */}
+
+          <nav
+            className={`elora-nav ${menuOpen ? "show-menu" : ""}`}
+          >
+
+            {isAcademyPage ? (
               <>
+                {academyNavItems.map((item) => (
+                  <Link
+                    key={item.path}
+                    to={item.path}
+                    className={getAcademyActive(item)}
+                    onClick={closeMenu}
+                  >
+                    {item.name}
+                  </Link>
+                ))}
+
+                {/* MOBILE BACK TO SERVICES */}
+
+                <Link
+                  to="/services"
+                  className="academy-mobile-back"
+                  onClick={closeMenu}
+                >
+                  ← Back to Salon Services
+                </Link>
+              </>
+            ) : (
+              normalNavItems.map((item) => (
+                <Link
+                  key={item.path}
+                  to={item.path}
+                  className={
+                    location.pathname === item.path ? "active" : ""
+                  }
+                  onClick={closeMenu}
+                >
+                  {item.name}
+                </Link>
+              ))
+            )}
+
+            {/* MOBILE ACTIONS */}
+
+            <div className="elora-mobile-actions">
+
+              {isLoggedIn ? (
                 <div className="elora-mobile-profile">
                   <ProfileButton />
                   <ProfileDropdown mobile={true} />
                 </div>
-              </>
+              ) : (
+                <>
+                  <Link
+                    to="/login"
+                    className="elora-login"
+                    onClick={closeMenu}
+                  >
+                    Login
+                  </Link>
+
+                  <Link
+                    to="/register"
+                    className="elora-book-btn"
+                    onClick={closeMenu}
+                  >
+                    Register
+                  </Link>
+                </>
+              )}
+
+            </div>
+
+          </nav>
+
+          {/* DESKTOP ACTIONS */}
+
+          <div className="elora-actions">
+
+            {isLoggedIn ? (
+              <div className="elora-profile-wrapper">
+                <ProfileButton />
+                <ProfileDropdown />
+              </div>
             ) : (
               <>
-                <Link
-                  to="/login"
-                  className="elora-login"
-                  onClick={closeMenu}
-                >
+                <Link to="/login" className="elora-login">
                   Login
                 </Link>
 
-                <Link
-                  to="/register"
-                  className="elora-book-btn"
-                  onClick={closeMenu}
-                >
+                <Link to="/register" className="elora-book-btn">
                   Register
                 </Link>
               </>
             )}
+
           </div>
-        </nav>
 
-        {/* DESKTOP ACTIONS */}
-        <div className="elora-actions">
-          {isLoggedIn ? (
-            <div className="elora-profile-wrapper">
-              <ProfileButton />
-              <ProfileDropdown />
-            </div>
-          ) : (
-            <>
-              <Link to="/login" className="elora-login">
-                Login
-              </Link>
-
-              <Link to="/register" className="elora-book-btn">
-                Register
-              </Link>
-            </>
-          )}
         </div>
+
+        {/* =====================================
+            ACADEMY THIRD NAVIGATION LAYER
+        ===================================== */}
+
+        {isAcademyPage && (
+          <div className="academy-bottom-bar">
+
+            <Link
+              to="/services"
+              className="academy-back-link"
+              onClick={closeMenu}
+            >
+              <span className="academy-back-arrow">←</span>
+              <span>Back to Salon Services</span>
+            </Link>
+
+            <div className="academy-bottom-caption">
+              A JOURNEY INTO BEAUTY
+            </div>
+
+            <div className="academy-bottom-right">
+              <span className="academy-bottom-dot"></span>
+              PROFESSIONAL BEAUTY EDUCATION
+            </div>
+
+          </div>
+        )}
 
       </header>
 
       <style>{`
+
+        /* =========================================
+           COMMON HEADER
+        ========================================= */
+
         .elora-header,
         .elora-header * {
           box-sizing: border-box;
@@ -273,20 +449,24 @@ export default function UserHeader() {
 
         .elora-header {
           width: 100%;
+          position: fixed;
+          top: 0;
+          left: 0;
+          right: 0;
+          z-index: 9999;
+          background: #FFFAF3;
+          border-bottom: 1px solid #EADCC9;
+          box-shadow: 0 3px 15px rgba(74,48,30,.07);
+          transition: box-shadow .35s ease;
+        }
+
+        .elora-main-header {
           min-height: 78px;
           padding: 8px 5%;
           display: flex;
           align-items: center;
           justify-content: space-between;
           gap: 20px;
-          background: #fffaf3;
-          border-bottom: 1px solid #eadcc9;
-          box-shadow: 0 3px 15px rgba(74,48,30,0.07);
-          position: fixed;
-          top: 0;
-          left: 0;
-          right: 0;
-          z-index: 9999;
         }
 
         .elora-logo {
@@ -319,14 +499,18 @@ export default function UserHeader() {
           padding: 10px 8px;
           border-bottom: 2px solid transparent;
           white-space: nowrap;
-          transition: all 0.3s ease;
+          transition: all .3s ease;
         }
 
         .elora-nav > a:hover,
         .elora-nav > a.active {
-          color: #a77b43;
-          border-bottom-color: #c5a16d;
+          color: #A77B43;
+          border-bottom-color: #C5A16D;
         }
+
+        /* =========================================
+           LOGIN AND REGISTER
+        ========================================= */
 
         .elora-actions {
           display: flex;
@@ -342,34 +526,37 @@ export default function UserHeader() {
           display: inline-flex;
           align-items: center;
           justify-content: center;
-          color: #58371f;
+          color: #58371F;
           background: transparent;
-          border: 1px solid #b89462;
+          border: 1px solid #B89462;
           border-radius: 30px;
           font-family: Georgia, serif;
           font-size: 15px;
           text-decoration: none;
           cursor: pointer;
-          transition: all 0.3s ease;
+          transition: all .3s ease;
         }
 
         .elora-book-btn {
-          background: #58371f;
-          color: #fffaf3;
+          background: #58371F;
+          color: #FFFAF3;
         }
 
         .elora-book-btn:hover {
-          background: #b89462;
-          border-color: #b89462;
+          background: #B89462;
+          border-color: #B89462;
           color: white;
         }
 
         .elora-login:hover {
-          background: #ead2a6;
-          color: #3e291c;
+          background: #EAD2A6;
+          color: #3E291C;
         }
 
-        /* PROFILE BUTTON */
+        /* =========================================
+           PROFILE
+        ========================================= */
+
         .elora-profile-wrapper,
         .elora-mobile-profile {
           position: relative;
@@ -382,17 +569,17 @@ export default function UserHeader() {
           align-items: center;
           justify-content: center;
           padding: 0;
-          border: 1px solid #c5a16d;
+          border: 1px solid #C5A16D;
           border-radius: 50%;
-          background: #fffaf3;
-          color: #58371f;
+          background: #FFFAF3;
+          color: #58371F;
           cursor: pointer;
-          transition: 0.3s ease;
+          transition: .3s ease;
           overflow: hidden;
         }
 
         .elora-profile-btn:hover {
-          background: #ead2a6;
+          background: #EAD2A6;
           transform: translateY(-2px);
         }
 
@@ -404,23 +591,34 @@ export default function UserHeader() {
         }
 
         .elora-profile-icon {
-          font-size: 22px;
+          font-size: 23px;
         }
 
-        /* PROFILE DROPDOWN */
         .elora-profile-menu {
           position: absolute;
-          top: 120%;
+          top: 125%;
           right: 0;
-          width: 235px;
-          background: #fffaf3;
-          border: 1px solid #e8d9c6;
-          border-radius: 13px;
-          box-shadow: 0 8px 25px rgba(74,48,30,0.15);
+          width: 245px;
+          background: #FFFAF3;
+          border: 1px solid #E8D9C6;
+          border-radius: 12px;
+          box-shadow: 0 12px 35px rgba(74,48,30,.16);
           padding: 10px;
           display: flex;
           flex-direction: column;
           z-index: 10000;
+          animation: profileDrop .25s ease both;
+        }
+
+        @keyframes profileDrop {
+          from {
+            opacity: 0;
+            transform: translateY(-9px);
+          }
+          to {
+            opacity: 1;
+            transform: translateY(0);
+          }
         }
 
         .elora-profile-menu a {
@@ -430,48 +628,52 @@ export default function UserHeader() {
           border-radius: 7px;
           font-family: Georgia, serif;
           font-size: 14px;
-          transition: 0.2s;
+          transition: .2s;
         }
 
         .elora-profile-menu a:hover {
-          background: #ead2a6;
-          color: #58371f;
+          background: #EAD2A6;
+          color: #58371F;
         }
 
         .elora-profile-info {
           display: flex;
           flex-direction: column;
           gap: 5px;
-          padding: 10px;
+          padding: 11px;
           margin-bottom: 6px;
-          border-bottom: 1px solid #e8d9c6;
+          border-bottom: 1px solid #E8D9C6;
           overflow-wrap: anywhere;
         }
 
         .elora-profile-info strong {
-          color: #58371f;
+          color: #58371F;
         }
 
         .elora-profile-info span {
           font-size: 12px;
-          color: #806b58;
+          color: #806B58;
         }
 
         .elora-profile-menu button {
           padding: 11px;
           border: none;
-          background: #58371f;
+          background: #58371F;
           color: white;
           border-radius: 7px;
           cursor: pointer;
           margin-top: 6px;
           font-family: Georgia, serif;
           font-size: 14px;
-          transition: 0.3s;
+          transition: .3s;
+        }
+
+        .elora-profile-menu button span {
+          float: right;
         }
 
         .elora-profile-menu button:hover {
-          background: #a77b43;
+          background: #A77B43;
         }
 
         .elora-toggle,
@@ -479,8 +681,185 @@ export default function UserHeader() {
           display: none;
         }
 
+        /* =========================================
+           ACADEMY TOP ANNOUNCEMENT
+        ========================================= */
+
+        .academy-announcement {
+          min-height: 29px;
+          padding: 6px 15px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          gap: 13px;
+          background: #574438;
+          color: #F8F3EB;
+          font-family: Georgia, serif;
+          font-size: 10px;
+          letter-spacing: 2px;
+          font-weight: 500;
+          overflow: hidden;
+        }
+
+        .announcement-star {
+          color: #D9BD91;
+          font-size: 14px;
+        }
+
+        .announcement-divider {
+          color: #B89462;
+        }
+
+        /* =========================================
+           ACADEMY MAIN HEADER
+        ========================================= */
+
+        .academy-header {
+          background: #FBF8F2;
+          border-bottom: 1px solid #E6D8C6;
+          box-shadow: 0 5px 25px rgba(87,68,56,.07);
+        }
+
+        .academy-header .elora-main-header {
+          min-height: 78px;
+          padding: 7px 4%;
+          gap: 15px;
+          transition: min-height .35s ease;
+        }
+
+        .academy-header .elora-logo img {
+          width: 220px;
+          height: 65px;
+          transition: width .35s ease, height .35s ease;
+        }
+
+        .academy-header .elora-nav {
+          gap: 12px;
+        }
+
+        .academy-header .elora-nav > a {
+          position: relative;
+          padding: 13px 6px;
+          border: none;
+          color: #574438;
+          font-size: 14px;
+          letter-spacing: .2px;
+        }
+
+        /* EDITORIAL GOLD UNDERLINE */
+
+        .academy-header .elora-nav > a:not(.academy-mobile-back)::after {
+          content: "";
+          position: absolute;
+          bottom: 5px;
+          left: 50%;
+          width: 0;
+          height: 1px;
+          background: #B89462;
+          transition: .35s ease;
+        }
+
+        .academy-header .elora-nav > a:not(.academy-mobile-back):hover::after,
+        .academy-header .elora-nav > a:not(.academy-mobile-back).active::after {
+          width: 75%;
+          left: 12.5%;
+        }
+
+        .academy-header .elora-nav > a:hover,
+        .academy-header .elora-nav > a.active {
+          color: #B89462;
+        }
+
+        /* =========================================
+           ACADEMY BOTTOM BAR
+        ========================================= */
+
+        .academy-bottom-bar {
+          min-height: 35px;
+          padding: 5px 4%;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          background: #F3EBDD;
+          border-top: 1px solid rgba(184,148,98,.22);
+        }
+
+        .academy-back-link {
+          display: inline-flex;
+          align-items: center;
+          gap: 8px;
+          color: #806344;
+          text-decoration: none;
+          font-family: Georgia, serif;
+          font-size: 12px;
+          letter-spacing: .2px;
+          transition: color .3s ease;
+        }
+
+        .academy-back-arrow {
+          font-size: 19px;
+          transition: transform .3s ease;
+        }
+
+        .academy-back-link:hover {
+          color: #B89462;
+        }
+
+        .academy-back-link:hover .academy-back-arrow {
+          transform: translateX(-5px);
+        }
+
+        .academy-bottom-caption {
+          color: #9A7D59;
+          font-family: Georgia, serif;
+          font-style: italic;
+          font-size: 11px;
+          letter-spacing: 1px;
+        }
+
+        .academy-bottom-right {
+          display: flex;
+          align-items: center;
+          gap: 7px;
+          color: #90785D;
+          font-size: 9px;
+          letter-spacing: 1.3px;
+        }
+
+        .academy-bottom-dot {
+          width: 5px;
+          height: 5px;
+          border-radius: 50%;
+          background: #B89462;
+        }
+
+        .academy-mobile-back {
+          display: none;
+        }
+
+        /* =========================================
+           SCROLL HEADER EFFECT
+        ========================================= */
+
+        .academy-header.header-scrolled {
+          box-shadow: 0 8px 28px rgba(87,68,56,.13);
+        }
+
+        .academy-header.header-scrolled .elora-main-header {
+          min-height: 67px;
+        }
+
+        .academy-header.header-scrolled .elora-logo img {
+          width: 205px;
+          height: 58px;
+        }
+
+        /* =========================================
+           DESKTOP
+        ========================================= */
+
         @media (min-width: 1200px) {
-          .elora-header {
+          .elora-main-header {
             min-height: 82px;
           }
 
@@ -492,10 +871,18 @@ export default function UserHeader() {
           .elora-nav {
             gap: 18px;
           }
+
+          .academy-header .elora-nav {
+            gap: 16px;
+          }
         }
 
+        /* =========================================
+           TABLET
+        ========================================= */
+
         @media (min-width: 769px) and (max-width: 1199px) {
-          .elora-header {
+          .elora-main-header {
             padding: 8px 2%;
             gap: 10px;
           }
@@ -513,10 +900,32 @@ export default function UserHeader() {
             font-size: 14px;
             padding: 10px 7px;
           }
+
+          .academy-header .elora-logo img {
+            width: 175px;
+          }
+
+          .academy-header .elora-nav {
+            gap: 4px;
+          }
+
+          .academy-header .elora-nav > a {
+            font-size: 12px;
+            padding: 10px 4px;
+          }
+
+          .academy-bottom-bar {
+            padding-left: 3%;
+            padding-right: 3%;
+          }
         }
 
+        /* =========================================
+           MOBILE
+        ========================================= */
+
         @media (max-width: 768px) {
-          .elora-header {
+          .elora-main-header {
             min-height: 72px;
             padding: 7px 20px;
             justify-content: space-between;
@@ -530,12 +939,12 @@ export default function UserHeader() {
 
           .elora-toggle {
             display: block;
-            background: #58371f;
+            background: #58371F;
             color: white;
             border: none;
-            border-radius: 6px;
+            border-radius: 5px;
             padding: 7px 12px;
-            font-size: 23px;
+            font-size: 22px;
             cursor: pointer;
           }
 
@@ -553,13 +962,25 @@ export default function UserHeader() {
             align-items: stretch;
             gap: 3px;
             padding: 15px 20px 20px;
-            background: #fffaf3;
-            border-top: 1px solid #e8d9c6;
-            box-shadow: 0 10px 18px rgba(74,48,30,0.12);
+            background: #FFFAF3;
+            border-top: 1px solid #E8D9C6;
+            box-shadow: 0 10px 18px rgba(74,48,30,.12);
           }
 
           .elora-nav.show-menu {
             display: flex;
+            animation: mobileNavOpen .3s ease both;
+          }
+
+          @keyframes mobileNavOpen {
+            from {
+              opacity: 0;
+              transform: translateY(-8px);
+            }
+            to {
+              opacity: 1;
+              transform: translateY(0);
+            }
           }
 
           .elora-nav > a {
@@ -575,7 +996,7 @@ export default function UserHeader() {
             gap: 10px;
             width: 100%;
             padding-top: 12px;
-            border-top: 1px solid #e8d9c6;
+            border-top: 1px solid #E8D9C6;
             margin-top: 8px;
           }
 
@@ -600,10 +1021,86 @@ export default function UserHeader() {
           .elora-mobile-actions > a {
             max-width: 250px;
           }
+
+          /* ACADEMY MOBILE */
+
+          .academy-announcement {
+            min-height: 27px;
+            gap: 7px;
+            font-size: 8px;
+            letter-spacing: 1px;
+          }
+
+          .academy-header .elora-main-header {
+            min-height: 68px;
+            padding: 6px 17px;
+          }
+
+          .academy-header .elora-logo img {
+            width: 165px;
+            height: 55px;
+          }
+
+          .academy-header .elora-nav {
+            background: #FBF8F2;
+            border-top: 1px solid #E6D8C6;
+          }
+
+          .academy-header .elora-nav > a {
+            width: 100%;
+            padding: 13px 10px;
+            text-align: center;
+            font-size: 14px;
+          }
+
+          .academy-header .elora-nav > a:not(.academy-mobile-back)::after {
+            display: none;
+          }
+
+          .academy-header .elora-nav > a.active {
+            background: #F0E5D5;
+            border-radius: 6px;
+          }
+
+          .academy-mobile-back {
+            display: block;
+            margin-top: 5px;
+            padding: 12px !important;
+            border: 1px solid #C5A16D !important;
+            border-radius: 30px;
+            color: #92724D !important;
+          }
+
+          .academy-bottom-bar {
+            min-height: 34px;
+            padding: 5px 17px;
+          }
+
+          .academy-bottom-caption {
+            display: none;
+          }
+
+          .academy-bottom-right {
+            font-size: 8px;
+            letter-spacing: .7px;
+          }
+
+          .academy-header.header-scrolled .elora-main-header {
+            min-height: 62px;
+          }
+
+          .academy-header.header-scrolled .elora-logo img {
+            width: 155px;
+            height: 51px;
+          }
         }
 
+        /* =========================================
+           SMALL MOBILE
+        ========================================= */
+
         @media (max-width: 480px) {
-          .elora-header {
+          .elora-main-header {
             min-height: 65px;
             padding: 6px 14px;
           }
@@ -612,10 +1109,34 @@ export default function UserHeader() {
             width: 145px;
             height: 50px;
           }
+
+          .academy-header .elora-logo img {
+            width: 145px;
+            height: 50px;
+          }
+
+          .academy-announcement {
+            font-size: 7px;
+            letter-spacing: .6px;
+            gap: 5px;
+          }
+
+          .academy-bottom-right {
+            font-size: 7px;
+          }
+
+          .academy-bottom-bar {
+            padding-left: 12px;
+            padding-right: 12px;
+          }
+
+          .academy-back-link {
+            font-size: 11px;
+          }
         }
 
         @media (max-width: 360px) {
-          .elora-header {
+          .elora-main-header {
             min-height: 60px;
             padding: 5px 10px;
           }
@@ -624,7 +1145,29 @@ export default function UserHeader() {
             width: 125px;
             height: 45px;
           }
+
+          .academy-header .elora-logo img {
+            width: 125px;
+            height: 45px;
+          }
+
+          .academy-announcement {
+            font-size: 6px;
+            letter-spacing: .3px;
+          }
         }
+
+        /* REDUCED MOTION ACCESSIBILITY */
+
+        @media (prefers-reduced-motion: reduce) {
+          .elora-header *,
+          .elora-header *::before,
+          .elora-header *::after {
+            animation-duration: .01ms !important;
+            transition-duration: .01ms !important;
+          }
+        }
+
       `}</style>
     </>
   );
