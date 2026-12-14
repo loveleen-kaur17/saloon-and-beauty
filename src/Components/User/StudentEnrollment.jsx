@@ -1,1901 +1,2360 @@
 
 import { useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
+
+import { getmyprofile, login } from "../../services/AuthService";
 import {
+  GetAllInstructors,
   AllCourse,
-  GetAllInstructors
 } from "../../services/AdminService";
 
-import {
-  ArrowLeft,
-  ArrowRight,
-  Award,
-  BookOpen,
-  CalendarDays,
-  CheckCircle2,
-  ChevronDown,
-  Clock,
-  GraduationCap,
-  MapPin,
-  Phone,
-  Sparkles,
-  User,
-  Users,
-  BriefcaseBusiness,
-  
-  BadgeCheck
-} from "lucide-react";
+const steps = ["Trainer", "Course", "Details", "Schedule", "Review"];
+
+const emptyForm = {
+  studentName: "",
+  email: "",
+  phone: "",
+  age: "",
+  dateOfBirth: "",
+  qualification: "",
+  address: "",
+  batch: "",
+  preferredDate: "",
+};
+
+const getArray = (res, keys = []) => {
+  const data = res?.data;
+
+  if (Array.isArray(data)) return data;
+
+  for (const key of keys) {
+    if (Array.isArray(data?.[key])) return data[key];
+    if (Array.isArray(data?.data?.[key])) return data.data[key];
+  }
+
+  if (Array.isArray(data?.data)) return data.data;
+
+  return [];
+};
+
+const trainerName = (item) =>
+  item?.name || item?.fullName || item?.username || "Beauty Expert";
+
+const trainerImage = (item) =>
+  item?.image ||
+  item?.profileImage ||
+  item?.profilePhoto ||
+  item?.photo ||
+  "";
+
+const courseImage = (item) =>
+  item?.image || item?.courseImage || "";
+
+const styles = `
+.elora-enroll {
+  --cream:#F8F0E7;
+  --ivory:#FFFAF4;
+  --gold:#B9874D;
+  --brown:#50382A;
+  --muted:#8A7768;
+  --line:#EAD9C7;
+  min-height:100vh;
+  padding:18px;
+  background:var(--cream);
+  color:var(--brown);
+  font-family:Arial,sans-serif;
+}
+
+.elora-enroll * {
+  box-sizing:border-box;
+}
+
+.enroll-shell {
+  max-width:1450px;
+  margin:auto;
+  min-height:720px;
+  background:var(--ivory);
+  border:1px solid var(--line);
+  box-shadow:0 15px 50px #50382A0D;
+}
+
+.enroll-header {
+  min-height:78px;
+  padding:12px 30px;
+  display:grid;
+  grid-template-columns:1fr 2fr 1fr;
+  align-items:center;
+  border-bottom:1px solid var(--line);
+}
+
+.enroll-logo {
+  display:flex;
+  align-items:center;
+  gap:9px;
+}
+
+.logo-symbol {
+  height:38px;
+  width:29px;
+  border:1px solid var(--gold);
+  border-radius:50%;
+  display:grid;
+  place-items:center;
+  color:var(--gold);
+  font:22px Georgia,serif;
+}
+
+.enroll-logo strong {
+  display:block;
+  font:17px Georgia,serif;
+  letter-spacing:1px;
+}
+
+.enroll-logo span {
+  display:block;
+  font-size:8px;
+  letter-spacing:1.5px;
+  margin-top:2px;
+}
+
+.step-progress {
+  display:flex;
+  justify-content:center;
+  align-items:center;
+}
+
+.progress-item {
+  flex:1;
+  max-width:105px;
+  display:flex;
+  align-items:center;
+  flex-direction:column;
+  position:relative;
+  gap:7px;
+  color:#A99B8D;
+  font-size:10px;
+}
+
+.progress-item:not(:last-child)::after {
+  content:"";
+  position:absolute;
+  top:13px;
+  left:calc(50% + 15px);
+  width:calc(100% - 30px);
+  height:1px;
+  background:#E2D3C3;
+}
+
+.progress-circle {
+  width:27px;
+  height:27px;
+  border-radius:50%;
+  border:1px solid #D9C8B6;
+  background:#FFF9F1;
+  display:grid;
+  place-items:center;
+  font-size:11px;
+  z-index:1;
+}
+
+.progress-item.active {
+  color:var(--brown);
+}
+
+.progress-item.active .progress-circle {
+  background:var(--gold);
+  color:white;
+  border-color:var(--gold);
+}
+
+.help-label {
+  text-align:right;
+  font-size:11px;
+}
+
+.help-label span {
+  color:var(--gold);
+}
+
+/* MAIN LAYOUT */
+
+.enroll-main {
+  display:grid;
+  grid-template-columns:245px minmax(0,1fr);
+  height:650px;
+  min-height:650px;
+  overflow:hidden;
+}
+
+.enroll-sidebar {
+  position:relative;
+  overflow:hidden;
+  height:650px;
+  min-height:650px;
+  padding:65px 28px;
+  background:#F4E8D9;
+  border-right:1px solid var(--line);
+}
+
+.sidebar-eyebrow {
+  font-size:9px;
+  letter-spacing:1.5px;
+  color:var(--gold);
+  margin-bottom:18px;
+}
+
+.sidebar-eyebrow span {
+  display:inline-block;
+  width:17px;
+  height:1px;
+  background:var(--gold);
+  vertical-align:middle;
+  margin-right:6px;
+}
+
+.enroll-sidebar h1 {
+  font:400 32px/1.12 Georgia,serif;
+  margin:0 0 17px;
+}
+
+.enroll-sidebar h1 i {
+  color:#A87848;
+}
+
+.enroll-sidebar>p {
+  font-size:11px;
+  line-height:1.8;
+  color:#786758;
+}
+
+.sidebar-points {
+  list-style:none;
+  padding:0;
+  margin-top:30px;
+}
+
+.sidebar-points li {
+  font-size:10px;
+  margin:17px 0;
+  color:#6D5846;
+}
+
+.sidebar-flower {
+  position:absolute;
+  bottom:15px;
+  left:30px;
+  font:100px Georgia,serif;
+  color:#B8874D38;
+}
+
+.sidebar-script {
+  font:italic 28px/1.4 Georgia,serif;
+  color:var(--gold);
+  margin-top:50px;
+  transform:rotate(-8deg);
+}
+
+/* CONTENT */
+
+.enroll-content {
+  height:650px;
+  min-height:650px;
+  min-width:0;
+  padding:42px 45px 30px;
+  display:flex;
+  flex-direction:column;
+  overflow-y:auto;
+  overflow-x:hidden;
+  scrollbar-width:thin;
+  scrollbar-color:#D6B995 transparent;
+}
+
+.enroll-content::-webkit-scrollbar {
+  width:5px;
+}
+
+.enroll-content::-webkit-scrollbar-thumb {
+  background:#D6B995;
+  border-radius:10px;
+}
+
+.content-heading {
+  margin-bottom:28px;
+  flex-shrink:0;
+}
+
+.content-heading>span {
+  font-size:9px;
+  letter-spacing:1.7px;
+  color:var(--gold);
+}
+
+.content-heading h2 {
+  font:400 29px Georgia,serif;
+  margin:9px 0 7px;
+}
+
+.content-heading p {
+  color:var(--muted);
+  font-size:11px;
+  line-height:1.7;
+  margin:0;
+}
+
+.trainer-grid,
+.course-grid {
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:16px;
+  flex-shrink:0;
+}
+
+.trainer-card,
+.course-card {
+  background:#FFFCF8;
+  border:1px solid #E8D9C9;
+  border-radius:8px;
+  overflow:hidden;
+  transition:.3s;
+}
+
+.trainer-card:hover,
+.trainer-card.selected,
+.course-card:hover,
+.course-card.selected {
+  border-color:var(--gold);
+  transform:translateY(-3px);
+  box-shadow:0 8px 24px #8F643A1F;
+}
+
+.trainer-select {
+  width:100%;
+  height:190px;
+  padding:0;
+  border:0;
+  background:#E9D8C7;
+  position:relative;
+  cursor:pointer;
+  display:block;
+}
+
+.trainer-select img,
+.modal-photo img {
+  width:100%;
+  height:100%;
+  object-fit:cover;
+  object-position:center top;
+}
+
+.image-placeholder {
+  width:100%;
+  height:100%;
+  display:grid;
+  place-items:center;
+  background:linear-gradient(145deg,#E8D6C3,#C5A88A);
+  color:white;
+  font:42px Georgia,serif;
+}
+
+.trainer-check,
+.course-check {
+  position:absolute;
+  top:9px;
+  right:9px;
+  width:23px;
+  height:23px;
+  border-radius:50%;
+  display:grid;
+  place-items:center;
+  background:var(--gold);
+  color:white;
+  font-size:12px;
+}
+
+.trainer-info {
+  padding:14px 10px 15px;
+  text-align:center;
+}
+
+.trainer-info h3 {
+  font:400 16px Georgia,serif;
+  margin:0 0 5px;
+}
+
+.trainer-info p {
+  color:var(--muted);
+  font-size:10px;
+  margin:0 0 9px;
+}
+
+.experience-label {
+  display:block;
+  font-size:9px;
+  color:var(--gold);
+}
+
+.text-link {
+  border:0;
+  background:transparent;
+  color:var(--brown);
+  font-size:10px;
+  margin-top:13px;
+  cursor:pointer;
+  border-bottom:1px solid #D7B98F;
+  padding-bottom:3px;
+}
+
+.course-image {
+  height:145px;
+  position:relative;
+  background:#E9D8C7;
+  overflow:hidden;
+}
+
+.course-image img {
+  width:100%;
+  height:100%;
+  object-fit:cover;
+}
+
+.course-image-placeholder {
+  height:100%;
+  display:grid;
+  place-items:center;
+  font:25px Georgia,serif;
+  letter-spacing:4px;
+  color:#A37B51;
+  background:#E9D8C7;
+}
+
+.course-info {
+  padding:13px;
+}
+
+.course-info>span {
+  color:var(--gold);
+  font-size:8px;
+  letter-spacing:1px;
+}
+
+.course-info h3 {
+  font:400 17px Georgia,serif;
+  margin:8px 0;
+}
+
+.course-info p {
+  color:var(--muted);
+  font-size:10px;
+  margin:0;
+}
+
+.course-bottom {
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  border-top:1px solid var(--line);
+  margin-top:13px;
+  padding-top:10px;
+}
+
+.course-bottom strong {
+  font-size:13px;
+}
+
+.course-bottom span {
+  color:var(--gold);
+}
+
+/* STUDENT DETAILS */
+
+.profile-autofill {
+  background:#F0E9DC;
+  color:#6D654C;
+  padding:11px 14px;
+  margin-bottom:22px;
+  font-size:10px;
+  border-left:2px solid #A58A5A;
+  flex-shrink:0;
+}
+
+.profile-autofill span {
+  margin-right:8px;
+  color:#8A754D;
+}
+
+.form-grid {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:20px 18px;
+  flex-shrink:0;
+}
+
+.field {
+  display:flex;
+  flex-direction:column;
+  gap:8px;
+}
+
+.field label {
+  font-size:10px;
+  font-weight:600;
+  color:#604B3B;
+}
+
+.field input,
+.field textarea {
+  width:100%;
+  border:1px solid #E9DCCE;
+  background:#FFFCF8;
+  padding:13px;
+  outline:none;
+  color:var(--brown);
+  font-size:11px;
+  border-radius:5px;
+  font-family:Arial,sans-serif;
+}
+
+.field input:focus,
+.field textarea:focus {
+  border-color:var(--gold);
+  box-shadow:0 0 0 3px #B8874D17;
+}
+
+.field textarea {
+  resize:vertical;
+  min-height:80px;
+}
+
+.full-field {
+  grid-column:1/-1;
+}
+
+/* BATCH */
+
+.batch-grid {
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:15px;
+  flex-shrink:0;
+}
+
+.batch-card {
+  position:relative;
+  min-height:150px;
+  border:1px solid #E8D9C9;
+  background:#FFFCF8;
+  border-radius:8px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  flex-direction:column;
+  gap:10px;
+  cursor:pointer;
+  color:var(--brown);
+  transition:.25s;
+}
+
+.batch-card.selected {
+  border-color:var(--gold);
+  background:#F8EFE3;
+  box-shadow:0 5px 18px #8F643A1A;
+}
+
+.batch-icon {
+  color:var(--gold);
+  font-size:25px;
+}
+
+.batch-card strong {
+  font:400 17px Georgia,serif;
+}
+
+.batch-card small {
+  color:var(--muted);
+  font-size:10px;
+}
+
+.batch-check {
+  position:absolute;
+  top:8px;
+  right:9px;
+  color:var(--gold);
+}
+
+.date-field {
+  margin-top:28px;
+  max-width:350px;
+  flex-shrink:0;
+}
+
+/* REVIEW */
+
+.review-card {
+  background:#FFFCF8;
+  border:1px solid #E9DCCE;
+  border-radius:8px;
+  padding:20px;
+  flex-shrink:0;
+}
+
+.review-row {
+  display:flex;
+  align-items:center;
+  gap:14px;
+  padding:8px 0 17px;
+}
+
+.review-avatar {
+  width:48px;
+  height:48px;
+  flex-shrink:0;
+  border-radius:6px;
+  overflow:hidden;
+  display:grid;
+  place-items:center;
+  background:#EAD9C7;
+  color:var(--gold);
+  font:20px Georgia,serif;
+}
+
+.review-avatar img {
+  width:100%;
+  height:100%;
+  object-fit:cover;
+}
+
+.review-description {
+  flex:1;
+  min-width:0;
+}
+
+.review-description span,
+.review-details span {
+  display:block;
+  font-size:9px;
+  color:var(--muted);
+  margin-bottom:5px;
+}
+
+.review-description strong,
+.review-details strong {
+  display:block;
+  font-size:11px;
+  overflow-wrap:anywhere;
+}
+
+.review-row>button {
+  background:transparent;
+  border:0;
+  color:var(--gold);
+  font-size:10px;
+  cursor:pointer;
+}
+
+.review-divider {
+  height:1px;
+  background:var(--line);
+  margin:8px 0 20px;
+}
+
+.review-details {
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:20px;
+}
+
+.total-fee {
+  display:flex;
+  justify-content:space-between;
+  border-top:1px solid var(--line);
+  padding-top:17px;
+  margin-top:22px;
+  font-size:12px;
+}
+
+.total-fee strong {
+  font-size:17px;
+  color:var(--gold);
+}
+
+/* BUTTONS */
+
+.form-actions {
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:12px;
+  margin-top:auto;
+  padding-top:35px;
+  flex-shrink:0;
+}
+
+.gold-btn,
+.previous-btn {
+  padding:13px 23px;
+  border-radius:30px;
+  font-size:10px;
+  letter-spacing:.4px;
+  cursor:pointer;
+  transition:.25s;
+}
+
+.gold-btn {
+  background:#A66F36;
+  border:1px solid #A66F36;
+  color:white;
+}
+
+.gold-btn:hover {
+  background:var(--brown);
+  border-color:var(--brown);
+}
+
+.gold-btn:disabled {
+  opacity:.5;
+  cursor:not-allowed;
+}
+
+.previous-btn {
+  background:transparent;
+  border:1px solid #D9C4AD;
+  color:var(--brown);
+}
+
+.previous-btn:hover {
+  border-color:var(--gold);
+  background:#F8EFE3;
+}
+
+.enroll-footer {
+  border-top:1px solid var(--line);
+  padding:17px 28px;
+  display:flex;
+  justify-content:space-between;
+  font-size:9px;
+  letter-spacing:1.5px;
+  color:var(--muted);
+}
+
+.loading-message,
+.empty-message {
+  text-align:center;
+  padding:65px 20px;
+  color:var(--muted);
+  font:17px Georgia,serif;
+}
+
+/* TRAINER PROFILE MODAL */
+
+.profile-overlay {
+  position:fixed;
+  inset:0;
+  z-index:1000;
+  background:#30221994;
+  display:grid;
+  place-items:center;
+  padding:20px;
+}
+
+.profile-modal {
+  width:min(650px,100%);
+  background:var(--ivory);
+  display:grid;
+  grid-template-columns:42% 58%;
+  position:relative;
+  border-radius:8px;
+  overflow:hidden;
+  box-shadow:0 20px 70px #0003;
+}
+
+.modal-photo {
+  min-height:380px;
+  background:#EAD9C7;
+}
+
+.modal-details {
+  padding:45px 28px;
+}
+
+.eyebrow {
+  font-size:9px;
+  color:var(--gold);
+  letter-spacing:2px;
+}
+
+.modal-details h2 {
+  font:400 27px Georgia,serif;
+  margin:12px 0 6px;
+}
+
+.modal-details>p {
+  font-size:11px;
+  color:var(--muted);
+  line-height:1.7;
+}
+
+.modal-stat {
+  border-top:1px solid var(--line);
+  padding:13px 0;
+  display:flex;
+  justify-content:space-between;
+  gap:10px;
+  font-size:10px;
+}
+
+.modal-stat span {
+  color:var(--muted);
+}
+
+.modal-close {
+  position:absolute;
+  top:10px;
+  right:13px;
+  z-index:2;
+  border:0;
+  background:transparent;
+  font-size:25px;
+  color:var(--brown);
+  cursor:pointer;
+}
+
+/* LOGIN */
+
+.login-screen {
+  max-width:700px;
+  min-height:650px;
+  margin:35px auto;
+  padding:40px 35px;
+  background:#FFFAF4;
+  border:1px solid var(--line);
+  text-align:center;
+  position:relative;
+  overflow:hidden;
+}
+
+.login-decoration {
+  position:absolute;
+  right:10px;
+  top:10px;
+  color:#E8D0B6;
+  font:110px Georgia,serif;
+}
+
+.login-logo {
+  justify-content:center;
+  position:relative;
+  margin-bottom:55px;
+}
+
+.login-content {
+  max-width:390px;
+  margin:auto;
+  position:relative;
+}
+
+.login-content h1 {
+  font:400 43px Georgia,serif;
+  margin:17px 0;
+}
+
+.login-content h1 i {
+  color:var(--gold);
+}
+
+.login-content>p {
+  font-size:12px;
+  color:var(--muted);
+  line-height:1.8;
+}
+
+.login-features {
+  text-align:left;
+  background:#F8EFE3;
+  padding:18px 22px;
+  margin:25px 0;
+}
+
+.login-features div {
+  font-size:11px;
+  margin:12px 0;
+  color:#6D5846;
+}
+
+.login-submit {
+  width:100%;
+  margin-top:20px;
+  padding:16px;
+}
+
+.register-link,
+.back-login {
+  display:block;
+  margin:18px auto 0;
+  border:0;
+  background:none;
+  color:var(--muted);
+  font-size:11px;
+  cursor:pointer;
+}
+
+.register-link strong {
+  color:var(--gold);
+}
+
+.login-form {
+  text-align:left;
+  margin-top:25px;
+}
+
+.password-wrap {
+  position:relative;
+}
+
+.password-wrap input {
+  padding-right:55px;
+}
+
+.password-wrap button {
+  position:absolute;
+  right:10px;
+  top:12px;
+  border:0;
+  background:none;
+  color:var(--gold);
+  font-size:10px;
+  cursor:pointer;
+}
+
+.back-login {
+  margin:20px auto;
+}
+
+.login-footer {
+  margin-top:65px;
+  font-size:10px;
+  letter-spacing:4px;
+  color:var(--gold);
+}
+
+/* LOADING & SUCCESS */
+
+.loading-screen {
+  max-width:600px;
+  margin:100px auto;
+  text-align:center;
+  padding:50px;
+  background:#FFFAF4;
+}
+
+.loading-flower {
+  font:60px Georgia,serif;
+  color:var(--gold);
+}
+
+.loading-screen h2 {
+  font:26px Georgia,serif;
+}
+
+.loading-screen p {
+  font-size:12px;
+  color:var(--muted);
+}
+
+.success-screen {
+  max-width:700px;
+  margin:35px auto;
+  padding:75px 35px;
+  background:#FFFAF4;
+  border:1px solid var(--line);
+  text-align:center;
+}
+
+.success-circle {
+  width:58px;
+  height:58px;
+  border:1px solid var(--gold);
+  border-radius:50%;
+  display:grid;
+  place-items:center;
+  margin:0 auto 22px;
+  color:var(--gold);
+  font-size:25px;
+}
+
+.success-screen h1 {
+  font:400 42px/1.2 Georgia,serif;
+  margin:17px 0;
+}
+
+.success-screen h1 i {
+  color:var(--gold);
+}
+
+.success-screen>p {
+  color:var(--muted);
+  font-size:12px;
+  line-height:1.8;
+}
+
+.success-info {
+  max-width:450px;
+  margin:30px auto;
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:1px;
+  background:var(--line);
+  border:1px solid var(--line);
+}
+
+.success-info>div {
+  padding:16px;
+  background:#FFF9F1;
+}
+
+.success-info span {
+  display:block;
+  color:var(--muted);
+  font-size:9px;
+  margin-bottom:7px;
+}
+
+.success-info strong {
+  font-size:11px;
+  overflow-wrap:anywhere;
+}
+
+.success-note {
+  font-size:10px!important;
+  margin-bottom:20px;
+}
+
+/* TABLET */
+
+@media(max-width:900px) {
+  .enroll-header {
+    grid-template-columns:1fr;
+    gap:18px;
+    justify-items:center;
+  }
+
+  .help-label {
+    display:none;
+  }
+
+  .enroll-main {
+    height:auto;
+    min-height:0;
+    grid-template-columns:1fr;
+    overflow:visible;
+  }
+
+  .enroll-sidebar {
+    height:auto;
+    min-height:220px;
+    padding:30px;
+    border-right:0;
+    border-bottom:1px solid var(--line);
+  }
+
+  .enroll-sidebar h1 {
+    font-size:27px;
+  }
+
+  .sidebar-flower {
+    display:none;
+  }
+
+  .enroll-content {
+    height:auto;
+    min-height:600px;
+    overflow:visible;
+  }
+
+  .form-actions {
+    margin-top:35px;
+  }
+}
+
+/* MOBILE */
+
+@media(max-width:600px) {
+  .elora-enroll {
+    padding:7px;
+  }
+
+  .enroll-content {
+    padding:28px 17px;
+    min-height:550px;
+  }
+
+  .step-progress {
+    width:100%;
+  }
+
+  .progress-item {
+    font-size:9px;
+  }
+
+  .trainer-grid,
+  .course-grid {
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:10px;
+  }
+
+  .trainer-select {
+    height:155px;
+  }
+
+  .course-image {
+    height:120px;
+  }
+
+  .form-grid,
+  .review-details {
+    grid-template-columns:1fr;
+  }
+
+  .full-field {
+    grid-column:auto;
+  }
+
+  .batch-grid {
+    gap:8px;
+  }
+
+  .batch-card {
+    min-height:125px;
+  }
+
+  .batch-card strong {
+    font-size:14px;
+  }
+
+  .batch-card small {
+    font-size:9px;
+  }
+
+  .form-actions {
+    flex-wrap:wrap;
+  }
+
+  .form-actions button {
+    flex:1;
+  }
+
+  .profile-modal {
+    grid-template-columns:1fr;
+    max-width:380px;
+    max-height:90vh;
+    overflow-y:auto;
+  }
+
+  .modal-photo {
+    height:220px;
+    min-height:220px;
+  }
+
+  .modal-details {
+    padding:25px;
+  }
+
+  .login-screen {
+    padding:45px 17px;
+  }
+
+  .login-content h1 {
+    font-size:35px;
+  }
+
+  .success-screen {
+    padding:55px 17px;
+  }
+}
+
+@media(max-width:380px) {
+  .trainer-grid,
+  .course-grid {
+    grid-template-columns:1fr;
+  }
+}
+`;
 
 export default function StudentEnrollment() {
-  const { id } = useParams();
+  const navigate = useNavigate();
 
-  const [course, setCourse] = useState(null);
-  const [trainer, setTrainer] = useState(null);
+  const [step, setStep] = useState(1);
+  const [instructors, setInstructors] = useState([]);
+  const [courses, setCourses] = useState([]);
 
   const [loading, setLoading] = useState(true);
-  const [trainerLoading, setTrainerLoading] = useState(true);
+  const [profileLoading, setProfileLoading] = useState(false);
+  const [loggedIn, setLoggedIn] = useState(
+    !!localStorage.getItem("token")
+  );
 
-  const [profileOpen, setProfileOpen] = useState(false);
-  const [trainerSelected, setTrainerSelected] = useState(false);
+  const [student, setStudent] = useState(null);
+  const [selectedTrainer, setSelectedTrainer] = useState(null);
+  const [selectedCourse, setSelectedCourse] = useState(null);
 
-  const [formData, setFormData] = useState({
-    studentName: "",
+  const [formData, setFormData] = useState(emptyForm);
+
+  const [loginData, setLoginData] = useState({
     email: "",
-    phone: "",
-    age: "",
-    education: "",
-    address: "",
-    batch: ""
+    password: "",
   });
 
-  useEffect(() => {
-    fetchCourseDetails();
-  }, [id]);
+  const [loginMode, setLoginMode] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
+  const [showProfile, setShowProfile] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
 
-  const fetchCourseDetails = async () => {
-    try {
-      setLoading(true);
-      setTrainerLoading(true);
+  // PROFILE DATA
 
-      const [courseRes, trainerRes] = await Promise.all([
-        AllCourse({}),
-        GetAllInstructors()
-      ]);
+  const fillProfile = (profile) => {
+    const user =
+      profile?.data?.user ||
+      profile?.user ||
+      profile?.data ||
+      profile;
 
-      const courses = courseRes?.data?.data || [];
-
-      const selectedCourse = courses.find(
-        (item) => String(item._id) === String(id)
-      );
-
-      setCourse(selectedCourse || null);
-
-      if (!selectedCourse) {
-        setTrainer(null);
-        return;
-      }
-
-      const trainers = Array.isArray(trainerRes?.data?.data)
-        ? trainerRes.data.data
-        : [];
-
-      const assignedTrainerId =
-        selectedCourse.trainerId?._id ||
-        selectedCourse.trainerId;
-
-      // If trainerId is already populated, use it directly.
-      const matchedTrainer =
-        typeof selectedCourse.trainerId === "object" &&
-        selectedCourse.trainerId?._id
-          ? selectedCourse.trainerId
-          : trainers.find(
-              (item) =>
-                String(item._id) === String(assignedTrainerId)
-            );
-
-      setTrainer(matchedTrainer || null);
-
-    } catch (error) {
-      console.log("Enrollment fetch error:", error);
-      toast.error("Unable to load enrollment details");
-      setCourse(null);
-      setTrainer(null);
-    } finally {
-      setLoading(false);
-      setTrainerLoading(false);
-    }
-  };
-
-  const handleChange = (e) => {
-    const { name, value } = e.target;
+    setStudent(user);
 
     setFormData((prev) => ({
       ...prev,
-      [name]: value
+      studentName:
+        user?.name ||
+        user?.fullName ||
+        user?.studentName ||
+        localStorage.getItem("name") ||
+        "",
+      email:
+        user?.email ||
+        user?.emailAddress ||
+        localStorage.getItem("email") ||
+        "",
+      phone:
+        user?.phone ||
+        user?.phoneNumber ||
+        user?.mobile ||
+        "",
+      age: user?.age || "",
+      dateOfBirth: user?.dateOfBirth
+        ? String(user.dateOfBirth).slice(0, 10)
+        : "",
+      qualification: user?.qualification || user?.education || "",
+      address: user?.address || "",
     }));
   };
 
-  const handleTrainerSelect = () => {
-    if (!trainer) return;
+  const fetchProfile = async () => {
+    const token = localStorage.getItem("token");
 
-    setTrainerSelected(true);
-
-    document.getElementById("enrollment-form")?.scrollIntoView({
-      behavior: "smooth",
-      block: "start"
-    });
-  };
-
-  const handleSubmit = (e) => {
-    e.preventDefault();
-
-    if (!trainerSelected) {
-      toast.error("Please select your trainer first");
-      return;
+    if (!token) {
+      setLoggedIn(false);
+      setStudent(null);
+      return false;
     }
 
-    // Frontend preview only. No enrollment API is connected.
-    const enrollmentDetails = {
-      ...formData,
-      courseId: course?._id,
-      courseName: course?.courseName,
-      trainerId: trainer?._id,
-      trainerName: trainer?.name
-    };
+    setProfileLoading(true);
 
-    console.log("Enrollment Details:", enrollmentDetails);
+    try {
+      const res = await getmyprofile();
 
-    toast.info("Enrollment details are ready. Backend submission is not connected yet.");
+      if (
+        res?.data?.status === false ||
+        res?.data?.success === false
+      ) {
+        throw new Error("Profile could not be loaded");
+      }
+
+      fillProfile(res.data);
+      setLoggedIn(true);
+      return true;
+    } catch (error) {
+      console.log("Profile error:", error);
+      setLoggedIn(false);
+      setStudent(null);
+      return false;
+    } finally {
+      setProfileLoading(false);
+    }
   };
 
-  if (loading) {
+  // INITIAL LOAD
+
+  useEffect(() => {
+    const loadData = async () => {
+      try {
+        const [trainerRes, courseRes] = await Promise.all([
+          GetAllInstructors(),
+          AllCourse(),
+        ]);
+
+        setInstructors(
+          getArray(trainerRes, ["instructors", "users"])
+        );
+
+        setCourses(
+          getArray(courseRes, ["courses"])
+        );
+      } catch (error) {
+        console.log(error);
+        toast.error("Unable to load trainers and courses");
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    loadData();
+  }, []);
+
+  useEffect(() => {
+    if (localStorage.getItem("token")) {
+      fetchProfile();
+    }
+  }, []);
+
+  // AUTH LISTENER
+
+  useEffect(() => {
+    const handleAuth = () => {
+      const token = localStorage.getItem("token");
+
+      setLoggedIn(!!token);
+
+      if (token) {
+        fetchProfile();
+      } else {
+        setStudent(null);
+        setFormData(emptyForm);
+      }
+    };
+
+    window.addEventListener("authChanged", handleAuth);
+    window.addEventListener("storage", handleAuth);
+
+    return () => {
+      window.removeEventListener("authChanged", handleAuth);
+      window.removeEventListener("storage", handleAuth);
+    };
+  }, []);
+
+  // LOGIN
+
+  const handleLogin = async (e) => {
+    e.preventDefault();
+
+    if (!loginData.email || !loginData.password) {
+      return toast.error("Please enter email and password");
+    }
+
+    try {
+      const result = await login(loginData);
+
+      if (
+        result?.status === false ||
+        result?.success === false
+      ) {
+        return toast.error(result?.message || "Login failed");
+      }
+
+      const token = result?.token || result?.data?.token;
+
+      if (!token) {
+        return toast.error("Login token not received");
+      }
+
+      localStorage.setItem("token", token);
+
+      localStorage.setItem(
+        "email",
+        result?.email || result?.data?.email || loginData.email
+      );
+
+      localStorage.setItem(
+        "name",
+        result?.name || result?.data?.name || ""
+      );
+
+      const userType = result?.userType ?? result?.data?.userType;
+
+      if (userType !== undefined) {
+        localStorage.setItem("userType", userType);
+      }
+
+      window.dispatchEvent(new Event("authChanged"));
+
+      const success = await fetchProfile();
+
+      if (success) {
+        setLoginMode(false);
+        toast.success("Login successful! Welcome to Elora.");
+      } else {
+        toast.error("Login successful, but profile could not be loaded.");
+      }
+    } catch (error) {
+      console.log(error);
+      toast.error(
+        error?.response?.data?.message || "Invalid login details"
+      );
+    }
+  };
+
+  // COURSE FILTER
+
+  const availableCourses = courses.filter((course) => {
+    if (!selectedTrainer) return true;
+
+    const id =
+      course.trainerId?._id ||
+      course.trainerId ||
+      course.instructorId?._id ||
+      course.instructorId;
+
+    if (!id) return true;
+
+    return String(id) === String(selectedTrainer._id);
+  });
+
+  // FORM HANDLING
+
+  const updateField = (e) => {
+    setFormData((prev) => ({
+      ...prev,
+      [e.target.name]: e.target.value,
+    }));
+  };
+
+  const nextStep = () => {
+    if (step === 1 && !selectedTrainer) {
+      return toast.error("Please select a trainer");
+    }
+
+    if (step === 2 && !selectedCourse) {
+      return toast.error("Please select a course");
+    }
+
+    if (step === 3) {
+      if (
+        !formData.studentName.trim() ||
+        !formData.email.trim() ||
+        !formData.phone.trim() ||
+        !formData.qualification.trim() ||
+        !formData.address.trim()
+      ) {
+        return toast.error("Please complete all required details");
+      }
+
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) {
+        return toast.error("Enter a valid email");
+      }
+
+      if (!/^[6-9]\d{9}$/.test(formData.phone)) {
+        return toast.error("Enter a valid 10-digit phone number");
+      }
+    }
+
+    if (step === 4) {
+      if (!formData.batch || !formData.preferredDate) {
+        return toast.error("Select batch and joining date");
+      }
+    }
+
+    setStep((prev) => Math.min(prev + 1, 5));
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  const previousStep = () => {
+    setStep((prev) => Math.max(prev - 1, 1));
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  const completeEnrollment = () => {
+    console.log("Enrollment details:", {
+      trainer: selectedTrainer,
+      course: selectedCourse,
+      student: formData,
+    });
+
+    // Enrollment API will be connected later.
+    setSubmitted(true);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  const initials = (name = "") =>
+    name
+      .split(" ")
+      .map((word) => word[0])
+      .join("")
+      .slice(0, 2)
+      .toUpperCase();
+
+  // LOGIN SCREEN
+
+  if (!loggedIn) {
     return (
-      <div className="elora-enrollment-message">
-        <div className="enrollment-loader"></div>
-        <h2>Preparing Your Academy Experience</h2>
-        <p>Please wait while we load your course details.</p>
-      </div>
-    );
-  }
+      <div className="elora-enroll">
+        <style>{styles}</style>
 
-  if (!course) {
-    return (
-      <div className="elora-enrollment-message">
-        <Sparkles size={30} />
-        <h2>Course Not Found</h2>
-        <p>We couldn't find the course you're looking for.</p>
-        <Link to="/beauty">Explore Academy Courses</Link>
-      </div>
-    );
-  }
+        <div className="login-screen">
+          <div className="login-decoration">✿</div>
 
-  return (
-    <div className="elora-enrollment">
-
-      {/* HERO */}
-
-      <section className="enrollment-hero">
-        <div className="enrollment-hero-content">
-
-          <div className="enrollment-eyebrow">
-            <span></span>
-            ELORA BEAUTY ACADEMY
-            <span></span>
-          </div>
-
-          <h1>
-            Begin Your
-            <i> Beauty Journey</i>
-          </h1>
-
-          <p>
-            Learn from experienced professionals and take
-            the first step towards building your future in beauty.
-          </p>
-
-          <div className="enrollment-hero-bottom">
-            <span>01. YOUR COURSE</span>
-            <span>02. YOUR MENTOR</span>
-            <span>03. YOUR ENROLLMENT</span>
-          </div>
-
-        </div>
-
-        <div className="enrollment-hero-decoration">
-          <span>ELORA</span>
-          <div></div>
-          <small>LEARN · CREATE · INSPIRE</small>
-        </div>
-      </section>
-
-      <main className="enrollment-main">
-
-        {/* COURSE SECTION */}
-
-        <section className="enrollment-course-section">
-
-          <div className="enrollment-section-heading">
+          <div className="enroll-logo login-logo">
+            <div className="logo-symbol">E</div>
             <div>
-              <span className="enrollment-kicker">
-                YOUR LEARNING PATH
-              </span>
-              <h2>
-                The Course <i>You've Chosen</i>
-              </h2>
-            </div>
-
-            <span className="enrollment-step">01 / 03</span>
-          </div>
-
-          <div className="enrollment-course-card">
-
-            <div className="enrollment-course-image">
-              <img
-                src={course.image || "https://placehold.co/800x600/F4E9D8/574438?text=Elora+Academy"}
-                alt={course.courseName}
-              />
-
-              <span className="course-image-label">
-                YOUR SELECTED COURSE
-              </span>
-            </div>
-
-            <div className="enrollment-course-details">
-
-              <span className="course-category">
-                {course.category || "BEAUTY EDUCATION"}
-              </span>
-
-              <h3>{course.courseName}</h3>
-
-              <p className="course-description">
-                {course.description ||
-                  "Explore your passion and develop professional beauty skills with Elora Beauty Academy."}
-              </p>
-
-              <div className="course-detail-divider"></div>
-
-              <div className="course-detail-grid">
-
-                <div className="course-detail-item">
-                  <span><BookOpen size={16} /> COURSE FEE</span>
-                  <h4>₹{Number(course.fee || 0).toLocaleString("en-IN")}</h4>
-                </div>
-
-                <div className="course-detail-item">
-                  <span><Clock size={16} /> DURATION</span>
-                  <h4>{course.duration || "As scheduled"}</h4>
-                </div>
-
-                <div className="course-detail-item">
-                  <span><Award size={16} /> CERTIFICATE</span>
-                  <h4>{course.certification ? "Included" : "Not included"}</h4>
-                </div>
-
-                <div className="course-detail-item">
-                  <span><GraduationCap size={16} /> LEARNING</span>
-                  <h4>Professional</h4>
-                </div>
-
-              </div>
-
-              <div className="course-selected-note">
-                <CheckCircle2 size={17} />
-                This course has been selected for your enrollment.
-              </div>
-
+              <strong>ELORA</strong>
+              <span>BEAUTY ACADEMY</span>
             </div>
           </div>
 
-        </section>
-
-        {/* TRAINER SECTION */}
-
-        <section className="enrollment-trainer-section">
-
-          <div className="enrollment-section-heading">
-            <div>
-              <span className="enrollment-kicker">
-                LEARN FROM THE BEST
-              </span>
-
-              <h2>
-                Meet Your <i>Mentor</i>
-              </h2>
-
-              <p>
-                Get to know the professional who will guide your learning journey.
-              </p>
-            </div>
-
-            <span className="enrollment-step">02 / 03</span>
-          </div>
-
-          {trainerLoading ? (
-            <div className="trainer-empty">
-              <div className="enrollment-loader"></div>
-              <p>Finding your assigned trainer...</p>
-            </div>
-          ) : trainer ? (
-
-            <div className="trainer-profile-card">
-
-              <div className="trainer-main">
-
-                <div className="trainer-image-wrap">
-                  <img
-                    src={
-                      trainer.profileImage ||
-                      "https://placehold.co/500x600/EDE1D1/574438?text=Elora+Mentor"
-                    }
-                    alt={trainer.name}
-                  />
-
-                  <span className="trainer-image-tag">
-                    YOUR MENTOR
-                  </span>
-                </div>
-
-                <div className="trainer-intro">
-
-                  <span className="trainer-label">
-                    <Sparkles size={14} />
-                    MEET YOUR INSTRUCTOR
-                  </span>
-
-                  <h3>{trainer.name || "Academy Instructor"}</h3>
-
-                  <p className="trainer-specialization">
-                    {trainer.specialization || "Beauty Professional"}
-                  </p>
-
-                  <p className="trainer-bio">
-                    {trainer.bio ||
-                      "Your assigned academy mentor will guide you through your professional learning journey."}
-                  </p>
-
-                  <div className="trainer-quick-info">
-
-                    <div>
-                      <BriefcaseBusiness size={17} />
-                      <span>
-                        <strong>{trainer.experience || 0} Years</strong>
-                        Experience
-                      </span>
-                    </div>
-
-                    <div>
-                      <GraduationCap size={17} />
-                      <span>
-                        <strong>{trainer.qualification || "Professional"}</strong>
-                        Qualification
-                      </span>
-                    </div>
-
-                  </div>
-
-                  <button
-                    type="button"
-                    className="trainer-expand-btn"
-                    onClick={() => setProfileOpen(!profileOpen)}
-                  >
-                    {profileOpen ? "Close Full Profile" : "Explore Full Profile"}
-                    <ChevronDown
-                      size={17}
-                      className={profileOpen ? "rotate-icon" : ""}
-                    />
-                  </button>
-
-                  <button
-                    type="button"
-                    className={`trainer-select-btn ${
-                      trainerSelected ? "selected" : ""
-                    }`}
-                    onClick={handleTrainerSelect}
-                  >
-                    {trainerSelected ? (
-                      <>
-                        <CheckCircle2 size={17} />
-                        Trainer Selected
-                      </>
-                    ) : (
-                      <>
-                        Select This Trainer
-                        <ArrowRight size={17} />
-                      </>
-                    )}
-                  </button>
-
-                </div>
-              </div>
-
-              {/* EXPANDED PROFILE */}
-
-              <div className={`trainer-expanded ${
-                profileOpen ? "trainer-expanded-open" : ""
-              }`}>
-
-                <div className="trainer-expanded-inner">
-
-                  <div className="trainer-expanded-heading">
-                    <span>THE PROFESSIONAL BEHIND YOUR LEARNING</span>
-                    <h4>Discover Your Mentor</h4>
-                  </div>
-
-                  <div className="trainer-info-grid">
-
-                    <div className="trainer-info-box">
-                      <span><GraduationCap size={17} /> QUALIFICATION</span>
-                      <p>{trainer.qualification || "Not provided"}</p>
-                    </div>
-
-                    <div className="trainer-info-box">
-                      <span><BriefcaseBusiness size={17} /> EXPERIENCE</span>
-                      <p>{trainer.experience || 0} Years</p>
-                    </div>
-
-                    <div className="trainer-info-box">
-                      <span><Clock size={17} /> WORKING HOURS</span>
-                      <p>
-                        {trainer.workingHours?.start || "Not specified"}
-                        {" - "}
-                        {trainer.workingHours?.end || "Not specified"}
-                      </p>
-                    </div>
-
-                    <div className="trainer-info-box">
-                      <span><CalendarDays size={17} /> WORKING DAYS</span>
-                      <p>
-                        {trainer.workingDays?.length
-                          ? trainer.workingDays.join(", ")
-                          : "Not specified"}
-                      </p>
-                    </div>
-
-                  </div>
-
-                  {/* SKILLS */}
-
-                  {trainer.skills?.length > 0 && (
-                    <div className="trainer-extra-section">
-                      <h5>Areas of Expertise</h5>
-
-                      <div className="trainer-tags">
-                        {trainer.skills.map((skill, index) => (
-                          <span key={index}>{skill}</span>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-
-                  {/* CERTIFICATIONS */}
-
-                  {trainer.certifications?.length > 0 && (
-                    <div className="trainer-extra-section">
-                      <h5>Certifications & Achievements</h5>
-
-                      <div className="trainer-certifications">
-                        {trainer.certifications.map((certificate, index) => (
-                          <div key={index} className="trainer-certificate">
-                            <div className="certificate-icon">
-                              <Award size={20} />
-                            </div>
-
-                            <div>
-                              <strong>{certificate.title}</strong>
-                              <p>
-                                {certificate.institute}
-                                {certificate.year
-                                  ? ` · ${certificate.year}`
-                                  : ""}
-                              </p>
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-
-                  {/* PORTFOLIO */}
-
-                  {trainer.portfolio?.length > 0 && (
-                    <div className="trainer-extra-section">
-                      <h5>Professional Portfolio</h5>
-
-                      <div className="trainer-portfolio">
-                        {trainer.portfolio.map((image, index) => (
-                          <div key={index}>
-                            <img src={image} alt={`Trainer portfolio ${index + 1}`} />
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-
-                  {!trainer.skills?.length &&
-                    !trainer.certifications?.length &&
-                    !trainer.portfolio?.length && (
-                      <p className="trainer-extra-note">
-                        More professional profile information will appear here when available.
-                      </p>
-                    )}
-
-                </div>
-              </div>
-
-            </div>
-
-          ) : (
-
-            <div className="trainer-unavailable">
-              <div className="trainer-unavailable-icon">
-                <Users size={25} />
-              </div>
-
-              <h3>Trainer Not Assigned Yet</h3>
-
-              <p>
-                A trainer has not been assigned to this course, or
-                instructor information is currently unavailable.
-              </p>
-
-              <span>
-                Please contact the academy for more information.
-              </span>
-            </div>
-
-          )}
-
-        </section>
-
-        {/* ENROLLMENT FORM */}
-
-        <section
-          className="enrollment-form-section"
-          id="enrollment-form"
-        >
-
-          <div className="enrollment-section-heading">
-            <div>
-              <span className="enrollment-kicker">
-                YOUR NEXT CHAPTER STARTS HERE
-              </span>
-
-              <h2>
-                Student <i>Enrollment</i>
-              </h2>
-
-              <p>
-                Share your details to get started with your selected course.
-              </p>
-            </div>
-
-            <span className="enrollment-step">03 / 03</span>
-          </div>
-
-          <div className="enrollment-form-layout">
-
-            <div className="enrollment-form-sidebar">
-
-              <div className="form-sidebar-top">
-                <Sparkles size={22} />
-                <span>YOUR ELORA JOURNEY</span>
-              </div>
-
-              <h3>
-                Turn Your Passion Into Your Profession.
-              </h3>
-
-              <p>
-                Every expert begins somewhere. Let this be
-                the beginning of something beautiful.
-              </p>
-
-              <div className="form-summary">
-
-                <span>YOUR COURSE</span>
-                <h4>{course.courseName}</h4>
-
-                <div className="form-summary-line"></div>
-
-                <span>YOUR TRAINER</span>
-                <h4>
-                  {trainerSelected
-                    ? trainer?.name
-                    : "Select your trainer above"}
-                </h4>
-
-                <div className="form-summary-line"></div>
-
-                <span>COURSE INVESTMENT</span>
-                <h4>₹{Number(course.fee || 0).toLocaleString("en-IN")}</h4>
-
-              </div>
-
-              <div className="form-sidebar-bottom">
-                <span>ELORA BEAUTY ACADEMY</span>
-                <small>LEARN WITH PASSION. GROW WITH CONFIDENCE.</small>
-              </div>
-
-            </div>
-
-            <form
-              className="enrollment-form"
-              onSubmit={handleSubmit}
-            >
-
-              <div className="form-heading">
-                <span>PERSONAL DETAILS</span>
-                <h3>Tell Us About Yourself</h3>
-                <p>Fields marked with * are required.</p>
-              </div>
-
-              <div className="enrollment-input-grid">
-
-                <div className="enrollment-field">
-                  <label>Full Name *</label>
-                  <input
-                    type="text"
-                    name="studentName"
-                    placeholder="Enter your full name"
-                    value={formData.studentName}
-                    onChange={handleChange}
-                    required
-                  />
-                </div>
-
-                <div className="enrollment-field">
-                  <label>Email Address *</label>
+          <div className="login-content">
+            <span className="eyebrow">
+              YOUR BEAUTY JOURNEY BEGINS HERE
+            </span>
+
+            <h1>
+              Welcome to <i>Elora</i>
+            </h1>
+
+            <p>
+              Please login to continue your enrollment and start
+              your professional beauty journey.
+            </p>
+
+            {loginMode ? (
+              <form className="login-form" onSubmit={handleLogin}>
+                <div className="field">
+                  <label>Email Address</label>
                   <input
                     type="email"
-                    name="email"
-                    placeholder="your@email.com"
-                    value={formData.email}
-                    onChange={handleChange}
+                    value={loginData.email}
+                    onChange={(e) =>
+                      setLoginData({
+                        ...loginData,
+                        email: e.target.value,
+                      })
+                    }
+                    placeholder="Enter your email"
                     required
                   />
                 </div>
 
-                <div className="enrollment-field">
-                  <label>Phone Number *</label>
-                  <input
-                    type="tel"
-                    name="phone"
-                    placeholder="10-digit mobile number"
-                    value={formData.phone}
-                    onChange={handleChange}
-                    pattern="[0-9]{10}"
-                    maxLength="10"
-                    required
-                  />
+                <div className="field">
+                  <label>Password</label>
+                  <div className="password-wrap">
+                    <input
+                      type={showPassword ? "text" : "password"}
+                      value={loginData.password}
+                      onChange={(e) =>
+                        setLoginData({
+                          ...loginData,
+                          password: e.target.value,
+                        })
+                      }
+                      placeholder="Enter your password"
+                      required
+                    />
+
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword(!showPassword)}
+                    >
+                      {showPassword ? "Hide" : "Show"}
+                    </button>
+                  </div>
                 </div>
-
-                <div className="enrollment-field">
-                  <label>Your Age *</label>
-                  <input
-                    type="number"
-                    name="age"
-                    placeholder="Enter your age"
-                    min="16"
-                    max="100"
-                    value={formData.age}
-                    onChange={handleChange}
-                    required
-                  />
-                </div>
-
-                <div className="enrollment-field">
-                  <label>Education / Qualification</label>
-                  <input
-                    type="text"
-                    name="education"
-                    placeholder="e.g. 12th, Graduation"
-                    value={formData.education}
-                    onChange={handleChange}
-                  />
-                </div>
-
-                <div className="enrollment-field">
-                  <label>Preferred Batch *</label>
-                  <select
-                    name="batch"
-                    value={formData.batch}
-                    onChange={handleChange}
-                    required
-                  >
-                    <option value="">Choose your batch</option>
-                    <option value="Morning">Morning Batch</option>
-                    <option value="Afternoon">Afternoon Batch</option>
-                    <option value="Evening">Evening Batch</option>
-                  </select>
-                </div>
-
-                <div className="enrollment-field full-width">
-                  <label>Full Address *</label>
-                  <textarea
-                    name="address"
-                    placeholder="Enter your complete address..."
-                    rows="4"
-                    value={formData.address}
-                    onChange={handleChange}
-                    required
-                  />
-                </div>
-
-              </div>
-
-              <div className="enrollment-form-footer">
-
-                <p>
-                  <BadgeCheck size={16} />
-                  Your details will be used for enrollment purposes.
-                </p>
 
                 <button
+                  className="gold-btn login-submit"
                   type="submit"
-                  className="enrollment-submit"
-                  disabled={!trainerSelected}
+                  disabled={profileLoading}
                 >
-                  Review Enrollment
-                  <ArrowRight size={18} />
+                  {profileLoading ? "PLEASE WAIT..." : "LOGIN & CONTINUE →"}
                 </button>
 
-                {!trainerSelected && (
-                  <small className="select-trainer-hint">
-                    Please select your trainer before continuing.
-                  </small>
-                )}
+                <button
+                  className="back-login"
+                  type="button"
+                  onClick={() => setLoginMode(false)}
+                >
+                  ← Go Back
+                </button>
+              </form>
+            ) : (
+              <>
+                <div className="login-features">
+                  <div>✧ Choose your expert trainer</div>
+                  <div>✧ Explore professional courses</div>
+                  <div>✧ Complete your enrollment</div>
+                </div>
 
-              </div>
+                <button
+                  className="gold-btn login-submit"
+                  onClick={() => setLoginMode(true)}
+                >
+                  LOGIN TO CONTINUE →
+                </button>
 
-              <Link to="/beauty" className="enrollment-back">
-                <ArrowLeft size={15} />
-                Back to Academy Courses
-              </Link>
-
-            </form>
-
+                <button
+                  className="register-link"
+                  onClick={() =>
+                    navigate("/register", {
+                      state: { from: "/student-enrollment" },
+                    })
+                  }
+                >
+                  Don't have an account? <strong>Register Now</strong>
+                </button>
+              </>
+            )}
           </div>
 
-        </section>
-
-      </main>
-
-      <style>{`
-
-        .elora-enrollment {
-          --cream: #F8F3EB;
-          --ivory: #FFFCF7;
-          --champagne: #EDE1D1;
-          --sand: #E5D5C1;
-          --gold: #B89462;
-          --gold-dark: #967348;
-          --brown: #574438;
-          --muted: #817060;
-          --line: #E8DCCB;
-
-          background: var(--cream);
-          color: var(--brown);
-          font-family: Arial, sans-serif;
-          overflow: hidden;
-          padding-bottom: 90px;
-        }
-
-        .elora-enrollment * {
-          box-sizing: border-box;
-        }
-
-        /* HERO */
-
-        .enrollment-hero {
-          min-height: 390px;
-          position: relative;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          text-align: center;
-          padding: 65px 6%;
-          background:
-            radial-gradient(circle at 15% 20%, rgba(255,255,255,.65), transparent 32%),
-            linear-gradient(120deg, #F6EDE1, #EADBC7);
-          overflow: hidden;
-        }
-
-        .enrollment-hero::before,
-        .enrollment-hero::after {
-          content: "";
-          position: absolute;
-          width: 260px;
-          height: 260px;
-          border: 1px solid rgba(184,148,98,.25);
-          border-radius: 50%;
-          pointer-events: none;
-        }
-
-        .enrollment-hero::before {
-          left: -120px;
-          top: -100px;
-        }
-
-        .enrollment-hero::after {
-          right: -120px;
-          bottom: -120px;
-        }
-
-        .enrollment-hero-content {
-          position: relative;
-          z-index: 2;
-          max-width: 720px;
-          animation: enrollmentFade .8s ease both;
-        }
-
-        .enrollment-eyebrow {
-          display: flex;
-          justify-content: center;
-          align-items: center;
-          gap: 13px;
-          color: var(--gold-dark);
-          letter-spacing: 4px;
-          font-size: 10px;
-          font-weight: 700;
-        }
-
-        .enrollment-eyebrow span {
-          width: 27px;
-          height: 1px;
-          background: var(--gold);
-        }
-
-        .enrollment-hero h1 {
-          font-family: Georgia, serif;
-          font-weight: 400;
-          font-size: clamp(42px, 6vw, 68px);
-          line-height: 1.15;
-          margin: 23px 0 15px;
-        }
-
-        .enrollment-hero h1 i {
-          color: var(--gold);
-          font-weight: 400;
-        }
-
-        .enrollment-hero-content > p {
-          max-width: 540px;
-          margin: auto;
-          color: var(--muted);
-          font-size: 14px;
-          line-height: 1.9;
-        }
-
-        .enrollment-hero-bottom {
-          display: flex;
-          justify-content: center;
-          flex-wrap: wrap;
-          gap: 24px;
-          margin-top: 34px;
-        }
-
-        .enrollment-hero-bottom span {
-          font-size: 9px;
-          letter-spacing: 1.6px;
-          color: var(--brown);
-          font-weight: 700;
-        }
-
-        .enrollment-hero-decoration {
-          position: absolute;
-          right: 5%;
-          top: 50%;
-          transform: translateY(-50%);
-          opacity: .15;
-          display: flex;
-          flex-direction: column;
-          align-items: center;
-          pointer-events: none;
-        }
-
-        .enrollment-hero-decoration span {
-          font-family: Georgia, serif;
-          font-size: 70px;
-          letter-spacing: 7px;
-        }
-
-        .enrollment-hero-decoration div {
-          width: 100%;
-          height: 1px;
-          background: var(--brown);
-        }
-
-        .enrollment-hero-decoration small {
-          font-size: 8px;
-          letter-spacing: 3px;
-          margin-top: 8px;
-        }
-
-        /* MAIN */
-
-        .enrollment-main {
-          max-width: 1180px;
-          width: 90%;
-          margin: 75px auto 0;
-        }
-
-        .enrollment-course-section,
-        .enrollment-trainer-section {
-          margin-bottom: 85px;
-        }
-
-        .enrollment-section-heading {
-          display: flex;
-          justify-content: space-between;
-          align-items: flex-end;
-          gap: 20px;
-          margin-bottom: 30px;
-        }
-
-        .enrollment-kicker {
-          color: var(--gold-dark);
-          font-size: 10px;
-          letter-spacing: 2.7px;
-          font-weight: 700;
-        }
-
-        .enrollment-section-heading h2 {
-          font-family: Georgia, serif;
-          font-weight: 400;
-          font-size: clamp(31px, 4vw, 43px);
-          margin: 10px 0;
-        }
-
-        .enrollment-section-heading h2 i {
-          color: var(--gold);
-          font-weight: 400;
-        }
-
-        .enrollment-section-heading p {
-          color: var(--muted);
-          font-size: 13px;
-          line-height: 1.8;
-          margin: 0;
-        }
-
-        .enrollment-step {
-          color: var(--gold-dark);
-          font-size: 11px;
-          letter-spacing: 2px;
-          font-weight: 700;
-          white-space: nowrap;
-          padding-bottom: 10px;
-        }
-
-        /* COURSE */
-
-        .enrollment-course-card {
-          display: grid;
-          grid-template-columns: .95fr 1.05fr;
-          background: var(--ivory);
-          border: 1px solid #E9DECF;
-          box-shadow: 0 15px 40px rgba(87,68,56,.055);
-          padding: 17px;
-          gap: 35px;
-          align-items: center;
-          animation: enrollmentFade .8s ease both;
-        }
-
-        .enrollment-course-image {
-          height: 385px;
-          position: relative;
-          overflow: hidden;
-        }
-
-        .enrollment-course-image img {
-          width: 100%;
-          height: 100%;
-          display: block;
-          object-fit: cover;
-          transition: transform .8s ease;
-        }
-
-        .enrollment-course-card:hover .enrollment-course-image img {
-          transform: scale(1.045);
-        }
-
-        .course-image-label {
-          position: absolute;
-          left: 18px;
-          bottom: 18px;
-          background: var(--ivory);
-          color: var(--brown);
-          padding: 11px 15px;
-          font-size: 9px;
-          letter-spacing: 2px;
-          font-weight: 700;
-        }
-
-        .enrollment-course-details {
-          padding: 25px 35px 25px 0;
-        }
-
-        .course-category {
-          color: var(--gold-dark);
-          letter-spacing: 2.5px;
-          font-size: 10px;
-          font-weight: 700;
-        }
-
-        .enrollment-course-details h3 {
-          font-family: Georgia, serif;
-          font-size: clamp(29px, 4vw, 39px);
-          font-weight: 400;
-          line-height: 1.2;
-          margin: 16px 0;
-        }
-
-        .course-description {
-          color: var(--muted);
-          font-size: 13px;
-          line-height: 2;
-          max-width: 490px;
-        }
-
-        .course-detail-divider,
-        .form-summary-line {
-          height: 1px;
-          background: var(--line);
-          margin: 23px 0;
-        }
-
-        .course-detail-grid {
-          display: grid;
-          grid-template-columns: 1fr 1fr;
-          gap: 25px 15px;
-        }
-
-        .course-detail-item > span {
-          display: flex;
-          align-items: center;
-          gap: 8px;
-          color: var(--muted);
-          font-size: 9px;
-          letter-spacing: 1.3px;
-          font-weight: 700;
-        }
-
-        .course-detail-item > span svg {
-          color: var(--gold);
-        }
-
-        .course-detail-item h4 {
-          font-family: Georgia, serif;
-          font-size: 20px;
-          font-weight: 400;
-          margin: 9px 0 0;
-        }
-
-        .course-selected-note {
-          display: flex;
-          gap: 9px;
-          align-items: center;
-          margin-top: 28px;
-          color: #71806A;
-          font-size: 11px;
-        }
-
-        /* TRAINER */
-
-        .trainer-profile-card {
-          background: var(--ivory);
-          border: 1px solid var(--line);
-          box-shadow: 0 15px 40px rgba(87,68,56,.05);
-        }
-
-        .trainer-main {
-          display: grid;
-          grid-template-columns: .8fr 1.2fr;
-          gap: 45px;
-          padding: 24px;
-          align-items: center;
-        }
-
-        .trainer-image-wrap {
-          height: 380px;
-          position: relative;
-          overflow: hidden;
-          background: var(--champagne);
-        }
-
-        .trainer-image-wrap img {
-          width: 100%;
-          height: 100%;
-          object-fit: cover;
-          display: block;
-        }
-
-        .trainer-image-tag {
-          position: absolute;
-          left: 15px;
-          bottom: 15px;
-          padding: 10px 14px;
-          background: var(--ivory);
-          font-size: 9px;
-          letter-spacing: 2px;
-          font-weight: 700;
-        }
-
-        .trainer-intro {
-          padding: 20px 35px 20px 0;
-        }
-
-        .trainer-label {
-          display: flex;
-          align-items: center;
-          gap: 8px;
-          color: var(--gold-dark);
-          font-size: 10px;
-          letter-spacing: 2px;
-          font-weight: 700;
-        }
-
-        .trainer-label svg {
-          color: var(--gold);
-        }
-
-        .trainer-intro h3 {
-          font-family: Georgia, serif;
-          font-size: clamp(32px, 4vw, 43px);
-          font-weight: 400;
-          margin: 19px 0 7px;
-        }
-
-        .trainer-specialization {
-          color: var(--gold-dark);
-          font-size: 12px;
-          letter-spacing: 1px;
-          font-weight: 600;
-        }
-
-        .trainer-bio {
-          color: var(--muted);
-          font-size: 13px;
-          line-height: 2;
-          margin: 22px 0;
-        }
-
-        .trainer-quick-info {
-          display: grid;
-          grid-template-columns: 1fr 1fr;
-          gap: 15px;
-          margin: 25px 0;
-        }
-
-        .trainer-quick-info > div {
-          display: flex;
-          align-items: flex-start;
-          gap: 10px;
-          padding: 13px;
-          background: #F5EEE5;
-          min-width: 0;
-        }
-
-        .trainer-quick-info svg {
-          color: var(--gold-dark);
-          flex-shrink: 0;
-        }
-
-        .trainer-quick-info span {
-          display: flex;
-          flex-direction: column;
-          gap: 5px;
-          color: var(--muted);
-          font-size: 10px;
-          min-width: 0;
-          overflow-wrap: anywhere;
-        }
-
-        .trainer-quick-info strong {
-          color: var(--brown);
-          font-size: 12px;
-        }
-
-        .trainer-expand-btn,
-        .trainer-select-btn {
-          min-height: 46px;
-          padding: 0 17px;
-          display: inline-flex;
-          justify-content: center;
-          align-items: center;
-          gap: 12px;
-          cursor: pointer;
-          font-size: 11px;
-          font-weight: 600;
-          transition: .3s;
-        }
-
-        .trainer-expand-btn {
-          background: transparent;
-          border: 1px solid var(--gold);
-          color: var(--brown);
-          margin-right: 10px;
-        }
-
-        .trainer-expand-btn:hover {
-          background: #F4E9D8;
-        }
-
-        .trainer-select-btn {
-          background: var(--brown);
-          color: white;
-          border: 1px solid var(--brown);
-        }
-
-        .trainer-select-btn:hover {
-          background: var(--gold-dark);
-          border-color: var(--gold-dark);
-        }
-
-        .trainer-select-btn.selected {
-          background: #71806A;
-          border-color: #71806A;
-        }
-
-        .rotate-icon {
-          transform: rotate(180deg);
-        }
-
-        .trainer-expand-btn svg {
-          transition: .3s;
-        }
-
-        /* EXPANDED PROFILE */
-
-        .trainer-expanded {
-          display: grid;
-          grid-template-rows: 0fr;
-          transition: grid-template-rows .5s ease;
-          border-top: 1px solid transparent;
-        }
-
-        .trainer-expanded-open {
-          grid-template-rows: 1fr;
-          border-color: var(--line);
-        }
-
-        .trainer-expanded-inner {
-          overflow: hidden;
-          min-height: 0;
-          padding: 0 35px;
-          transition: padding .4s ease;
-        }
-
-        .trainer-expanded-open .trainer-expanded-inner {
-          padding: 35px;
-        }
-
-        .trainer-expanded-heading span {
-          color: var(--gold-dark);
-          font-size: 9px;
-          letter-spacing: 2px;
-          font-weight: 700;
-        }
-
-        .trainer-expanded-heading h4 {
-          font-family: Georgia, serif;
-          font-weight: 400;
-          font-size: 28px;
-          margin: 10px 0 25px;
-        }
-
-        .trainer-info-grid {
-          display: grid;
-          grid-template-columns: 1fr 1fr;
-          gap: 13px;
-        }
-
-        .trainer-info-box {
-          padding: 18px;
-          background: #F5EEE5;
-        }
-
-        .trainer-info-box span {
-          display: flex;
-          gap: 9px;
-          align-items: center;
-          color: var(--gold-dark);
-          font-size: 9px;
-          letter-spacing: 1.5px;
-          font-weight: 700;
-        }
-
-        .trainer-info-box p {
-          font-size: 13px;
-          color: var(--brown);
-          margin: 12px 0 0;
-          line-height: 1.7;
-        }
-
-        .trainer-extra-section {
-          margin-top: 30px;
-        }
-
-        .trainer-extra-section h5 {
-          font-family: Georgia, serif;
-          font-size: 21px;
-          font-weight: 400;
-          margin: 0 0 17px;
-        }
-
-        .trainer-tags {
-          display: flex;
-          flex-wrap: wrap;
-          gap: 10px;
-        }
-
-        .trainer-tags span {
-          padding: 10px 15px;
-          background: #F3E9DB;
-          color: var(--brown);
-          font-size: 11px;
-          border: 1px solid var(--line);
-        }
-
-        .trainer-certifications {
-          display: grid;
-          grid-template-columns: 1fr 1fr;
-          gap: 13px;
-        }
-
-        .trainer-certificate {
-          display: flex;
-          align-items: center;
-          gap: 13px;
-          padding: 15px;
-          background: #F5EEE5;
-          min-width: 0;
-        }
-
-        .certificate-icon {
-          width: 38px;
-          height: 38px;
-          flex-shrink: 0;
-          display: grid;
-          place-items: center;
-          background: #EADBC7;
-          color: var(--gold-dark);
-        }
-
-        .trainer-certificate strong {
-          font-size: 12px;
-          font-weight: 600;
-        }
-
-        .trainer-certificate p {
-          color: var(--muted);
-          font-size: 10px;
-          line-height: 1.6;
-          margin: 6px 0 0;
-        }
-
-        .trainer-portfolio {
-          display: grid;
-          grid-template-columns: repeat(4, 1fr);
-          gap: 12px;
-        }
-
-        .trainer-portfolio div {
-          height: 150px;
-          overflow: hidden;
-        }
-
-        .trainer-portfolio img {
-          width: 100%;
-          height: 100%;
-          object-fit: cover;
-          transition: transform .5s ease;
-        }
-
-        .trainer-portfolio div:hover img {
-          transform: scale(1.08);
-        }
-
-        .trainer-extra-note {
-          margin-top: 25px;
-          color: var(--muted);
-          font-size: 12px;
-        }
-
-        .trainer-unavailable,
-        .trainer-empty {
-          padding: 55px 25px;
-          background: var(--ivory);
-          border: 1px solid var(--line);
-          text-align: center;
-        }
-
-        .trainer-unavailable-icon {
-          width: 55px;
-          height: 55px;
-          margin: 0 auto 15px;
-          display: grid;
-          place-items: center;
-          background: #F0E5D7;
-          color: var(--gold-dark);
-          border-radius: 50%;
-        }
-
-        .trainer-unavailable h3 {
-          font-family: Georgia, serif;
-          font-size: 25px;
-          font-weight: 400;
-        }
-
-        .trainer-unavailable p,
-        .trainer-unavailable > span,
-        .trainer-empty p {
-          color: var(--muted);
-          font-size: 12px;
-          line-height: 1.8;
-        }
-
-        /* FORM */
-
-        .enrollment-form-layout {
-          display: grid;
-          grid-template-columns: .72fr 1.28fr;
-          background: var(--ivory);
-          border: 1px solid var(--line);
-          box-shadow: 0 15px 45px rgba(87,68,56,.055);
-        }
-
-        .enrollment-form-sidebar {
-          position: relative;
-          padding: 38px 30px;
-          background: #EDE1D1;
-          display: flex;
-          flex-direction: column;
-          min-height: 600px;
-        }
-
-        .form-sidebar-top {
-          display: flex;
-          align-items: center;
-          gap: 10px;
-          color: var(--gold-dark);
-          font-size: 9px;
-          font-weight: 700;
-          letter-spacing: 2px;
-        }
-
-        .form-sidebar-top svg {
-          color: var(--gold);
-        }
-
-        .enrollment-form-sidebar > h3 {
-          font-family: Georgia, serif;
-          font-size: 34px;
-          line-height: 1.3;
-          font-weight: 400;
-          margin: 45px 0 15px;
-        }
-
-        .enrollment-form-sidebar > p {
-          font-size: 12px;
-          color: var(--muted);
-          line-height: 1.9;
-        }
-
-        .form-summary {
-          margin-top: 35px;
-        }
-
-        .form-summary > span {
-          color: var(--gold-dark);
-          font-size: 9px;
-          letter-spacing: 1.7px;
-          font-weight: 700;
-        }
-
-        .form-summary h4 {
-          font-family: Georgia, serif;
-          font-size: 19px;
-          font-weight: 400;
-          line-height: 1.5;
-          margin: 8px 0;
-          overflow-wrap: anywhere;
-        }
-
-        .form-summary-line {
-          margin: 17px 0;
-          background: rgba(87,68,56,.18);
-        }
-
-        .form-sidebar-bottom {
-          display: flex;
-          flex-direction: column;
-          gap: 8px;
-          margin-top: auto;
-          padding-top: 35px;
-        }
-
-        .form-sidebar-bottom span {
-          font-family: Georgia, serif;
-          font-size: 16px;
-          letter-spacing: 2px;
-        }
-
-        .form-sidebar-bottom small {
-          font-size: 8px;
-          letter-spacing: 1px;
-          color: var(--muted);
-        }
-
-        .enrollment-form {
-          padding: 42px;
-        }
-
-        .form-heading > span {
-          color: var(--gold-dark);
-          font-size: 9px;
-          letter-spacing: 2px;
-          font-weight: 700;
-        }
-
-        .form-heading h3 {
-          font-family: Georgia, serif;
-          font-size: 29px;
-          font-weight: 400;
-          margin: 12px 0 7px;
-        }
-
-        .form-heading p {
-          color: var(--muted);
-          font-size: 11px;
-          margin-bottom: 28px;
-        }
-
-        .enrollment-input-grid {
-          display: grid;
-          grid-template-columns: 1fr 1fr;
-          gap: 22px 17px;
-        }
-
-        .enrollment-field {
-          display: flex;
-          flex-direction: column;
-          gap: 9px;
-          min-width: 0;
-        }
-
-        .enrollment-field label {
-          font-size: 11px;
-          color: var(--brown);
-          font-weight: 600;
-        }
-
-        .enrollment-field input,
-        .enrollment-field select,
-        .enrollment-field textarea {
-          width: 100%;
-          min-width: 0;
-          padding: 14px;
-          border: 1px solid #E6D9C8;
-          border-radius: 0;
-          background: #FFFCF8;
-          color: var(--brown);
-          font-family: Arial, sans-serif;
-          font-size: 12px;
-          outline: none;
-          transition: border .25s, box-shadow .25s;
-        }
-
-        .enrollment-field input:focus,
-        .enrollment-field select:focus,
-        .enrollment-field textarea:focus {
-          border-color: var(--gold);
-          box-shadow: 0 0 0 3px rgba(184,148,98,.09);
-        }
-
-        .enrollment-field input::placeholder,
-        .enrollment-field textarea::placeholder {
-          color: #A99B8B;
-        }
-
-        .enrollment-field textarea {
-          resize: vertical;
-        }
-
-        .full-width {
-          grid-column: 1 / -1;
-        }
-
-        .enrollment-form-footer {
-          margin-top: 28px;
-        }
-
-        .enrollment-form-footer > p {
-          display: flex;
-          align-items: center;
-          gap: 8px;
-          color: var(--muted);
-          font-size: 10px;
-          margin-bottom: 18px;
-        }
-
-        .enrollment-form-footer > p svg {
-          color: #71806A;
-        }
-
-        .enrollment-submit {
-          width: 100%;
-          min-height: 52px;
-          border: none;
-          background: var(--brown);
-          color: white;
-          display: flex;
-          justify-content: center;
-          align-items: center;
-          gap: 12px;
-          cursor: pointer;
-          font-size: 12px;
-          font-weight: 600;
-          transition: .3s;
-        }
-
-        .enrollment-submit:hover:not(:disabled) {
-          background: var(--gold-dark);
-        }
-
-        .enrollment-submit:disabled {
-          cursor: not-allowed;
-          opacity: .5;
-        }
-
-        .select-trainer-hint {
-          display: block;
-          color: var(--muted);
-          font-size: 10px;
-          text-align: center;
-          margin-top: 10px;
-        }
-
-        .enrollment-back {
-          display: inline-flex;
-          align-items: center;
-          gap: 8px;
-          margin-top: 25px;
-          color: var(--muted);
-          text-decoration: none;
-          font-size: 11px;
-          transition: .3s;
-        }
-
-        .enrollment-back:hover {
-          color: var(--gold-dark);
-        }
-
-        /* LOADING */
-
-        .elora-enrollment-message {
-          min-height: 65vh;
-          display: flex;
-          flex-direction: column;
-          justify-content: center;
-          align-items: center;
-          text-align: center;
-          padding: 30px;
-          background: var(--cream);
-          color: var(--brown);
-        }
-
-        .elora-enrollment-message h2 {
-          font-family: Georgia, serif;
-          font-size: 30px;
-          font-weight: 400;
-          margin: 20px 0 10px;
-        }
-
-        .elora-enrollment-message p {
-          color: var(--muted);
-          font-size: 13px;
-        }
-
-        .elora-enrollment-message a {
-          margin-top: 20px;
-          color: var(--gold-dark);
-          text-decoration: none;
-          font-size: 12px;
-        }
-
-        .enrollment-loader {
-          width: 35px;
-          height: 35px;
-          border: 2px solid #E8DCCB;
-          border-top-color: var(--gold);
-          border-radius: 50%;
-          animation: enrollmentSpin .8s linear infinite;
-        }
-
-        @keyframes enrollmentSpin {
-          to { transform: rotate(360deg); }
-        }
-
-        @keyframes enrollmentFade {
-          from {
-            opacity: 0;
-            transform: translateY(18px);
-          }
-          to {
-            opacity: 1;
-            transform: translateY(0);
-          }
-        }
-
-        /* RESPONSIVE */
-
-        @media(max-width: 900px) {
-          .enrollment-hero-decoration {
-            display: none;
-          }
-
-          .enrollment-main {
-            width: 92%;
-          }
-
-          .enrollment-course-card {
-            gap: 22px;
-          }
-
-          .enrollment-course-details {
-            padding-right: 12px;
-          }
-
-          .trainer-main {
-            gap: 25px;
-          }
-
-          .trainer-intro {
-            padding-right: 10px;
-          }
-
-          .enrollment-form {
-            padding: 30px;
-          }
-        }
-
-        @media(max-width: 700px) {
-          .enrollment-hero {
-            min-height: 340px;
-            padding: 55px 7%;
-          }
-
-          .enrollment-hero-bottom {
-            gap: 12px;
-          }
-
-          .enrollment-hero-bottom span {
-            font-size: 8px;
-          }
-
-          .enrollment-main {
-            margin-top: 50px;
-          }
-
-          .enrollment-course-card,
-          .trainer-main,
-          .enrollment-form-layout {
-            grid-template-columns: 1fr;
-          }
-
-          .enrollment-course-image {
-            height: 290px;
-          }
-
-          .enrollment-course-details {
-            padding: 15px 15px 20px;
-          }
-
-          .trainer-image-wrap {
-            height: 350px;
-          }
-
-          .trainer-intro {
-            padding: 10px 15px 20px;
-          }
-
-          .enrollment-form-sidebar {
-            min-height: auto;
-          }
-
-          .enrollment-form-sidebar > h3 {
-            margin-top: 25px;
-          }
-
-          .form-sidebar-bottom {
-            margin-top: 30px;
-          }
-
-          .enrollment-section-heading {
-            align-items: flex-start;
-          }
-        }
-
-        @media(max-width: 500px) {
-          .enrollment-hero h1 {
-            font-size: 40px;
-          }
-
-          .enrollment-eyebrow {
-            font-size: 8px;
-            letter-spacing: 2px;
-          }
-
-          .enrollment-section-heading h2 {
-            font-size: 30px;
-          }
-
-          .enrollment-step {
-            font-size: 9px;
-          }
-
-          .enrollment-course-image {
-            height: 235px;
-          }
-
-          .trainer-main {
-            padding: 14px;
-          }
-
-          .trainer-image-wrap {
-            height: 290px;
-          }
-
-          .trainer-quick-info {
-            grid-template-columns: 1fr;
-          }
-
-          .trainer-expand-btn,
-          .trainer-select-btn {
-            width: 100%;
-            margin: 0 0 10px;
-          }
-
-          .trainer-expanded-open .trainer-expanded-inner {
-            padding: 22px 15px;
-          }
-
-          .trainer-info-grid,
-          .trainer-certifications {
-            grid-template-columns: 1fr;
-          }
-
-          .trainer-portfolio {
-            grid-template-columns: 1fr 1fr;
-          }
-
-          .trainer-portfolio div {
-            height: 125px;
-          }
-
-          .enrollment-form {
-            padding: 25px 17px;
-          }
-
-          .enrollment-input-grid {
-            grid-template-columns: 1fr;
-          }
-
-          .full-width {
-            grid-column: auto;
-          }
-
-          .enrollment-course-section,
-          .enrollment-trainer-section {
-            margin-bottom: 60px;
-          }
-        }
-
-      `}</style>
-
+          <div className="login-footer">
+            LEARN · SHINE · GROW
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // LOADING PROFILE
+
+  if (profileLoading && !student) {
+    return (
+      <div className="elora-enroll">
+        <style>{styles}</style>
+
+        <div className="loading-screen">
+          <div className="loading-flower">✿</div>
+          <h2>Preparing Your Journey</h2>
+          <p>Loading your profile...</p>
+        </div>
+      </div>
+    );
+  }
+
+  // SUCCESS SCREEN
+
+  if (submitted) {
+    return (
+      <div className="elora-enroll">
+        <style>{styles}</style>
+
+        <div className="success-screen">
+          <div className="success-circle">✓</div>
+          <span className="eyebrow">ELORA BEAUTY ACADEMY</span>
+
+          <h1>
+            Welcome to the<br />
+            <i>Elora Family!</i>
+          </h1>
+
+          <p>Your enrollment details have been completed.</p>
+
+          <div className="success-info">
+            <div>
+              <span>Student</span>
+              <strong>{formData.studentName}</strong>
+            </div>
+
+            <div>
+              <span>Course</span>
+              <strong>{selectedCourse?.courseName}</strong>
+            </div>
+
+            <div>
+              <span>Trainer</span>
+              <strong>{trainerName(selectedTrainer)}</strong>
+            </div>
+
+            <div>
+              <span>Batch</span>
+              <strong>{formData.batch}</strong>
+            </div>
+          </div>
+
+          <p className="success-note">
+            Frontend confirmation only. Database submission will be
+            connected later.
+          </p>
+
+          <button
+            className="gold-btn"
+            onClick={() => {
+              setSubmitted(false);
+              setStep(1);
+              setSelectedTrainer(null);
+              setSelectedCourse(null);
+            }}
+          >
+            BACK TO ENROLLMENT
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  // MAIN ENROLLMENT PAGE
+
+  return (
+    <div className="elora-enroll">
+      <style>{styles}</style>
+
+      <div className="enroll-shell">
+        <header className="enroll-header">
+          <div className="enroll-logo">
+            <div className="logo-symbol">E</div>
+            <div>
+              <strong>ELORA</strong>
+              <span>BEAUTY ACADEMY</span>
+            </div>
+          </div>
+
+          <div className="step-progress">
+            {steps.map((item, index) => {
+              const number = index + 1;
+
+              return (
+                <div
+                  key={item}
+                  className={`progress-item ${
+                    step >= number ? "active" : ""
+                  }`}
+                >
+                  <div className="progress-circle">
+                    {step > number ? "✓" : number}
+                  </div>
+                  <span>{item}</span>
+                </div>
+              );
+            })}
+          </div>
+
+          <div className="help-label">
+            <span>✧</span> Hello, {formData.studentName.split(" ")[0]}
+          </div>
+        </header>
+
+        <main className="enroll-main">
+          <aside className="enroll-sidebar">
+            <div className="sidebar-eyebrow">
+              <span /> STEP 0{step}
+            </div>
+
+            {step === 1 && (
+              <>
+                <h1>
+                  Meet Our<br />
+                  <i>Expert Trainers</i>
+                </h1>
+
+                <p>
+                  Learn from industry professionals and discover
+                  your potential with expert guidance.
+                </p>
+
+                <ul className="sidebar-points">
+                  <li>✧ Industry Experts</li>
+                  <li>✧ Practical Learning</li>
+                  <li>✧ Personal Guidance</li>
+                </ul>
+              </>
+            )}
+
+            {step === 2 && (
+              <>
+                <h1>
+                  Discover Your<br />
+                  <i>Passion</i>
+                </h1>
+
+                <p>
+                  Explore our professional courses and choose
+                  the perfect program for your dreams.
+                </p>
+
+                <ul className="sidebar-points">
+                  <li>✧ Professional Courses</li>
+                  <li>✧ Expert Training</li>
+                  <li>✧ Certification</li>
+                </ul>
+              </>
+            )}
+
+            {step === 3 && (
+              <>
+                <h1>
+                  Your Journey<br />
+                  <i>Your Details</i>
+                </h1>
+
+                <p>
+                  Your profile details have been filled automatically.
+                  Review them and update anything if needed.
+                </p>
+              </>
+            )}
+
+            {step === 4 && (
+              <>
+                <h1>
+                  Plan Your<br />
+                  <i>Learning Journey</i>
+                </h1>
+
+                <p>
+                  Select a convenient batch and preferred joining date.
+                </p>
+              </>
+            )}
+
+            {step === 5 && (
+              <>
+                <h1>
+                  Almost<br />
+                  <i>There!</i>
+                </h1>
+
+                <p>
+                  Review your enrollment information before confirmation.
+                </p>
+
+                <div className="sidebar-script">
+                  Dream Big<br />
+                  Glow Forever ♡
+                </div>
+              </>
+            )}
+
+            <div className="sidebar-flower">❀</div>
+          </aside>
+
+          <section className="enroll-content">
+            {/* TRAINER */}
+
+            {step === 1 && (
+              <>
+                <div className="content-heading">
+                  <span>CHOOSE YOUR MENTOR</span>
+                  <h2>Select Your Trainer</h2>
+                  <p>Meet the experts who will guide your journey.</p>
+                </div>
+
+                {loading ? (
+                  <div className="loading-message">
+                    Loading trainers...
+                  </div>
+                ) : instructors.length === 0 ? (
+                  <div className="empty-message">
+                    No trainers available right now.
+                  </div>
+                ) : (
+                  <div className="trainer-grid">
+                    {instructors.map((trainer) => (
+                      <article
+                        key={trainer._id}
+                        className={`trainer-card ${
+                          selectedTrainer?._id === trainer._id
+                            ? "selected"
+                            : ""
+                        }`}
+                      >
+                        <button
+                          type="button"
+                          className="trainer-select"
+                          onClick={() => setSelectedTrainer(trainer)}
+                        >
+                          {trainerImage(trainer) ? (
+                            <img
+                              src={trainerImage(trainer)}
+                              alt={trainerName(trainer)}
+                            />
+                          ) : (
+                            <div className="image-placeholder">
+                              {initials(trainerName(trainer))}
+                            </div>
+                          )}
+
+                          {selectedTrainer?._id === trainer._id && (
+                            <span className="trainer-check">✓</span>
+                          )}
+                        </button>
+
+                        <div className="trainer-info">
+                          <h3>{trainerName(trainer)}</h3>
+
+                          <p>
+                            {trainer.specialization || "Beauty Expert"}
+                          </p>
+
+                          <span className="experience-label">
+                            ✧ {trainer.experience || "Professional"} Experience
+                          </span>
+
+                          <button
+                            type="button"
+                            className="text-link"
+                            onClick={() => {
+                              setSelectedTrainer(trainer);
+                              setShowProfile(true);
+                            }}
+                          >
+                            View Profile →
+                          </button>
+                        </div>
+                      </article>
+                    ))}
+                  </div>
+                )}
+              </>
+            )}
+
+            {/* COURSE */}
+
+            {step === 2 && (
+              <>
+                <div className="content-heading">
+                  <span>CHOOSE YOUR COURSE</span>
+                  <h2>Explore Our Courses</h2>
+                  <p>Choose the program that inspires you.</p>
+                </div>
+
+                {availableCourses.length === 0 ? (
+                  <div className="empty-message">
+                    No courses available.
+                  </div>
+                ) : (
+                  <div className="course-grid">
+                    {availableCourses.map((course) => (
+                      <article
+                        key={course._id}
+                        className={`course-card ${
+                          selectedCourse?._id === course._id
+                            ? "selected"
+                            : ""
+                        }`}
+                        onClick={() => setSelectedCourse(course)}
+                      >
+                        <div className="course-image">
+                          {courseImage(course) ? (
+                            <img
+                              src={courseImage(course)}
+                              alt={course.courseName}
+                            />
+                          ) : (
+                            <div className="course-image-placeholder">
+                              ELORA
+                            </div>
+                          )}
+
+                          {selectedCourse?._id === course._id && (
+                            <span className="course-check">✓</span>
+                          )}
+                        </div>
+
+                        <div className="course-info">
+                          <span>
+                            {course.category || "BEAUTY ACADEMY"}
+                          </span>
+
+                          <h3>{course.courseName}</h3>
+
+                          <p>
+                            {course.duration || "Professional Program"}
+                          </p>
+
+                          <div className="course-bottom">
+                            <strong>
+                              {course.fee != null
+                                ? `₹${course.fee}`
+                                : "Contact Us"}
+                            </strong>
+                            <span>↗</span>
+                          </div>
+                        </div>
+                      </article>
+                    ))}
+                  </div>
+                )}
+              </>
+            )}
+
+            {/* STUDENT DETAILS */}
+
+            {step === 3 && (
+              <>
+                <div className="content-heading">
+                  <span>YOUR PROFILE</span>
+                  <h2>Student Information</h2>
+                  <p>
+                    Your information is fetched from your registered account.
+                  </p>
+                </div>
+
+                <div className="profile-autofill">
+                  <span>✓</span>
+                  Profile information loaded
+                </div>
+
+                <div className="form-grid">
+                  <div className="field">
+                    <label>Full Name *</label>
+                    <input
+                      name="studentName"
+                      value={formData.studentName}
+                      onChange={updateField}
+                      placeholder="Your full name"
+                    />
+                  </div>
+
+                  <div className="field">
+                    <label>Email Address *</label>
+                    <input
+                      type="email"
+                      name="email"
+                      value={formData.email}
+                      onChange={updateField}
+                      placeholder="Your email"
+                    />
+                  </div>
+
+                  <div className="field">
+                    <label>Phone Number *</label>
+                    <input
+                      name="phone"
+                      type="tel"
+                      maxLength="10"
+                      value={formData.phone}
+                      onChange={updateField}
+                      placeholder="Your phone number"
+                    />
+                  </div>
+
+                  <div className="field">
+                    <label>Age</label>
+                    <input
+                      type="number"
+                      name="age"
+                      value={formData.age}
+                      onChange={updateField}
+                      placeholder="Your age"
+                    />
+                  </div>
+
+                  <div className="field">
+                    <label>Date of Birth</label>
+                    <input
+                      type="date"
+                      name="dateOfBirth"
+                      value={formData.dateOfBirth}
+                      onChange={updateField}
+                    />
+                  </div>
+
+                  <div className="field">
+                    <label>Qualification *</label>
+                    <input
+                      name="qualification"
+                      value={formData.qualification}
+                      onChange={updateField}
+                      placeholder="Your qualification"
+                    />
+                  </div>
+
+                  <div className="field full-field">
+                    <label>Address *</label>
+                    <textarea
+                      name="address"
+                      value={formData.address}
+                      onChange={updateField}
+                      placeholder="Your complete address"
+                    />
+                  </div>
+                </div>
+              </>
+            )}
+
+            {/* SCHEDULE */}
+
+            {step === 4 && (
+              <>
+                <div className="content-heading">
+                  <span>YOUR SCHEDULE</span>
+                  <h2>Choose Your Batch</h2>
+                  <p>Select the time that works best for you.</p>
+                </div>
+
+                <div className="batch-grid">
+                  {[
+                    {
+                      name: "Morning",
+                      time: "9 AM – 11 AM",
+                      icon: "☀",
+                    },
+                    {
+                      name: "Afternoon",
+                      time: "12 PM – 2 PM",
+                      icon: "◷",
+                    },
+                    {
+                      name: "Evening",
+                      time: "4 PM – 6 PM",
+                      icon: "☾",
+                    },
+                  ].map((batch) => (
+                    <button
+                      type="button"
+                      key={batch.name}
+                      className={`batch-card ${
+                        formData.batch === batch.name ? "selected" : ""
+                      }`}
+                      onClick={() =>
+                        setFormData((prev) => ({
+                          ...prev,
+                          batch: batch.name,
+                        }))
+                      }
+                    >
+                      <span className="batch-icon">{batch.icon}</span>
+                      <strong>{batch.name}</strong>
+                      <small>{batch.time}</small>
+
+                      {formData.batch === batch.name && (
+                        <span className="batch-check">✓</span>
+                      )}
+                    </button>
+                  ))}
+                </div>
+
+                <div className="field date-field">
+                  <label>Preferred Joining Date *</label>
+                  <input
+                    type="date"
+                    min={new Date().toISOString().split("T")[0]}
+                    name="preferredDate"
+                    value={formData.preferredDate}
+                    onChange={updateField}
+                  />
+                </div>
+              </>
+            )}
+
+            {/* REVIEW */}
+
+            {step === 5 && (
+              <>
+                <div className="content-heading">
+                  <span>FINAL REVIEW</span>
+                  <h2>Review Your Application</h2>
+                  <p>
+                    Everything looks good? Complete your application.
+                  </p>
+                </div>
+
+                <div className="review-card">
+                  <div className="review-row">
+                    <div className="review-avatar">
+                      {trainerImage(selectedTrainer) ? (
+                        <img
+                          src={trainerImage(selectedTrainer)}
+                          alt=""
+                        />
+                      ) : (
+                        initials(trainerName(selectedTrainer))
+                      )}
+                    </div>
+
+                    <div className="review-description">
+                      <span>YOUR TRAINER</span>
+                      <strong>{trainerName(selectedTrainer)}</strong>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => setStep(1)}
+                    >
+                      Change
+                    </button>
+                  </div>
+
+                  <div className="review-row">
+                    <div className="review-avatar">
+                      {courseImage(selectedCourse) ? (
+                        <img
+                          src={courseImage(selectedCourse)}
+                          alt=""
+                        />
+                      ) : (
+                        "E"
+                      )}
+                    </div>
+
+                    <div className="review-description">
+                      <span>YOUR COURSE</span>
+                      <strong>{selectedCourse?.courseName}</strong>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => setStep(2)}
+                    >
+                      Change
+                    </button>
+                  </div>
+
+                  <div className="review-divider" />
+
+                  <div className="review-details">
+                    <div>
+                      <span>Student Name</span>
+                      <strong>{formData.studentName}</strong>
+                    </div>
+
+                    <div>
+                      <span>Email</span>
+                      <strong>{formData.email}</strong>
+                    </div>
+
+                    <div>
+                      <span>Phone</span>
+                      <strong>{formData.phone}</strong>
+                    </div>
+
+                    <div>
+                      <span>Qualification</span>
+                      <strong>{formData.qualification}</strong>
+                    </div>
+
+                    <div>
+                      <span>Batch</span>
+                      <strong>{formData.batch}</strong>
+                    </div>
+
+                    <div>
+                      <span>Joining Date</span>
+                      <strong>{formData.preferredDate}</strong>
+                    </div>
+                  </div>
+
+                  <div className="total-fee">
+                    <span>Course Fee</span>
+                    <strong>
+                      {selectedCourse?.fee != null
+                        ? `₹${selectedCourse.fee}`
+                        : "To be confirmed"}
+                    </strong>
+                  </div>
+                </div>
+              </>
+            )}
+
+            {/* ACTION BUTTONS */}
+
+            <div className="form-actions">
+              {step > 1 && (
+                <button
+                  className="previous-btn"
+                  onClick={previousStep}
+                >
+                  ← Previous
+                </button>
+              )}
+
+              {step < 5 ? (
+                <button
+                  className="gold-btn"
+                  onClick={nextStep}
+                  disabled={loading}
+                >
+                  Continue →
+                </button>
+              ) : (
+                <button
+                  className="gold-btn"
+                  onClick={completeEnrollment}
+                >
+                  Complete Application →
+                </button>
+              )}
+            </div>
+          </section>
+        </main>
+
+        <footer className="enroll-footer">
+          <span>ELORA BEAUTY ACADEMY</span>
+          <span>LEARN · SHINE · GROW</span>
+        </footer>
+      </div>
+
+      {/* TRAINER PROFILE MODAL */}
+
+      {showProfile && selectedTrainer && (
+        <div
+          className="profile-overlay"
+          onClick={() => setShowProfile(false)}
+        >
+          <div
+            className="profile-modal"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              className="modal-close"
+              onClick={() => setShowProfile(false)}
+            >
+              ×
+            </button>
+
+            <div className="modal-photo">
+              {trainerImage(selectedTrainer) ? (
+                <img
+                  src={trainerImage(selectedTrainer)}
+                  alt={trainerName(selectedTrainer)}
+                />
+              ) : (
+                <div className="image-placeholder">
+                  {initials(trainerName(selectedTrainer))}
+                </div>
+              )}
+            </div>
+
+            <div className="modal-details">
+              <span className="eyebrow">MEET YOUR MENTOR</span>
+
+              <h2>{trainerName(selectedTrainer)}</h2>
+
+              <p>
+                {selectedTrainer.specialization || "Beauty Expert"}
+              </p>
+
+              <div className="modal-stat">
+                <span>Experience</span>
+                <strong>
+                  {selectedTrainer.experience || "Professional"}
+                </strong>
+              </div>
+
+              {selectedTrainer.qualification && (
+                <div className="modal-stat">
+                  <span>Qualification</span>
+                  <strong>{selectedTrainer.qualification}</strong>
+                </div>
+              )}
+
+              {selectedTrainer.bio && (
+                <p>{selectedTrainer.bio}</p>
+              )}
+
+              <button
+                className="gold-btn"
+                onClick={() => setShowProfile(false)}
+              >
+                Select This Trainer →
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
