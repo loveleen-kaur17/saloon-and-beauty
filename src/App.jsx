@@ -2,10 +2,12 @@
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { ToastContainer } from "react-toastify";
 
-// User Layout
+// ================= USER LAYOUT =================
+
 import UserLayout from "./Layout/User/UserLayout";
 
-// User Components
+// ================= USER COMPONENTS =================
+
 import Home from "./Components/User/Home";
 import BeautyAcademy from "./Components/User/BeautyAcademy";
 import Services from "./Components/User/Services";
@@ -17,15 +19,19 @@ import WhyChooseUs from "./Components/User/WhyChooseUs";
 import ServiceDetails from "./Components/User/ServiceDetails";
 import CourseDetails from "./Components/User/CourseDetails";
 import StudentEnrollment from "./Components/User/StudentEnrollment";
+import UserProfile from "./Components/User/UserProfile";
 
-// Auth Components
+// ================= AUTH COMPONENTS =================
+
 import Login from "./Components/Auth/Login";
 import Register from "./Components/Auth/Register";
 
-// Admin Layout
+// ================= ADMIN LAYOUT =================
+
 import AdminLayout from "./Layout/Admin/AdminLayout";
 
-// Admin Components
+// ================= ADMIN COMPONENTS =================
+
 import Dashboard from "./Components/Admin/Dashboard";
 import ManageServices from "./Components/Admin/ManageServices";
 import ManageCourses from "./Components/Admin/ManageCourses";
@@ -36,10 +42,10 @@ import ManageBeauticians from "./Components/Admin/ManageBeauticians";
 import ManageStudents from "./Components/Admin/ManageStudents";
 import ManageEnquiries from "./Components/Admin/ManageEnquiries";
 import ManageCategories from "./Components/Admin/ManageCategories";
-
 import AdminProfile from "./Components/Admin/AdminProfile";
 
-// Admin Service Components
+// ================= ADMIN SERVICE COMPONENTS =================
+
 import AddService from "./Components/Admin/Service/AddService";
 import AddCourse from "./Components/Admin/Service/AddCourse";
 import EditService from "./Components/Admin/Service/EditService";
@@ -49,8 +55,12 @@ import EditBeautician from "./Components/Admin/Service/EditBeautician";
 import AddBeautician from "./Components/Admin/Service/AddBeautician";
 import AddStudent from "./Components/Admin/Service/AddStudent";
 
-// Beautician Layout and Components
+// ================= BEAUTICIAN LAYOUT =================
+
 import BeauticianLayout from "./Layout/Beauticians/BeauticiansLayout";
+
+// ================= BEAUTICIAN COMPONENTS =================
+
 import BeauticianMyAppointments from "./Components/Beauticians/MyAppointments";
 import MySchedule from "./Components/Beauticians/MySchedule";
 import MyClients from "./Components/Beauticians/MyClients";
@@ -58,26 +68,55 @@ import MyEarnings from "./Components/Beauticians/MyEarnings";
 import MyProfile from "./Components/Beauticians/MyProfile";
 import BeauticianDashboard from "./Components/Beauticians/BeauticianDashboard";
 
-// User Profile
-import UserProfile from "./Components/User/UserProfile";
+// ================= STUDENT LAYOUT =================
+
+
+
+// ================= STUDENT COMPONENTS =================
+
+
+
+
+import MyTrainer from "./Components/Student/MyTrainer";
+
+
+import StudentCertificates from "./Components/Student/StudentCertificates";
+import StudentAttendance from "./Components/Student/studentattendance";
+import MyCourses from "./Components/Student/Mycourses";
+import StudentDashboard from "./Components/Student/studentDashboard";
+import StudentLayout from "./Layout/student/studentlayout";
+import StudentPayments from "./Components/Student/studentpayments";
+import StudentProfile from "./Components/Student/Studentprofile";
+
 
 export default function App() {
   return (
     <BrowserRouter>
+
       <Routes>
 
-        {/* ================= USER ROUTES ================= */}
+        {/* =================================================
+                         USER ROUTES
+        ================================================= */}
 
         <Route path="/" element={<UserLayout />}>
+
           <Route index element={<Home />} />
 
           <Route path="about" element={<AboutSection />} />
+
           <Route path="profile" element={<AdminProfile />} />
+
           <Route path="beauty" element={<BeautyAcademy />} />
+
           <Route path="userprofile" element={<UserProfile />} />
+
           <Route path="chooseus" element={<WhyChooseUs />} />
+
           <Route path="review" element={<CustomerReviews />} />
+
           <Route path="contact" element={<ContactUs />} />
+
           <Route path="services" element={<Services />} />
 
           <Route
@@ -101,48 +140,66 @@ export default function App() {
           />
 
           <Route path="login" element={<Login />} />
+
           <Route path="register" element={<Register />} />
+
         </Route>
 
 
-        {/* ================= ADMIN ROUTES ================= */}
+        {/* =================================================
+                         ADMIN ROUTES
+        ================================================= */}
 
         <Route path="/admin" element={<AdminLayout />}>
 
           <Route index element={<Dashboard />} />
 
           <Route path="services" element={<ManageServices />} />
+
           <Route path="courses" element={<ManageCourses />} />
 
-          {/* CATEGORY ROUTE */}
-          <Route
-            path="categories"
-            element={<ManageCategories />}
-          />
+          <Route path="categories" element={<ManageCategories />} />
 
           <Route path="users" element={<ManageUsers />} />
+
           <Route path="appointments" element={<ManageAppointments />} />
+
           <Route path="payments" element={<ManagePayments />} />
+
           <Route path="beauticians" element={<ManageBeauticians />} />
+
           <Route path="students" element={<ManageStudents />} />
+
           <Route path="enquiries" element={<ManageEnquiries />} />
 
+
           {/* ADD ROUTES */}
+
           <Route path="add" element={<AddService />} />
+
           <Route path="addcourse" element={<AddCourse />} />
+
           <Route path="addbeautician" element={<AddBeautician />} />
+
           <Route path="addstudent" element={<AddStudent />} />
 
+
           {/* EDIT ROUTES */}
+
           <Route path="editservice/:id" element={<EditService />} />
+
           <Route path="editcourse/:id" element={<EditCourse />} />
+
           <Route path="editstudent/:id" element={<EditStudent />} />
+
           <Route path="editbeautician/:id" element={<EditBeautician />} />
 
         </Route>
 
 
-        {/* ================= BEAUTICIAN ROUTES ================= */}
+        {/* =================================================
+                      BEAUTICIAN ROUTES
+        ================================================= */}
 
         <Route path="/beautician" element={<BeauticianLayout />}>
 
@@ -154,13 +211,87 @@ export default function App() {
           />
 
           <Route path="schedule" element={<MySchedule />} />
+
           <Route path="clients" element={<MyClients />} />
+
           <Route path="earnings" element={<MyEarnings />} />
+
           <Route path="profile" element={<MyProfile />} />
 
         </Route>
 
+
+        {/* =================================================
+                        STUDENT ROUTES
+        ================================================= */}
+
+        <Route path="/student" element={<StudentLayout/>}>
+
+          {/* Dashboard */}
+
+          <Route index element={<StudentDashboard />} />
+
+          <Route
+            path="dashboard"
+            element={<StudentDashboard/>}
+          />
+
+
+          {/* Student Profile */}
+
+          <Route
+            path="profile"
+            element={<StudentProfile/>}
+          />
+
+
+          {/* My Courses */}
+
+          <Route
+            path="courses"
+            element={<MyCourses/>}
+          />
+
+
+          {/* My Trainer */}
+
+          <Route
+            path="trainer"
+            element={<MyTrainer />}
+          />
+
+
+          {/* Attendance & Schedule */}
+
+          <Route
+            path="attendance"
+            element={<StudentAttendance/>}
+          />
+
+
+          {/* Fees & Payments */}
+
+          <Route
+            path="payments"
+            element={<StudentPayments/>}
+          />
+
+
+          {/* Certificates */}
+
+          <Route
+            path="certificates"
+            element={<StudentCertificates />}
+          />
+
+        </Route>
+
       </Routes>
+
+
+      {/* =================================================
+                        TOAST NOTIFICATIONS
+      ================================================= */}
 
       <ToastContainer
         position="top-right"
