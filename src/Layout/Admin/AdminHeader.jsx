@@ -11,7 +11,8 @@ import {
   X,
   UserRound,
   Sun,
-  Moon
+  Moon,
+  Sparkles
 } from "lucide-react";
 
 export default function AdminHeader({ onMenuClick }) {
@@ -29,12 +30,11 @@ export default function AdminHeader({ onMenuClick }) {
     localStorage.getItem("email") || ""
   );
 
-  // Theme state
   const [theme, setTheme] = useState(
     () => localStorage.getItem("site-theme") || "light"
   );
 
-  // Profile update listener
+  // PROFILE UPDATE
   useEffect(() => {
     const updateProfile = () => {
       setAdminName(localStorage.getItem("name") || "Administrator");
@@ -50,7 +50,7 @@ export default function AdminHeader({ onMenuClick }) {
     };
   }, []);
 
-  // Global theme listener
+  // THEME LISTENER
   useEffect(() => {
     const savedTheme = localStorage.getItem("site-theme") || "light";
 
@@ -83,7 +83,7 @@ export default function AdminHeader({ onMenuClick }) {
     };
   }, []);
 
-  // Toggle theme
+  // THEME TOGGLE
   const toggleTheme = () => {
     const newTheme = theme === "light" ? "dark" : "light";
 
@@ -101,7 +101,7 @@ export default function AdminHeader({ onMenuClick }) {
 
   const initial = adminName.trim().charAt(0).toUpperCase() || "A";
 
-  // Logout
+  // LOGOUT
   const handleLogout = () => {
     localStorage.removeItem("token");
     localStorage.removeItem("email");
@@ -109,6 +109,7 @@ export default function AdminHeader({ onMenuClick }) {
     localStorage.removeItem("name");
 
     window.dispatchEvent(new Event("authChanged"));
+
     navigate("/login");
   };
 
@@ -128,11 +129,19 @@ export default function AdminHeader({ onMenuClick }) {
             <Menu size={21} />
           </button>
 
+          {/* BRAND */}
           <div className="header-brand">
-            <span className="header-brand-mark">E</span>
-            <span>
-              elora<span className="header-brand-dot">.</span>
-            </span>
+            <div className="header-brand-mark">
+              <span>E</span>
+              <Sparkles size={11} className="brand-sparkle" />
+            </div>
+
+            <div className="header-brand-content">
+              <strong>
+                Elora<span>.</span>
+              </strong>
+              <small>BEAUTY ACADEMY</small>
+            </div>
           </div>
 
         </div>
@@ -213,7 +222,9 @@ export default function AdminHeader({ onMenuClick }) {
                 </div>
 
                 <div className="notification-empty">
-                  <Bell size={25} />
+                  <div className="notification-icon">
+                    <Bell size={23} />
+                  </div>
 
                   <strong>No notification data</strong>
 
@@ -271,8 +282,8 @@ export default function AdminHeader({ onMenuClick }) {
                 </div>
 
                 <div className="profile-role">
-                  <UserRound size={15} />
-                  Salon Administrator
+                  <UserRound size={16} />
+                  <span>Salon Administrator</span>
                 </div>
 
                 <button
@@ -294,26 +305,30 @@ export default function AdminHeader({ onMenuClick }) {
 
       <style>{`
 
-        /* HEADER */
+        /* MAIN HEADER */
 
         .elora-admin-header {
           height: 76px;
           flex-shrink: 0;
+
           display: flex;
           align-items: center;
           gap: 24px;
+
           padding: 0 28px;
 
-          background: var(--surface);
-          color: var(--text);
+          background: var(--surface, #fffdf9);
+          color: var(--text, #382012);
 
-          border-bottom: 1px solid var(--border);
+          border-bottom: 1px solid var(--border, #eadfce);
 
           position: relative;
           z-index: 100;
 
           transition: background .3s ease, color .3s ease;
         }
+
+        /* LEFT SECTION */
 
         .header-left,
         .header-actions {
@@ -334,56 +349,96 @@ export default function AdminHeader({ onMenuClick }) {
         /* MENU BUTTON */
 
         .header-menu-button {
-          width: 38px;
-          height: 38px;
+          width: 39px;
+          height: 39px;
 
           display: grid;
           place-items: center;
 
-          border: 1px solid var(--border);
+          border: 1px solid var(--border, #eadfce);
           border-radius: 10px;
 
-          background: var(--surface-hover);
-          color: var(--text);
+          background: var(--surface-hover, #f8f1e7);
+          color: var(--text, #382012);
 
           cursor: pointer;
           transition: .25s;
         }
 
         .header-menu-button:hover {
-          background: var(--primary);
-          color: #211d19;
+          background: #d9b474;
+          border-color: #d9b474;
+          color: #382012;
+          transform: translateY(-2px);
         }
 
-        /* BRAND */
+        /* ELORA BRAND */
 
         .header-brand {
           display: flex;
           align-items: center;
           gap: 9px;
-
-          color: var(--text-h);
-
-          font-family: Georgia, serif;
-          font-size: 24px;
-          font-weight: 600;
+          color: var(--text-h, #382012);
         }
 
         .header-brand-mark {
-          width: 32px;
-          height: 32px;
+          position: relative;
+
+          width: 37px;
+          height: 37px;
 
           display: grid;
           place-items: center;
 
-          border-radius: 9px;
+          border-radius: 10px;
 
-          background: var(--primary);
-          color: #211d19;
+          background: linear-gradient(
+            135deg,
+            #f3d9a9,
+            #c99a55
+          );
+
+          color: #382012;
+          box-shadow: 0 3px 9px rgba(125, 82, 33, .15);
         }
 
-        .header-brand-dot {
-          color: var(--primary);
+        .header-brand-mark span {
+          font-family: Georgia, serif;
+          font-size: 23px;
+          font-style: italic;
+          font-weight: 700;
+        }
+
+        .brand-sparkle {
+          position: absolute;
+          top: 3px;
+          right: 3px;
+          color: #fff8e9;
+        }
+
+        .header-brand-content {
+          display: flex;
+          flex-direction: column;
+          gap: 1px;
+        }
+
+        .header-brand-content strong {
+          font-family: Georgia, serif;
+          font-size: 23px;
+          line-height: 1;
+          font-weight: 600;
+          letter-spacing: .3px;
+        }
+
+        .header-brand-content strong span {
+          color: #bd8d4b;
+        }
+
+        .header-brand-content small {
+          font-size: 8px;
+          letter-spacing: 2px;
+          font-weight: 700;
+          color: #a17a45;
         }
 
         /* SEARCH */
@@ -399,11 +454,18 @@ export default function AdminHeader({ onMenuClick }) {
           margin: 0 auto;
           padding: 0 13px;
 
-          border: 1px solid var(--border);
+          border: 1px solid var(--border, #eadfce);
           border-radius: 10px;
 
-          background: var(--input-bg);
-          color: var(--primary);
+          background: var(--input-bg, #faf6ef);
+          color: var(--primary, #a77a3d);
+
+          transition: .25s;
+        }
+
+        .header-search:focus-within {
+          border-color: #c69a5c;
+          box-shadow: 0 0 0 3px rgba(198, 154, 92, .12);
         }
 
         .header-search input {
@@ -414,13 +476,13 @@ export default function AdminHeader({ onMenuClick }) {
           outline: 0;
 
           background: transparent;
-          color: var(--text);
+          color: var(--text, #382012);
 
           font-size: 12px;
         }
 
         .header-search input::placeholder {
-          color: var(--text-muted);
+          color: var(--text-muted, #9b8b79);
         }
 
         .header-search button,
@@ -428,7 +490,6 @@ export default function AdminHeader({ onMenuClick }) {
           border: 0;
           background: transparent;
           color: inherit;
-
           cursor: pointer;
 
           display: grid;
@@ -444,42 +505,42 @@ export default function AdminHeader({ onMenuClick }) {
           display: grid;
           place-items: center;
 
-          border: 1px solid var(--border);
+          border: 1px solid var(--border, #eadfce);
           border-radius: 10px;
 
-          background: var(--surface-hover);
-          color: var(--primary);
+          background: var(--surface-hover, #f8f1e7);
+          color: var(--primary, #a77a3d);
 
           cursor: pointer;
           transition: .25s;
         }
 
         .header-theme-button:hover {
-          background: var(--primary);
-          color: #211d19;
+          background: #d9b474;
+          color: #382012;
           transform: rotate(12deg);
         }
 
-        /* NOTIFICATION */
+        /* POPOVER WRAPPER */
 
         .header-popover-wrap {
           position: relative;
         }
 
-        .header-icon-button {
-          position: relative;
+        /* NOTIFICATION BUTTON */
 
+        .header-icon-button {
           width: 39px;
           height: 39px;
 
           display: grid;
           place-items: center;
 
-          border: 1px solid var(--border);
+          border: 1px solid var(--border, #eadfce);
           border-radius: 10px;
 
-          background: var(--surface-hover);
-          color: var(--text);
+          background: var(--surface-hover, #f8f1e7);
+          color: var(--text, #382012);
 
           cursor: pointer;
           transition: .25s;
@@ -487,8 +548,9 @@ export default function AdminHeader({ onMenuClick }) {
 
         .header-icon-button:hover,
         .header-icon-button.selected {
-          color: var(--primary);
-          background: var(--surface-hover);
+          color: #9a6c31;
+          border-color: #d9b474;
+          background: rgba(217, 180, 116, .15);
         }
 
         /* PROFILE BUTTON */
@@ -498,12 +560,23 @@ export default function AdminHeader({ onMenuClick }) {
           align-items: center;
           gap: 10px;
 
-          border: 0;
+          padding: 4px 7px;
+
+          border: 1px solid transparent;
+          border-radius: 10px;
+
           background: transparent;
-          color: var(--text);
+          color: var(--text, #382012);
 
           cursor: pointer;
           text-align: left;
+          transition: .25s;
+        }
+
+        .header-profile-button:hover,
+        .header-profile-button.selected {
+          background: var(--surface-hover, #f8f1e7);
+          border-color: var(--border, #eadfce);
         }
 
         .header-avatar,
@@ -513,9 +586,13 @@ export default function AdminHeader({ onMenuClick }) {
 
           border-radius: 50%;
 
-          background: var(--primary);
-          color: #211d19;
+          background: linear-gradient(
+            135deg,
+            #f3d9a9,
+            #c99a55
+          );
 
+          color: #382012;
           font-weight: 700;
         }
 
@@ -533,11 +610,12 @@ export default function AdminHeader({ onMenuClick }) {
 
         .header-profile-text strong {
           font-size: 12px;
+          font-weight: 700;
         }
 
         .header-profile-text small {
           font-size: 10px;
-          color: var(--text-muted);
+          color: var(--text-muted, #9b8b79);
         }
 
         .chevron-rotate {
@@ -554,13 +632,13 @@ export default function AdminHeader({ onMenuClick }) {
           width: 285px;
           padding: 15px;
 
-          background: var(--surface);
-          color: var(--text);
+          background: var(--surface, #fffdf9);
+          color: var(--text, #382012);
 
-          border: 1px solid var(--border);
+          border: 1px solid var(--border, #eadfce);
           border-radius: 14px;
 
-          box-shadow: var(--shadow);
+          box-shadow: 0 12px 35px rgba(48, 29, 15, .15);
 
           animation: headerDrop .2s ease;
           z-index: 200;
@@ -584,10 +662,10 @@ export default function AdminHeader({ onMenuClick }) {
           align-items: center;
 
           font-size: 14px;
-          color: var(--text-h);
+          color: var(--text-h, #382012);
         }
 
-        /* EMPTY NOTIFICATION */
+        /* NOTIFICATION EMPTY */
 
         .notification-empty {
           display: flex;
@@ -598,16 +676,27 @@ export default function AdminHeader({ onMenuClick }) {
 
           padding: 23px 5px 12px;
 
-          color: var(--primary);
+          color: #a77a3d;
+        }
+
+        .notification-icon {
+          width: 48px;
+          height: 48px;
+
+          display: grid;
+          place-items: center;
+
+          border-radius: 50%;
+          background: rgba(217, 180, 116, .18);
         }
 
         .notification-empty strong {
-          color: var(--text-h);
+          color: var(--text-h, #382012);
           font-size: 13px;
         }
 
         .notification-empty p {
-          color: var(--text-muted);
+          color: var(--text-muted, #9b8b79);
           font-size: 11px;
           margin: 0;
           line-height: 1.5;
@@ -621,7 +710,7 @@ export default function AdminHeader({ onMenuClick }) {
           gap: 12px;
 
           padding-bottom: 15px;
-          border-bottom: 1px solid var(--border);
+          border-bottom: 1px solid var(--border, #eadfce);
         }
 
         .profile-large-avatar {
@@ -640,12 +729,12 @@ export default function AdminHeader({ onMenuClick }) {
 
         .profile-popover-top strong {
           font-size: 13px;
-          color: var(--text-h);
+          color: var(--text-h, #382012);
         }
 
         .profile-popover-top small {
           font-size: 10px;
-          color: var(--text-muted);
+          color: var(--text-muted, #9b8b79);
           overflow-wrap: anywhere;
         }
 
@@ -657,7 +746,7 @@ export default function AdminHeader({ onMenuClick }) {
           padding: 14px 2px;
 
           font-size: 12px;
-          color: var(--text-muted);
+          color: var(--text-muted, #9b8b79);
         }
 
         /* LOGOUT */
@@ -673,7 +762,7 @@ export default function AdminHeader({ onMenuClick }) {
           border: 0;
           border-radius: 9px;
 
-          background: rgba(190, 90, 70, .12);
+          background: rgba(190, 90, 70, .10);
           color: #c66b5c;
 
           font-size: 12px;
@@ -682,7 +771,7 @@ export default function AdminHeader({ onMenuClick }) {
         }
 
         .profile-logout:hover {
-          background: rgba(190, 90, 70, .22);
+          background: rgba(190, 90, 70, .20);
         }
 
         /* RESPONSIVE */
@@ -693,7 +782,7 @@ export default function AdminHeader({ onMenuClick }) {
             gap: 13px;
           }
 
-          .header-brand {
+          .header-brand-content strong {
             font-size: 21px;
           }
         }
@@ -738,16 +827,30 @@ export default function AdminHeader({ onMenuClick }) {
             width: 34px;
             height: 34px;
           }
+
+          .header-brand-mark {
+            width: 33px;
+            height: 33px;
+          }
+
+          .header-brand-content strong {
+            font-size: 19px;
+          }
+
+          .header-brand-content small {
+            font-size: 7px;
+            letter-spacing: 1.3px;
+          }
         }
 
         @media(max-width:380px) {
-          .header-brand {
-            font-size: 18px;
+          .header-brand-content strong {
+            font-size: 17px;
           }
 
           .header-brand-mark {
-            width: 28px;
-            height: 28px;
+            width: 29px;
+            height: 29px;
           }
 
           .header-left {
@@ -756,6 +859,10 @@ export default function AdminHeader({ onMenuClick }) {
 
           .header-actions {
             gap: 5px;
+          }
+
+          .header-search {
+            min-width: 65px;
           }
         }
 
