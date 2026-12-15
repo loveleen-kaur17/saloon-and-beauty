@@ -63,10 +63,6 @@ function HeroSection() {
                 Explore Services
                 <ArrowUpRight size={18} />
               </Link>
-
-              <Link to="/bookappointment" className="hero-btn secondary-btn">
-                Book Appointment
-              </Link>
             </div>
 
             <div className="hero-bottom">
