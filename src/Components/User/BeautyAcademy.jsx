@@ -1,782 +1,641 @@
 
 import { useEffect, useState } from "react";
-import { AllCourse } from "../../services/AdminService";
+import { Link } from "react-router-dom";
 import { toast } from "react-toastify";
-import { Link, useLocation } from "react-router-dom";
+import {
+  AllCourse,
+  GetAllInstructors,
+} from "../../services/AdminService";
 
 export default function BeautyAcademy() {
   const [courses, setCourses] = useState([]);
-  const [loading, setLoading] = useState(false);
-  const [activeStep, setActiveStep] = useState(1);
+  const [experts, setExperts] = useState([]);
+  const [loadingCourses, setLoadingCourses] = useState(true);
+  const [loadingExperts, setLoadingExperts] = useState(true);
+  const [menuOpen, setMenuOpen] = useState(false);
 
-  const location = useLocation();
-
-  // Fetch courses when the user reaches the courses screen
-  useEffect(() => {
-    if (activeStep === 3 && courses.length === 0) {
-      fetchcourse();
-    }
-  }, [activeStep]);
-
-  const fetchcourse = async () => {
-    try {
-      setLoading(true);
-
-      const res = await AllCourse({});
-
-      console.log("All Courses:", res.data);
-
-      if (res.data.status === true || res.data.success === true) {
-        setCourses(res.data.data || []);
-      } else {
-        setCourses([]);
-        toast.error(res.data.message || "Unable to load courses");
-      }
-    } catch (error) {
-      console.log("Course Error:", error.response?.data || error);
-      toast.error("Unable to load courses");
-    } finally {
-      setLoading(false);
-    }
+  const getArray = (response) => {
+    const data = response?.data?.data;
+    if (Array.isArray(data)) return data;
+    if (Array.isArray(response?.data)) return response.data;
+    return [];
   };
 
-  // Support Academy header navigation links
   useEffect(() => {
-    const hash = location.hash;
+    fetchCourses();
+    fetchExperts();
+  }, []);
 
-    if (hash === "#courses") {
-      setActiveStep(3);
-    } else if (
-      hash === "#trainers" ||
-      hash === "#student-gallery"
-    ) {
-      setActiveStep(2);
-    } else if (hash === "#academy-home") {
-      setActiveStep(1);
-    }
-  }, [location.hash]);
-
-  // Scroll to relevant section when the screen changes
   useEffect(() => {
-    if (location.hash) {
-      const target = document.getElementById(
-        location.hash.replace("#", "")
-      );
+    const hash = window.location.hash;
 
-      if (target) {
-        target.scrollIntoView({
+    if (hash) {
+      setTimeout(() => {
+        document.querySelector(hash)?.scrollIntoView({
           behavior: "smooth",
           block: "start",
         });
-        return;
-      }
+      }, 400);
     }
+  }, []);
 
-    window.scrollTo({
-      top: 0,
-      behavior: "smooth",
-    });
-  }, [activeStep]);
+  const fetchCourses = async () => {
+    try {
+      setLoadingCourses(true);
+      const res = await AllCourse({});
 
-  const goToStep = (step) => {
-    setActiveStep(step);
-    window.history.replaceState(null, "", "/beauty");
+      if (res.data.status === true || res.data.success === true) {
+        setCourses(getArray(res));
+      } else {
+        setCourses([]);
+      }
+    } catch (error) {
+      console.log("Course Error:", error);
+      toast.error("Unable to load courses");
+    } finally {
+      setLoadingCourses(false);
+    }
   };
 
+  const fetchExperts = async () => {
+    try {
+      setLoadingExperts(true);
+      const res = await GetAllInstructors();
+
+      if (res.data.status === true || res.data.success === true) {
+        setExperts(getArray(res));
+      } else {
+        setExperts([]);
+      }
+    } catch (error) {
+      console.log("Experts Error:", error);
+      setExperts([]);
+    } finally {
+      setLoadingExperts(false);
+    }
+  };
+
+  const goToSection = (id) => {
+    setMenuOpen(false);
+    window.history.replaceState(
+      null,
+      "",
+      `${window.location.pathname}#${id}`
+    );
+
+    document.getElementById(id)?.scrollIntoView({
+      behavior: "smooth",
+      block: "start",
+    });
+  };
+
+  const getExpertName = (person) =>
+    person.name ||
+    person.fullName ||
+    person.username ||
+    person.userName ||
+    "Beauty Professional";
+
+  const getExpertRole = (person) =>
+    person.specialization ||
+    person.categoryName ||
+    person.qualification ||
+    "Beauty Expert";
+
+  const getExpertImage = (person) =>
+    person.image ||
+    person.profileImage ||
+    person.photo ||
+    person.profilePic ||
+    "https://images.unsplash.com/photo-1580618672591-eb180b1a973f?w=700&q=85";
+
+  const fallbackCourseImage =
+    "https://images.unsplash.com/photo-1596462502278-27bfdc403348?w=900&q=85";
+
   return (
-    <main className="elora-academy">
+    <main className="elora-magazine">
 
-      {/* =====================================
-          ACADEMY PROGRESS NAVIGATION
-      ===================================== */}
+      {/* NAVIGATION */}
+      <header className="mag-nav">
+        <div className="mag-nav-inner">
 
-      <div className="academy-progress">
-        <div className="academy-progress-inner">
-
-          <div className="academy-progress-brand">
-            <span className="academy-brand-symbol">E.</span>
-            <div>
+          <button
+            className="mag-logo"
+            onClick={() => goToSection("academy-home")}
+          >
+            <span className="mag-logo-symbol">E.</span>
+            <span>
               <strong>ELORA</strong>
               <small>BEAUTY ACADEMY</small>
-            </div>
+            </span>
+          </button>
+
+          <button
+            className="mag-menu-toggle"
+            onClick={() => setMenuOpen(!menuOpen)}
+            aria-label="Toggle navigation"
+          >
+            {menuOpen ? "✕" : "☰"}
+          </button>
+
+          <nav className={`mag-nav-links ${menuOpen ? "show" : ""}`}>
+            <button onClick={() => goToSection("academy-home")}>
+              Home
+            </button>
+
+            <button onClick={() => goToSection("about-academy")}>
+              The Academy
+            </button>
+
+            <button onClick={() => goToSection("experts")}>
+              Our Experts
+            </button>
+
+            <button onClick={() => goToSection("courses")}>
+              Courses
+            </button>
+
+            <button onClick={() => goToSection("student-gallery")}>
+              Gallery
+            </button>
+
+            <button
+              className="mag-nav-cta"
+              onClick={() => goToSection("courses")}
+            >
+              Explore Courses <span>↗</span>
+            </button>
+          </nav>
+
+        </div>
+      </header>
+
+      {/* FULL BACKGROUND HERO */}
+      <section className="mag-cover" id="academy-home">
+
+        <div className="mag-cover-overlay"></div>
+
+        <div className="mag-cover-content">
+
+          <div className="mag-kicker">
+            <span></span>
+            THE ART OF BECOMING
           </div>
 
-          <div className="academy-progress-steps">
+          <h1>
+            BEAUTY
+            <span>IS AN</span>
+            <em>ART FORM.</em>
+          </h1>
 
-            <button
-              className={activeStep === 1 ? "active" : ""}
-              onClick={() => goToStep(1)}
-            >
-              <span>01</span>
-              <small>Academy Home</small>
-            </button>
+          <div className="mag-cover-description">
+            <span className="mag-cover-line"></span>
+            <p>
+              A place where creativity meets knowledge.
+              Discover your passion, develop your artistry
+              and create a beautiful future.
+            </p>
+          </div>
 
-            <span className="academy-progress-line"></span>
+          <button
+            className="mag-dark-button"
+            onClick={() => goToSection("about-academy")}
+          >
+            DISCOVER ELORA <span>↗</span>
+          </button>
 
-            <button
-              className={activeStep === 2 ? "active" : ""}
-              onClick={() => goToStep(2)}
-            >
-              <span>02</span>
-              <small>Explore Academy</small>
-            </button>
+        </div>
 
-            <span className="academy-progress-line"></span>
+        <div className="mag-cover-bottom">
+          <span>CREATIVITY HAS NO LIMITS</span>
+          <span>ELORA BEAUTY ACADEMY</span>
+          <button onClick={() => goToSection("about-academy")}>
+            SCROLL TO EXPLORE ↓
+          </button>
+        </div>
 
-            <button
-              className={activeStep === 3 ? "active" : ""}
-              onClick={() => goToStep(3)}
-            >
-              <span>03</span>
-              <small>Our Courses</small>
-            </button>
+      </section>
 
+      {/* INTRODUCTION */}
+      <section className="mag-intro" id="about-academy">
+
+        <div className="mag-intro-side">
+          <span>OUR STORY</span>
+          <div></div>
+          <small>THE ELORA JOURNEY</small>
+        </div>
+
+        <div className="mag-intro-main">
+          <p className="mag-overline">
+            A DIFFERENT KIND OF LEARNING
+          </p>
+
+          <h2>
+            Not just a skill.
+            <em>A beautiful beginning.</em>
+          </h2>
+
+          <p className="mag-intro-text">
+            At Elora Beauty Academy, we believe that beauty
+            is an art that deserves to be explored. We bring
+            together creativity, professional guidance and
+            practical learning to help every student discover
+            their own potential.
+          </p>
+
+          <button
+            className="mag-underlined-button"
+            onClick={() => goToSection("experts")}
+          >
+            MEET OUR EXPERTS <span>↗</span>
+          </button>
+        </div>
+
+        <div className="mag-intro-image">
+          <img
+            src="https://images.unsplash.com/photo-1487412720507-e7ab37603c6f?w=900&q=85"
+            alt="Beauty portrait"
+          />
+          <span>BEAUTY IS AN EXPRESSION.</span>
+        </div>
+
+      </section>
+
+      {/* ELORA PHILOSOPHY */}
+      <section className="mag-feature">
+
+        <div className="mag-feature-image">
+          <img
+            src="https://images.unsplash.com/photo-1512496015851-a90fb38ba796?w=1100&q=85"
+            alt="Professional beauty products"
+          />
+
+          <span className="mag-feature-image-caption">
+            THE ARTISTRY BEHIND EVERY DETAIL
+          </span>
+        </div>
+
+        <div className="mag-feature-content">
+          <p className="mag-overline">THE ELORA PHILOSOPHY</p>
+
+          <h2>
+            Learn the art.
+            <em>Find your expression.</em>
+          </h2>
+
+          <p>
+            Every artist has a unique vision. Our approach
+            encourages you to explore, experiment and grow
+            through meaningful learning and hands-on practice.
+          </p>
+
+          <div className="mag-feature-points">
+
+            <div>
+              <span>✧</span>
+              <p>
+                <strong>Discover</strong>
+                <small>Explore your passion for beauty.</small>
+              </p>
+            </div>
+
+            <div>
+              <span>✧</span>
+              <p>
+                <strong>Develop</strong>
+                <small>Build skills through practice.</small>
+              </p>
+            </div>
+
+            <div>
+              <span>✧</span>
+              <p>
+                <strong>Become</strong>
+                <small>Create your own professional identity.</small>
+              </p>
+            </div>
+
+          </div>
+        </div>
+
+      </section>
+
+      {/* EXPERTS AND BEAUTICIANS */}
+      <section className="mag-experts" id="experts">
+
+        <div className="mag-section-heading">
+          <div>
+            <p className="mag-overline">
+              THE PEOPLE BEHIND THE ART
+            </p>
+
+            <h2>
+              Meet our
+              <em>beauty experts.</em>
+            </h2>
+          </div>
+
+          <p>
+            Great learning begins with great guidance.
+            Meet the professionals who bring knowledge,
+            creativity and experience into the learning journey.
+          </p>
+        </div>
+
+        {loadingExperts ? (
+          <div className="mag-empty">
+            <div className="mag-loader"></div>
+            <p>Discovering our experts...</p>
+          </div>
+        ) : experts.length === 0 ? (
+          <div className="mag-empty">
+            <span>✧</span>
+            <h3>Our experts will be introduced soon.</h3>
+            <p>Check back to discover the people behind Elora.</p>
+          </div>
+        ) : (
+          <div className="mag-expert-grid">
+
+            {experts.map((person, index) => (
+              <article
+                className="mag-expert-card"
+                key={person._id || index}
+              >
+
+                <div className="mag-expert-image">
+                  <img
+                    src={getExpertImage(person)}
+                    alt={getExpertName(person)}
+                    loading="lazy"
+                    onError={(e) => {
+                      e.currentTarget.src =
+                        "https://images.unsplash.com/photo-1580618672591-eb180b1a973f?w=700&q=85";
+                    }}
+                  />
+                </div>
+
+                <div className="mag-expert-info">
+                  <p>{getExpertRole(person)}</p>
+
+                  <h3>{getExpertName(person)}</h3>
+
+                  {person.experience && (
+                    <small>
+                      {person.experience} Experience
+                    </small>
+                  )}
+
+                  {person.bio && (
+                    <p className="mag-expert-bio">
+                      {person.bio}
+                    </p>
+                  )}
+                </div>
+
+              </article>
+            ))}
+
+          </div>
+        )}
+
+      </section>
+
+      {/* COURSES */}
+      <section className="mag-courses" id="courses">
+
+        <div className="mag-courses-banner">
+
+          <div>
+            <p className="mag-overline">
+              THE COURSE COLLECTION
+            </p>
+
+            <h2>
+              Find your passion.
+              <em>Shape your future.</em>
+            </h2>
+
+            <p className="mag-banner-text">
+              Explore our beauty courses and discover
+              the learning path that inspires you.
+            </p>
+          </div>
+
+          <div className="mag-banner-image">
+            <img
+              src="https://images.unsplash.com/photo-1596462502278-27bfdc403348?w=900&q=85"
+              alt="Beauty learning and artistry"
+            />
           </div>
 
         </div>
-      </div>
 
+        <div className="mag-course-heading">
+          <div>
+            <p className="mag-overline">
+              EXPLORE YOUR POSSIBILITIES
+            </p>
 
-      {/* =====================================
-          STEP 01 — ACADEMY HOME
-      ===================================== */}
+            <h2>Our Courses</h2>
+          </div>
 
-      {activeStep === 1 && (
+          <span>
+            {courses.length} PROGRAMS
+          </span>
+        </div>
 
-        <section className="academy-home" id="academy-home">
+        {loadingCourses ? (
+          <div className="mag-empty">
+            <div className="mag-loader"></div>
+            <p>Preparing our course collection...</p>
+          </div>
+        ) : courses.length === 0 ? (
+          <div className="mag-empty">
+            <span>✧</span>
+            <h3>New learning opportunities are on their way.</h3>
+            <p>No courses are available at the moment.</p>
 
-          <div className="academy-hero">
+            <button
+              className="mag-underlined-button"
+              onClick={fetchCourses}
+            >
+              TRY AGAIN <span>↗</span>
+            </button>
+          </div>
+        ) : (
+          <div className="mag-course-grid">
 
-            <div className="academy-hero-content">
-
-              <div className="academy-eyebrow">
-                <span></span>
-                THE ART OF BEAUTY
-                <span></span>
-              </div>
-
-              <h1>
-                BEAUTY IS
-                <span>AN ART FORM.</span>
-              </h1>
-
-              <p className="academy-hero-description">
-                Turn your passion into professional artistry.
-                Discover a world of beauty, creativity and
-                confidence with Elora Beauty Academy.
-              </p>
-
-              <button
-                className="academy-primary-button"
-                onClick={() => goToStep(2)}
+            {courses.map((course, index) => (
+              <article
+                className="mag-course-card"
+                key={course._id || index}
               >
-                Discover Our Academy
-                <span>↗</span>
-              </button>
 
-              <div className="academy-hero-note">
-                <span>01</span>
-                <div></div>
-                <small>LEARN WITH PURPOSE. CREATE WITH PASSION.</small>
-              </div>
-
-            </div>
-
-
-            <div className="academy-hero-visual">
-
-              <div className="academy-hero-image-main">
-                <img
-                  src="https://images.unsplash.com/photo-1522335789203-aabd1fc54bc9?w=1100&q=85"
-                  alt="Professional beauty makeup artistry"
-                />
-              </div>
-
-              <div className="academy-image-caption">
-                <span>THE BEAUTY OF LEARNING</span>
-                <span>EST. WITH PASSION</span>
-              </div>
-
-              <div className="academy-floating-label">
-                <span>✧</span>
-                <div>
-                  <strong>CREATE</strong>
-                  <small>YOUR OWN ARTISTRY</small>
+                <div className="mag-course-image">
+                  <img
+                    src={course.image || fallbackCourseImage}
+                    alt={course.courseName}
+                    loading="lazy"
+                    onError={(e) => {
+                      e.currentTarget.src = fallbackCourseImage;
+                    }}
+                  />
                 </div>
-              </div>
 
-              <div className="academy-hero-side-text">
-                ELORA · BEAUTY · ARTISTRY
-              </div>
+                <div className="mag-course-details">
 
-            </div>
+                  <div className="mag-course-label">
+                    <span>ELORA BEAUTY ACADEMY</span>
+                    <span>✧</span>
+                  </div>
 
-          </div>
+                  <h3>{course.courseName}</h3>
 
+                  <p>
+                    {course.description ||
+                      "Explore your creativity and develop your professional beauty skills."}
+                  </p>
 
-          {/* Intro strip */}
+                  <div className="mag-course-meta">
 
-          <div className="academy-intro-strip">
+                    <div>
+                      <small>COURSE FEE</small>
+                      <strong>₹{course.fee}</strong>
+                    </div>
 
-            <div className="academy-intro-number">
-              01 <span>/ THE BEGINNING</span>
-            </div>
-
-            <h2>
-              A passion for beauty.
-              <em> A future full of possibilities.</em>
-            </h2>
-
-            <p>
-              At Elora, we believe beauty is more than a skill.
-              It is creativity, confidence and the art of
-              expressing yourself.
-            </p>
-
-          </div>
-
-
-          {/* Philosophy preview */}
-
-          <section className="academy-home-philosophy">
-
-            <div className="academy-philosophy-image">
-              <img
-                src="https://images.unsplash.com/photo-1487412720507-e7ab37603c6f?w=1000&q=85"
-                alt="Beauty artistry and creativity"
-              />
-
-              <div className="academy-image-stamp">
-                <span>ELORA</span>
-                <small>THE ART OF BEAUTY</small>
-              </div>
-            </div>
-
-            <div className="academy-philosophy-content">
-
-              <div className="academy-section-label">
-                <span>OUR PHILOSOPHY</span>
-                <i></i>
-                01 — 03
-              </div>
-
-              <h2>
-                Where passion
-                <em> finds its purpose.</em>
-              </h2>
-
-              <p>
-                Every great artist begins with curiosity.
-                Our academy brings together professional
-                learning, creative exploration and practical
-                experience to help you discover your potential.
-              </p>
-
-              <button
-                className="academy-text-button"
-                onClick={() => goToStep(2)}
-              >
-                GET TO KNOW ELORA
-                <span>↗</span>
-              </button>
-
-            </div>
-
-          </section>
-
-
-          {/* Bottom CTA */}
-
-          <section className="academy-home-cta">
-
-            <span>YOUR JOURNEY STARTS HERE</span>
-
-            <h2>
-              Ready to discover
-              <em> your potential?</em>
-            </h2>
-
-            <button
-              className="academy-outline-button"
-              onClick={() => goToStep(2)}
-            >
-              Explore the Academy
-              <span>→</span>
-            </button>
-
-          </section>
-
-        </section>
-
-      )}
-
-
-      {/* =====================================
-          STEP 02 — EXPLORE ACADEMY
-      ===================================== */}
-
-      {activeStep === 2 && (
-
-        <section className="academy-explore" id="academy-explore">
-
-          <div className="academy-page-heading">
-
-            <div className="academy-eyebrow">
-              <span></span>
-              BEHIND THE ARTISTRY
-              <span></span>
-            </div>
-
-            <h1>
-              More than learning.
-              <em> It's an experience.</em>
-            </h1>
-
-            <p>
-              Discover the philosophy, people and creative
-              environment that make the Elora experience special.
-            </p>
-
-          </div>
-
-
-          {/* Our Story */}
-
-          <section className="academy-story-section">
-
-            <div className="academy-story-content">
-
-              <div className="academy-section-label">
-                <span>01 / OUR STORY</span>
-                <i></i>
-              </div>
-
-              <h2>
-                Beauty begins
-                <em> with creativity.</em>
-              </h2>
-
-              <p>
-                Elora Beauty Academy is a place where passion
-                meets professional learning. We believe that
-                every individual has the ability to create
-                something beautiful.
-              </p>
-
-              <p>
-                Through practical learning and creative
-                exploration, our goal is to help students
-                build skills, confidence and their own
-                professional identity.
-              </p>
-
-              <button
-                className="academy-text-button"
-                onClick={() => goToStep(3)}
-              >
-                DISCOVER OUR COURSES
-                <span>↗</span>
-              </button>
-
-            </div>
-
-            <div className="academy-story-visual">
-
-              <img
-                src="https://images.unsplash.com/photo-1512496015851-a90fb38ba796?w=1000&q=85"
-                alt="Beauty products and professional makeup"
-              />
-
-              <div className="academy-story-vertical">
-                THE ELORA EXPERIENCE
-              </div>
-
-            </div>
-
-          </section>
-
-
-          {/* Learning philosophy */}
-
-          <section className="academy-learning-section">
-
-            <div className="academy-learning-heading">
-
-              <div className="academy-section-label">
-                <span>02 / THE EXPERIENCE</span>
-                <i></i>
-              </div>
-
-              <h2>
-                Learn with purpose.
-                <em> Grow with confidence.</em>
-              </h2>
-
-              <p>
-                A learning experience designed to inspire
-                creativity and develop professional skills.
-              </p>
-
-            </div>
-
-
-            <div className="academy-learning-grid">
-
-              <div className="academy-learning-card">
-                <span className="academy-card-number">01</span>
-                <div className="academy-learning-icon">✧</div>
-                <h3>Learn the Art</h3>
-                <p>
-                  Discover the techniques, creativity and
-                  foundations behind professional beauty.
-                </p>
-              </div>
-
-              <div className="academy-learning-card">
-                <span className="academy-card-number">02</span>
-                <div className="academy-learning-icon">◇</div>
-                <h3>Master Your Skills</h3>
-                <p>
-                  Develop your practical skills and grow
-                  through continuous learning and practice.
-                </p>
-              </div>
-
-              <div className="academy-learning-card">
-                <span className="academy-card-number">03</span>
-                <div className="academy-learning-icon">✳</div>
-                <h3>Build Your Future</h3>
-                <p>
-                  Turn your interest into a professional
-                  journey with confidence and creativity.
-                </p>
-              </div>
-
-            </div>
-
-          </section>
-
-
-          {/* Educators */}
-
-          <section className="academy-educators-section" id="trainers">
-
-            <div className="academy-educator-image">
-              <img
-                src="https://images.unsplash.com/photo-1596462502278-27bfdc403348?w=1000&q=85"
-                alt="Professional beauty training"
-              />
-            </div>
-
-            <div className="academy-educator-content">
-
-              <div className="academy-section-label">
-                <span>03 / GUIDANCE & GROWTH</span>
-                <i></i>
-              </div>
-
-              <h2>
-                Learn from passion.
-                <em> Grow through practice.</em>
-              </h2>
-
-              <p>
-                Great learning begins with the right guidance.
-                Explore an environment where creativity,
-                practice and professional knowledge come together.
-              </p>
-
-              <button
-                className="academy-text-button"
-                onClick={() => goToStep(3)}
-              >
-                FIND YOUR COURSE
-                <span>↗</span>
-              </button>
-
-            </div>
-
-          </section>
-
-
-          {/* Student showcase */}
-
-          <section className="academy-student-section" id="student-gallery">
-
-            <div className="academy-student-heading">
-
-              <div className="academy-section-label">
-                <span>04 / CREATIVITY IN ACTION</span>
-                <i></i>
-              </div>
-
-              <h2>
-                Every artist has
-                <em> a story to create.</em>
-              </h2>
-
-              <p>
-                Beauty is personal. Creativity is limitless.
-                Discover the inspiration behind the art of beauty.
-              </p>
-
-            </div>
-
-            <div className="academy-student-gallery">
-
-              <div className="academy-gallery-image gallery-tall">
-                <img
-                  src="https://images.unsplash.com/photo-1524250502761-1ac6f2e30d43?w=900&q=85"
-                  alt="Beauty editorial portrait"
-                />
-                <span>THE ART OF MAKEUP</span>
-              </div>
-
-              <div className="academy-gallery-image">
-                <img
-                  src="https://images.unsplash.com/photo-1522337360788-8b13dee7a37e?w=900&q=85"
-                  alt="Professional hair styling"
-                />
-                <span>CREATIVE EXPRESSION</span>
-              </div>
-
-              <div className="academy-gallery-image">
-                <img
-                  src="https://images.unsplash.com/photo-1596462502278-27bfdc403348?w=900&q=85"
-                  alt="Beauty artistry"
-                />
-                <span>BEAUTY & DETAIL</span>
-              </div>
-
-            </div>
-
-          </section>
-
-
-          {/* Next step */}
-
-          <section className="academy-next-section">
-
-            <span>YOUR NEXT CHAPTER</span>
-
-            <h2>
-              Your journey into
-              <em> beauty starts here.</em>
-            </h2>
-
-            <p>
-              Explore our professional beauty courses
-              and find the learning path that inspires you.
-            </p>
-
-            <button
-              className="academy-primary-button"
-              onClick={() => goToStep(3)}
-            >
-              Explore Our Courses
-              <span>↗</span>
-            </button>
-
-          </section>
-
-        </section>
-
-      )}
-
-
-      {/* =====================================
-          STEP 03 — COURSES
-      ===================================== */}
-
-      {activeStep === 3 && (
-
-        <section className="academy-courses-page" id="courses">
-
-          <div className="academy-courses-hero">
-
-            <div>
-              <div className="academy-eyebrow">
-                <span></span>
-                FIND YOUR PASSION
-                <span></span>
-              </div>
-
-              <h1>
-                Discover the art
-                <em> of becoming.</em>
-              </h1>
-
-              <p>
-                Explore professional beauty courses designed
-                to help you learn, create and grow.
-              </p>
-            </div>
-
-            <div className="academy-courses-hero-image">
-              <img
-                src="https://images.unsplash.com/photo-1522335789203-aabd1fc54bc9?w=900&q=85"
-                alt="Beauty artistry"
-              />
-            </div>
-
-          </div>
-
-
-          <div className="academy-courses-heading">
-
-            <div>
-              <div className="academy-section-label">
-                <span>THE COURSE COLLECTION</span>
-                <i></i>
-              </div>
-
-              <h2>
-                Find the course
-                <em> that inspires you.</em>
-              </h2>
-            </div>
-
-            <span className="academy-course-count">
-              {courses.length.toString().padStart(2, "0")} COURSES
-            </span>
-
-          </div>
-
-
-          {loading ? (
-
-            <div className="academy-course-status">
-              <div className="academy-loader"></div>
-              <p>Discovering your learning possibilities...</p>
-            </div>
-
-          ) : courses.length === 0 ? (
-
-            <div className="academy-course-status">
-              <span>✧</span>
-              <h3>New opportunities are on their way.</h3>
-              <p>No courses are available at the moment.</p>
-              <button
-                className="academy-text-button"
-                onClick={fetchcourse}
-              >
-                TRY AGAIN <span>↗</span>
-              </button>
-            </div>
-
-          ) : (
-
-            <div className="academy-course-grid">
-
-              {courses.map((course, index) => (
-
-                <article
-                  className="academy-course-card"
-                  key={course._id}
-                >
-
-                  <div className="academy-course-image">
-
-                    <img
-                      src={course.image}
-                      alt={course.courseName}
-                      loading="lazy"
-                      onError={(e) => {
-                        e.currentTarget.src =
-                          "https://images.unsplash.com/photo-1596462502278-27bfdc403348?w=800&q=80";
-                      }}
-                    />
-
-                    <span className="academy-course-index">
-                      {String(index + 1).padStart(2, "0")}
-                    </span>
-
-                    <span className="academy-course-image-icon">
-                      ↗
-                    </span>
+                    <div>
+                      <small>DURATION</small>
+                      <strong>{course.duration || "—"}</strong>
+                    </div>
 
                   </div>
 
+                  <Link
+                    to={`/coursedetails/${course._id}`}
+                    className="mag-course-link"
+                  >
+                    EXPLORE COURSE <span>↗</span>
+                  </Link>
 
-                  <div className="academy-course-content">
+                </div>
 
-                    <div className="academy-course-topline">
-                      <span>ELORA BEAUTY ACADEMY</span>
-                      <span>✧</span>
-                    </div>
-
-                    <h3>{course.courseName}</h3>
-
-                    <p>{course.description}</p>
-
-                    <div className="academy-course-meta">
-
-                      <div>
-                        <small>COURSE FEE</small>
-                        <strong>₹{course.fee}</strong>
-                      </div>
-
-                      <div>
-                        <small>DURATION</small>
-                        <strong>{course.duration}</strong>
-                      </div>
-
-                    </div>
-
-                    <Link
-                      to={`/coursedetails/${course._id}`}
-                      className="academy-course-button"
-                    >
-                      Explore Course
-                      <span>↗</span>
-                    </Link>
-
-                  </div>
-
-                </article>
-
-              ))}
-
-            </div>
-
-          )}
-
-
-          <div className="academy-courses-footer">
-
-            <button
-              className="academy-text-button"
-              onClick={() => goToStep(2)}
-            >
-              <span>←</span>
-              BACK TO ACADEMY
-            </button>
-
-            <span>LEARN · CREATE · INSPIRE</span>
+              </article>
+            ))}
 
           </div>
+        )}
 
-        </section>
+      </section>
 
-      )}
+      {/* STUDENT GALLERY */}
+      <section className="mag-gallery" id="student-gallery">
 
+        <div className="mag-gallery-heading">
+          <p className="mag-overline">
+            CREATIVITY IN EVERY DETAIL
+          </p>
 
-      {/* =====================================
-          GLOBAL ACADEMY STYLES
-      ===================================== */}
+          <h2>
+            The beauty of
+            <em>creative expression.</em>
+          </h2>
+
+          <p>
+            Every artist has a story. Every detail has a purpose.
+            Celebrate the art and inspiration of beauty.
+          </p>
+        </div>
+
+        <div className="mag-gallery-grid">
+
+          <div className="mag-gallery-item mag-gallery-large">
+            <img
+              src="https://images.unsplash.com/photo-1524250502761-1ac6f2e30d43?w=900&q=85"
+              alt="Beauty editorial portrait"
+              loading="lazy"
+            />
+            <span>THE ART OF MAKEUP</span>
+          </div>
+
+          <div className="mag-gallery-item">
+            <img
+              src="https://images.unsplash.com/photo-1522337360788-8b13dee7a37e?w=900&q=85"
+              alt="Hair styling"
+              loading="lazy"
+            />
+            <span>CREATIVE EXPRESSION</span>
+          </div>
+
+          <div className="mag-gallery-item">
+            <img
+              src="https://images.unsplash.com/photo-1596462502278-27bfdc403348?w=900&q=85"
+              alt="Beauty products and artistry"
+              loading="lazy"
+            />
+            <span>BEAUTY & DETAIL</span>
+          </div>
+
+        </div>
+
+      </section>
+
+      {/* FINAL CTA */}
+      <section className="mag-final-cta">
+
+        <p className="mag-overline">
+          YOUR STORY STARTS HERE
+        </p>
+
+        <h2>
+          Create something
+          <em>beautiful.</em>
+        </h2>
+
+        <p>
+          Take the first step towards your passion.
+          Discover the course that helps you become the artist
+          you have always imagined.
+        </p>
+
+        <button
+          className="mag-dark-button"
+          onClick={() => goToSection("courses")}
+        >
+          BEGIN YOUR JOURNEY <span>↗</span>
+        </button>
+
+      </section>
+
+      {/* FOOTER */}
+      <footer className="mag-footer">
+
+        <div className="mag-footer-brand">
+          <span>E.</span>
+          <div>
+            <strong>ELORA</strong>
+            <small>BEAUTY ACADEMY</small>
+          </div>
+        </div>
+
+        <p>LEARN · CREATE · INSPIRE</p>
+
+        <button onClick={() => goToSection("academy-home")}>
+          BACK TO TOP ↑
+        </button>
+
+      </footer>
 
       <style>{`
 
-        .elora-academy {
+        .elora-magazine {
           --cream: #F8F3EB;
           --ivory: #FFFCF7;
-          --champagne: #EDE1D1;
+          --sand: #EEE3D5;
           --gold: #B89462;
-          --gold-light: #D9BD91;
           --brown: #574438;
-          --dark-brown: #423329;
-          --muted: #817060;
-          --line: rgba(87,68,56,.18);
+          --dark: #44352B;
+          --muted: #817365;
+          --line: rgba(87,68,56,.17);
 
           width: 100%;
           overflow: hidden;
@@ -785,72 +644,84 @@ export default function BeautyAcademy() {
           font-family: Arial, sans-serif;
         }
 
-        .elora-academy *,
-        .elora-academy *::before,
-        .elora-academy *::after {
+        .elora-magazine *,
+        .elora-magazine *::before,
+        .elora-magazine *::after {
           box-sizing: border-box;
         }
 
-        .elora-academy button {
+        .elora-magazine button {
           font: inherit;
           cursor: pointer;
         }
 
-        .elora-academy img {
-          display: block;
+        .elora-magazine img {
           width: 100%;
           height: 100%;
+          display: block;
           object-fit: cover;
         }
 
-        /* PROGRESS NAVIGATION */
-
-        .academy-progress {
-          position: relative;
-          z-index: 2;
-          padding: 17px 6%;
-          background: #FFFCF7;
-          border-bottom: 1px solid var(--line);
+        .elora-magazine section[id] {
+          scroll-margin-top: 85px;
         }
 
-        .academy-progress-inner {
-          max-width: 1450px;
+        /* NAVIGATION */
+
+        .mag-nav {
+          position: sticky;
+          top: 0;
+          z-index: 100;
+          background: rgba(255,252,247,.97);
+          border-bottom: 1px solid var(--line);
+          backdrop-filter: blur(12px);
+        }
+
+        .mag-nav-inner {
+          max-width: 1500px;
+          min-height: 78px;
+          padding: 0 6%;
           margin: auto;
           display: flex;
-          align-items: center;
           justify-content: space-between;
+          align-items: center;
           gap: 25px;
         }
 
-        .academy-progress-brand {
+        .mag-logo {
           display: flex;
           align-items: center;
           gap: 11px;
+          border: 0;
+          background: transparent;
+          color: var(--brown);
+          text-align: left;
           flex-shrink: 0;
         }
 
-        .academy-brand-symbol {
+        .mag-logo-symbol {
           width: 43px;
           height: 43px;
-          display: flex;
-          align-items: center;
-          justify-content: center;
+          display: grid;
+          place-items: center;
           border: 1px solid var(--gold);
           border-radius: 50%;
-          font-family: Georgia, serif;
-          font-size: 21px;
           color: var(--gold);
+          font-family: Georgia, serif;
+          font-size: 23px;
         }
 
-        .academy-progress-brand strong {
+        .mag-logo strong,
+        .mag-footer-brand strong {
           display: block;
           font-family: Georgia, serif;
-          font-size: 16px;
+          font-size: 17px;
           letter-spacing: 3px;
           font-weight: 500;
         }
 
-        .academy-progress-brand small {
+        .mag-logo small,
+        .mag-footer-brand small {
           display: block;
           margin-top: 3px;
           font-size: 8px;
@@ -858,861 +729,599 @@ export default function BeautyAcademy() {
           color: var(--muted);
         }
 
-        .academy-progress-steps {
+        .mag-nav-links {
           display: flex;
           align-items: center;
-          gap: 15px;
+          gap: clamp(13px, 2.2vw, 32px);
         }
 
-        .academy-progress-steps button {
-          display: flex;
-          align-items: center;
-          gap: 8px;
-          padding: 8px 0;
-          border: none;
+        .mag-nav-links button {
+          padding: 10px 0;
+          border: 0;
           background: transparent;
-          color: #9B8B7B;
-          transition: .3s;
+          color: var(--brown);
+          font-size: 10px;
+          letter-spacing: .5px;
+          transition: .25s;
         }
 
-        .academy-progress-steps button > span {
-          font-family: Georgia, serif;
-          font-size: 13px;
-        }
-
-        .academy-progress-steps button small {
-          font-size: 11px;
-          letter-spacing: .3px;
-        }
-
-        .academy-progress-steps button.active {
+        .mag-nav-links button:hover {
           color: var(--gold);
         }
 
-        .academy-progress-steps button.active > span {
-          font-weight: 700;
+        .mag-nav-links .mag-nav-cta {
+          padding: 13px 17px;
+          background: var(--brown);
+          color: white;
         }
 
-        .academy-progress-steps button:hover {
+        .mag-nav-links .mag-nav-cta:hover {
+          background: var(--gold);
+          color: white;
+        }
+
+        .mag-nav-cta span {
+          margin-left: 10px;
+          font-size: 15px;
+        }
+
+        .mag-menu-toggle {
+          display: none;
+          border: 0;
+          background: transparent;
           color: var(--brown);
+          font-size: 23px;
         }
 
-        .academy-progress-line {
-          width: 30px;
-          height: 1px;
-          background: var(--line);
-        }
+        /* FULL BACKGROUND HERO */
 
-        /* COMMON ELEMENTS */
-
-        .academy-eyebrow {
+        .mag-cover {
+          position: relative;
+          isolation: isolate;
+          min-height: 720px;
+          width: 100%;
           display: flex;
           align-items: center;
-          gap: 13px;
-          color: #A17A48;
-          font-size: 10px;
-          font-weight: 600;
-          letter-spacing: 3px;
+          overflow: hidden;
+          background-color: var(--cream);
+          background-image:
+            url("https://images.unsplash.com/photo-1522335789203-aabd1fc54bc9?w=2000&q=90");
+          background-size: cover;
+          background-position: center 38%;
+          background-repeat: no-repeat;
         }
 
-        .academy-eyebrow span {
-          width: 35px;
-          height: 1px;
-          background: var(--gold);
+        .mag-cover-overlay {
+          position: absolute;
+          inset: 0;
+          z-index: -1;
+          background:
+            linear-gradient(
+              90deg,
+              rgba(248,243,235,.97) 0%,
+              rgba(248,243,235,.92) 34%,
+              rgba(248,243,235,.62) 56%,
+              rgba(248,243,235,.10) 100%
+            );
         }
 
-        .academy-section-label {
+        .mag-cover-content {
+          width: 100%;
+          max-width: 1500px;
+          margin: auto;
+          padding: 110px 8% 130px;
+          animation: magRise .9s ease both;
+        }
+
+        .mag-kicker,
+        .mag-overline {
+          color: var(--gold);
+          font-size: 9px;
+          font-weight: 700;
+          letter-spacing: 2.5px;
+        }
+
+        .mag-kicker {
           display: flex;
           align-items: center;
           gap: 12px;
-          color: #A17A48;
-          font-size: 10px;
-          font-weight: 600;
-          letter-spacing: 2px;
         }
 
-        .academy-section-label i {
-          width: 38px;
+        .mag-kicker span {
+          width: 32px;
           height: 1px;
           background: var(--gold);
         }
 
-        .academy-primary-button {
+        .mag-cover-content h1 {
+          max-width: 650px;
+          margin: 28px 0;
+          font-family: Georgia, serif;
+          font-size: clamp(68px, 9vw, 125px);
+          line-height: .85;
+          letter-spacing: -6px;
+          font-weight: 400;
+        }
+
+        .mag-cover-content h1 span {
+          display: block;
+          margin: 17px 0;
+          font-size: .48em;
+          letter-spacing: 1px;
+        }
+
+        .mag-cover-content h1 em {
+          display: block;
+          color: var(--gold);
+          font-size: .77em;
+          font-weight: 400;
+          letter-spacing: -4px;
+        }
+
+        .mag-cover-description {
+          display: flex;
+          align-items: flex-start;
+          gap: 16px;
+          max-width: 390px;
+          margin: 30px 0;
+        }
+
+        .mag-cover-line {
+          width: 36px;
+          height: 1px;
+          margin-top: 10px;
+          flex-shrink: 0;
+          background: var(--gold);
+        }
+
+        .mag-cover-description p {
+          margin: 0;
+          color: var(--brown);
+          font-size: 13px;
+          line-height: 1.9;
+        }
+
+        .mag-dark-button {
+          min-height: 49px;
+          padding: 0 20px;
           display: inline-flex;
           align-items: center;
-          justify-content: center;
+          justify-content: space-between;
           gap: 35px;
-          min-height: 52px;
-          padding: 0 23px;
           border: 1px solid var(--brown);
           background: var(--brown);
           color: white;
-          font-size: 11px;
-          font-weight: 600;
-          letter-spacing: 1px;
-          text-transform: uppercase;
-          transition: .35s ease;
+          font-size: 9px;
+          font-weight: 700;
+          letter-spacing: 1.4px;
+          transition: .3s;
         }
 
-        .academy-primary-button span {
-          font-size: 19px;
-          transition: transform .3s;
-        }
-
-        .academy-primary-button:hover {
+        .mag-dark-button:hover {
           background: var(--gold);
           border-color: var(--gold);
           transform: translateY(-3px);
         }
 
-        .academy-primary-button:hover span {
-          transform: translate(3px,-3px);
+        .mag-dark-button span {
+          font-size: 17px;
         }
 
-        .academy-text-button {
+        .mag-cover-bottom {
+          position: absolute;
+          bottom: 0;
+          left: 0;
+          width: 100%;
+          min-height: 58px;
+          padding: 15px 7%;
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          gap: 15px;
+          border-top: 1px solid rgba(87,68,56,.18);
+          background: rgba(255,252,247,.65);
+          color: var(--brown);
+          font-size: 8px;
+          letter-spacing: 1.5px;
+        }
+
+        .mag-cover-bottom button {
+          border: 0;
+          background: transparent;
+          color: var(--gold);
+          font-size: 8px;
+          letter-spacing: 1.5px;
+        }
+
+        /* INTRO */
+
+        .mag-intro {
+          display: grid;
+          grid-template-columns: .45fr 1.1fr .85fr;
+          align-items: center;
+          gap: 6%;
+          padding: 100px 9%;
+          background: var(--sand);
+        }
+
+        .mag-intro-side {
+          align-self: start;
+          padding-top: 10px;
+          color: var(--gold);
+          font-size: 9px;
+          letter-spacing: 1.5px;
+        }
+
+        .mag-intro-side div {
+          width: 45px;
+          height: 1px;
+          margin: 20px 0;
+          background: var(--gold);
+        }
+
+        .mag-intro-side small {
+          color: var(--muted);
+          font-size: 8px;
+        }
+
+        .mag-intro-main h2,
+        .mag-feature-content h2,
+        .mag-section-heading h2,
+        .mag-gallery-heading h2,
+        .mag-final-cta h2 {
+          margin: 18px 0;
+          font-family: Georgia, serif;
+          font-size: clamp(36px, 4.4vw, 58px);
+          font-weight: 400;
+          line-height: 1.12;
+        }
+
+        .mag-intro-main h2 em,
+        .mag-feature-content h2 em,
+        .mag-section-heading h2 em,
+        .mag-gallery-heading h2 em,
+        .mag-final-cta h2 em {
+          display: block;
+          color: var(--gold);
+          font-weight: 400;
+        }
+
+        .mag-intro-text,
+        .mag-feature-content > p:not(.mag-overline),
+        .mag-section-heading > p,
+        .mag-gallery-heading > p:not(.mag-overline),
+        .mag-final-cta > p:not(.mag-overline) {
+          color: var(--muted);
+          font-size: 12px;
+          line-height: 2;
+        }
+
+        .mag-underlined-button {
           display: inline-flex;
           align-items: center;
-          gap: 20px;
+          gap: 18px;
+          margin-top: 20px;
           padding: 0 0 8px;
-          border: none;
+          border: 0;
           border-bottom: 1px solid var(--gold);
           background: transparent;
           color: var(--brown);
-          font-size: 10px;
+          font-size: 9px;
           font-weight: 700;
-          letter-spacing: 1.5px;
-          transition: .3s;
+          letter-spacing: 1.4px;
         }
 
-        .academy-text-button span {
+        .mag-underlined-button span {
+          color: var(--gold);
           font-size: 17px;
-          color: var(--gold);
-          transition: transform .3s;
         }
 
-        .academy-text-button:hover {
-          color: var(--gold);
-        }
-
-        .academy-text-button:hover span {
-          transform: translate(4px,-3px);
-        }
-
-        /* STEP 01 HERO */
-
-        .academy-hero {
-          max-width: 1500px;
-          min-height: 620px;
-          margin: auto;
-          padding: 65px 7% 55px;
-          display: grid;
-          grid-template-columns: .92fr 1.08fr;
-          align-items: center;
-          gap: 7%;
-        }
-
-        .academy-hero-content {
+        .mag-intro-image {
           position: relative;
-          z-index: 1;
-          padding: 25px 0;
-          animation: academyFadeUp .8s ease both;
+          height: 340px;
         }
 
-        .academy-hero-content h1 {
-          margin: 25px 0 20px;
-          font-family: Georgia, serif;
-          font-size: clamp(52px, 6.2vw, 91px);
-          line-height: .98;
-          font-weight: 400;
-          letter-spacing: -3px;
+        .mag-intro-image span {
+          position: absolute;
+          bottom: 13px;
+          left: 13px;
+          padding: 10px 12px;
+          background: var(--ivory);
+          color: var(--brown);
+          font-size: 8px;
+          letter-spacing: 1px;
         }
 
-        .academy-hero-content h1 span {
-          display: block;
-          margin-top: 9px;
-          color: var(--gold);
-          font-style: italic;
-          font-size: .79em;
-          font-weight: 400;
-          letter-spacing: -2px;
+        /* FEATURE */
+
+        .mag-feature {
+          max-width: 1400px;
+          margin: auto;
+          padding: 105px 8%;
+          display: grid;
+          grid-template-columns: 1fr .9fr;
+          align-items: center;
+          gap: 10%;
         }
 
-        .academy-hero-description {
-          max-width: 440px;
-          color: var(--muted);
-          font-size: 14px;
-          line-height: 2;
-          margin: 25px 0 29px;
+        .mag-feature-image {
+          position: relative;
+          height: 490px;
         }
 
-        .academy-hero-note {
+        .mag-feature-image-caption {
+          position: absolute;
+          left: 0;
+          bottom: 20px;
+          padding: 12px 16px;
+          background: var(--ivory);
+          color: var(--brown);
+          font-size: 8px;
+          letter-spacing: 1.4px;
+        }
+
+        .mag-feature-content h2 {
+          font-size: clamp(36px, 4vw, 52px);
+        }
+
+        .mag-feature-points {
+          margin-top: 32px;
+          border-top: 1px solid var(--line);
+        }
+
+        .mag-feature-points > div {
           display: flex;
           align-items: center;
-          gap: 12px;
-          margin-top: 55px;
+          gap: 20px;
+          padding: 15px 0;
+          border-bottom: 1px solid var(--line);
         }
 
-        .academy-hero-note > span {
-          font-family: Georgia, serif;
-          font-size: 15px;
+        .mag-feature-points > div > span {
           color: var(--gold);
+          font-family: Georgia, serif;
+          font-size: 22px;
         }
 
-        .academy-hero-note div {
-          width: 45px;
-          height: 1px;
-          background: var(--gold);
+        .mag-feature-points p {
+          margin: 0;
         }
 
-        .academy-hero-note small {
+        .mag-feature-points strong,
+        .mag-feature-points small {
+          display: block;
+        }
+
+        .mag-feature-points strong {
+          font-family: Georgia, serif;
+          font-size: 18px;
+          font-weight: 400;
+        }
+
+        .mag-feature-points small {
+          margin-top: 5px;
           color: var(--muted);
-          font-size: 8px;
-          letter-spacing: 1.5px;
+          font-size: 10px;
         }
 
-        .academy-hero-visual {
+        /* EXPERTS */
+
+        .mag-experts {
+          padding: 95px 8%;
+          background: var(--sand);
+        }
+
+        .mag-section-heading {
+          max-width: 1300px;
+          margin: 0 auto 45px;
+          display: flex;
+          justify-content: space-between;
+          align-items: end;
+          gap: 35px;
+        }
+
+        .mag-section-heading h2 {
+          margin-bottom: 0;
+        }
+
+        .mag-section-heading > p {
+          max-width: 390px;
+        }
+
+        .mag-expert-grid {
+          max-width: 1250px;
+          margin: auto;
+          display: grid;
+          grid-template-columns: repeat(4, minmax(0, 1fr));
+          gap: 35px 25px;
+        }
+
+        .mag-expert-card {
+          min-width: 0;
+          text-align: center;
+          background: transparent;
+        }
+
+        .mag-expert-image {
           position: relative;
-          padding: 0 25px 25px 0;
-          animation: academyFadeIn 1s ease both;
-        }
-
-        .academy-hero-image-main {
-          height: 485px;
+          width: min(100%, 230px);
+          aspect-ratio: 1;
+          margin: 0 auto 22px;
+          padding: 7px;
           overflow: hidden;
-          background: var(--champagne);
+          border: 1px solid var(--gold);
+          border-radius: 50%;
+          background: var(--ivory);
+          transition: transform .4s, box-shadow .4s;
         }
 
-        .academy-hero-image-main img {
-          transition: transform 1s ease;
-        }
-
-        .academy-hero-visual:hover .academy-hero-image-main img {
-          transform: scale(1.035);
-        }
-
-        .academy-hero-image-main::after {
+        .mag-expert-image::after {
           content: "";
           position: absolute;
-          inset: 0 25px 25px 0;
-          border: 1px solid rgba(255,255,255,.5);
+          inset: 3px;
+          border: 1px solid rgba(184,148,98,.35);
+          border-radius: 50%;
           pointer-events: none;
         }
 
-        .academy-image-caption {
-          display: flex;
-          justify-content: space-between;
-          gap: 15px;
-          margin-top: 14px;
-          color: var(--muted);
-          font-size: 8px;
-          letter-spacing: 1.6px;
-        }
-
-        .academy-floating-label {
-          position: absolute;
-          left: -43px;
-          bottom: 90px;
-          display: flex;
-          align-items: center;
-          gap: 12px;
-          padding: 15px 20px;
-          background: var(--ivory);
-          box-shadow: 0 10px 30px rgba(87,68,56,.10);
-        }
-
-        .academy-floating-label > span {
-          color: var(--gold);
-          font-size: 28px;
-        }
-
-        .academy-floating-label strong {
-          display: block;
-          font-family: Georgia, serif;
-          font-size: 13px;
-          letter-spacing: 2px;
-        }
-
-        .academy-floating-label small {
-          display: block;
-          margin-top: 4px;
-          color: var(--muted);
-          font-size: 8px;
-          letter-spacing: 1px;
-        }
-
-        .academy-hero-side-text {
-          position: absolute;
-          top: 20px;
-          right: -15px;
-          writing-mode: vertical-rl;
-          color: var(--gold);
-          font-size: 8px;
-          letter-spacing: 3px;
-        }
-
-        /* INTRO STRIP */
-
-        .academy-intro-strip {
-          display: grid;
-          grid-template-columns: .65fr 1.5fr 1fr;
-          align-items: center;
-          gap: 35px;
-          padding: 48px 8%;
-          background: #EEE3D5;
-        }
-
-        .academy-intro-number {
-          color: var(--gold);
-          font-family: Georgia, serif;
-          font-size: 21px;
-        }
-
-        .academy-intro-number span {
-          display: block;
-          margin-top: 7px;
-          color: var(--muted);
-          font-family: Arial, sans-serif;
-          font-size: 8px;
-          letter-spacing: 1.5px;
-        }
-
-        .academy-intro-strip h2 {
-          margin: 0;
-          font-family: Georgia, serif;
-          font-size: clamp(25px, 3vw, 39px);
-          font-weight: 400;
-          line-height: 1.3;
-        }
-
-        .academy-intro-strip h2 em {
-          color: var(--gold);
-        }
-
-        .academy-intro-strip p {
-          color: var(--muted);
-          font-size: 12px;
-          line-height: 1.9;
-        }
-
-        /* HOME PHILOSOPHY */
-
-        .academy-home-philosophy {
-          max-width: 1300px;
-          margin: auto;
-          padding: 100px 7%;
-          display: grid;
-          grid-template-columns: 1fr .85fr;
-          align-items: center;
-          gap: 10%;
-        }
-
-        .academy-philosophy-image {
-          height: 420px;
-          position: relative;
-        }
-
-        .academy-philosophy-image img {
-          object-position: center;
-        }
-
-        .academy-image-stamp {
-          position: absolute;
-          right: -25px;
-          bottom: 25px;
-          display: flex;
-          flex-direction: column;
-          align-items: center;
-          justify-content: center;
-          width: 105px;
-          height: 105px;
+        .mag-expert-image img {
           border-radius: 50%;
-          border: 1px solid var(--gold);
-          background: var(--ivory);
-          color: var(--gold);
+          object-fit: cover;
+          transition: transform .7s;
         }
 
-        .academy-image-stamp span {
-          font-family: Georgia, serif;
-          font-size: 19px;
-          letter-spacing: 2px;
+        .mag-expert-card:hover .mag-expert-image {
+          transform: translateY(-5px);
+          box-shadow: 0 15px 35px rgba(87,68,56,.12);
         }
 
-        .academy-image-stamp small {
-          margin-top: 5px;
-          font-size: 6px;
-          letter-spacing: 1px;
+        .mag-expert-card:hover .mag-expert-image img {
+          transform: scale(1.07);
         }
 
-        .academy-philosophy-content h2,
-        .academy-story-content h2,
-        .academy-learning-heading h2,
-        .academy-educator-content h2,
-        .academy-student-heading h2 {
-          margin: 22px 0;
-          font-family: Georgia, serif;
-          font-size: clamp(36px, 4vw, 54px);
-          font-weight: 400;
-          line-height: 1.15;
-          letter-spacing: -1px;
+        .mag-expert-info {
+          padding: 0 8px;
         }
 
-        .academy-philosophy-content h2 em,
-        .academy-story-content h2 em,
-        .academy-learning-heading h2 em,
-        .academy-educator-content h2 em,
-        .academy-student-heading h2 em {
-          display: block;
-          color: var(--gold);
-          font-weight: 400;
-        }
-
-        .academy-philosophy-content > p,
-        .academy-story-content > p,
-        .academy-educator-content > p,
-        .academy-student-heading > p {
-          color: var(--muted);
-          font-size: 13px;
-          line-height: 2;
-          margin-bottom: 27px;
-        }
-
-        /* HOME CTA */
-
-        .academy-home-cta {
-          padding: 75px 20px;
-          text-align: center;
-          background: #EEE3D5;
-        }
-
-        .academy-home-cta > span,
-        .academy-next-section > span {
+        .mag-expert-info > p:first-child {
+          margin: 0 0 9px;
           color: var(--gold);
           font-size: 9px;
-          font-weight: 700;
-          letter-spacing: 3px;
+          letter-spacing: 1.5px;
+          text-transform: uppercase;
         }
 
-        .academy-home-cta h2,
-        .academy-next-section h2 {
-          margin: 18px 0 27px;
-          font-family: Georgia, serif;
-          font-size: clamp(34px, 4.5vw, 55px);
-          font-weight: 400;
-          line-height: 1.2;
-        }
-
-        .academy-home-cta h2 em,
-        .academy-next-section h2 em {
-          color: var(--gold);
-        }
-
-        .academy-outline-button {
-          display: inline-flex;
-          align-items: center;
-          gap: 25px;
-          padding: 14px 23px;
-          border: 1px solid var(--gold);
-          background: transparent;
-          color: var(--brown);
-          font-size: 10px;
-          letter-spacing: 1px;
-          transition: .3s;
-        }
-
-        .academy-outline-button:hover {
-          background: var(--brown);
-          color: white;
-          border-color: var(--brown);
-        }
-
-        /* STEP 02 HEADING */
-
-        .academy-explore {
-          animation: academyFadeUp .6s ease both;
-        }
-
-        .academy-page-heading {
-          padding: 85px 20px 65px;
-          text-align: center;
-          background: #EEE3D5;
-        }
-
-        .academy-page-heading .academy-eyebrow {
-          justify-content: center;
-        }
-
-        .academy-page-heading h1 {
-          max-width: 850px;
-          margin: 25px auto 18px;
-          font-family: Georgia, serif;
-          font-size: clamp(42px, 5.5vw, 70px);
-          font-weight: 400;
-          line-height: 1.1;
-        }
-
-        .academy-page-heading h1 em {
-          color: var(--gold);
-        }
-
-        .academy-page-heading p {
-          max-width: 580px;
-          margin: auto;
-          color: var(--muted);
-          font-size: 13px;
-          line-height: 1.9;
-        }
-
-        /* STORY */
-
-        .academy-story-section {
-          max-width: 1300px;
-          margin: auto;
-          padding: 100px 7%;
-          display: grid;
-          grid-template-columns: .9fr 1fr;
-          align-items: center;
-          gap: 10%;
-        }
-
-        .academy-story-content > p {
-          max-width: 490px;
-        }
-
-        .academy-story-visual {
-          position: relative;
-          height: 450px;
-        }
-
-        .academy-story-visual img {
-          object-position: center;
-        }
-
-        .academy-story-vertical {
-          position: absolute;
-          right: -34px;
-          top: 50%;
-          writing-mode: vertical-rl;
-          transform: translateY(-50%);
-          padding: 14px 10px;
-          background: var(--gold);
-          color: white;
-          font-size: 8px;
-          letter-spacing: 2px;
-        }
-
-        /* LEARNING */
-
-        .academy-learning-section {
-          padding: 90px 7%;
-          background: #EEE3D5;
-        }
-
-        .academy-learning-heading {
-          max-width: 750px;
-          margin: 0 auto 45px;
-          text-align: center;
-        }
-
-        .academy-learning-heading .academy-section-label {
-          justify-content: center;
-        }
-
-        .academy-learning-heading h2 {
-          font-size: clamp(34px, 4vw, 48px);
-        }
-
-        .academy-learning-heading > p {
-          color: var(--muted);
-          font-size: 13px;
-          line-height: 1.9;
-        }
-
-        .academy-learning-grid {
-          max-width: 1150px;
-          margin: auto;
-          display: grid;
-          grid-template-columns: repeat(3, 1fr);
-          gap: 18px;
-        }
-
-        .academy-learning-card {
-          position: relative;
-          min-height: 235px;
-          padding: 32px 28px;
-          background: var(--ivory);
-          border: 1px solid rgba(184,148,98,.18);
-          transition: .35s;
-        }
-
-        .academy-learning-card:hover {
-          transform: translateY(-7px);
-          box-shadow: 0 15px 35px rgba(87,68,56,.08);
-        }
-
-        .academy-card-number {
-          position: absolute;
-          top: 20px;
-          right: 23px;
-          color: #CBB99F;
-          font-family: Georgia, serif;
-          font-size: 17px;
-        }
-
-        .academy-learning-icon {
-          margin-bottom: 22px;
-          color: var(--gold);
-          font-size: 30px;
-        }
-
-        .academy-learning-card h3 {
-          margin: 0 0 12px;
+        .mag-expert-info h3 {
+          margin: 8px 0;
           font-family: Georgia, serif;
           font-size: 23px;
           font-weight: 400;
         }
 
-        .academy-learning-card p {
+        .mag-expert-info > small {
+          color: var(--muted);
+          font-size: 10px;
+        }
+
+        .mag-expert-info .mag-expert-bio {
+          margin-top: 12px;
+          color: var(--muted);
+          font-size: 11px;
+          line-height: 1.8;
+        }
+
+        /* COURSES */
+
+        .mag-courses {
+          padding: 90px 7%;
+          background: var(--cream);
+        }
+
+        .mag-courses-banner {
+          max-width: 1300px;
+          margin: 0 auto 75px;
+          display: grid;
+          grid-template-columns: 1fr .8fr;
+          align-items: center;
+          gap: 9%;
+        }
+
+        .mag-courses-banner h2 {
+          margin: 20px 0;
+          font-family: Georgia, serif;
+          font-size: clamp(39px, 4.5vw, 60px);
+          font-weight: 400;
+          line-height: 1.1;
+        }
+
+        .mag-courses-banner h2 em {
+          display: block;
+          color: var(--gold);
+        }
+
+        .mag-banner-text {
+          max-width: 400px;
           color: var(--muted);
           font-size: 12px;
           line-height: 1.9;
         }
 
-        /* EDUCATORS */
-
-        .academy-educators-section {
-          max-width: 1300px;
-          margin: auto;
-          padding: 100px 7%;
-          display: grid;
-          grid-template-columns: 1fr .85fr;
-          align-items: center;
-          gap: 10%;
-        }
-
-        .academy-educator-image {
-          height: 390px;
-        }
-
-        /* STUDENT GALLERY */
-
-        .academy-student-section {
-          padding: 85px 7%;
-          background: #EEE3D5;
-        }
-
-        .academy-student-heading {
-          max-width: 750px;
-          margin: 0 auto 40px;
-          text-align: center;
-        }
-
-        .academy-student-heading .academy-section-label {
-          justify-content: center;
-        }
-
-        .academy-student-heading h2 {
-          font-size: clamp(34px, 4vw, 48px);
-        }
-
-        .academy-student-gallery {
-          max-width: 1150px;
-          margin: auto;
-          display: grid;
-          grid-template-columns: 1.15fr 1fr 1fr;
-          align-items: start;
-          gap: 18px;
-        }
-
-        .academy-gallery-image {
-          position: relative;
-          height: 280px;
-          overflow: hidden;
-          background: var(--champagne);
-        }
-
-        .academy-gallery-image.gallery-tall {
-          height: 360px;
-        }
-
-        .academy-gallery-image img {
-          transition: transform .7s ease;
-        }
-
-        .academy-gallery-image:hover img {
-          transform: scale(1.06);
-        }
-
-        .academy-gallery-image span {
-          position: absolute;
-          left: 13px;
-          bottom: 13px;
-          padding: 9px 12px;
-          background: rgba(255,252,247,.92);
-          color: var(--brown);
-          font-size: 8px;
-          letter-spacing: 1.3px;
-        }
-
-        /* NEXT SECTION */
-
-        .academy-next-section {
-          padding: 85px 20px;
-          text-align: center;
-        }
-
-        .academy-next-section h2 {
-          max-width: 700px;
-          margin: 20px auto;
-        }
-
-        .academy-next-section p {
-          max-width: 510px;
-          margin: 0 auto 28px;
-          color: var(--muted);
-          font-size: 13px;
-          line-height: 1.9;
-        }
-
-        /* STEP 03 COURSES */
-
-        .academy-courses-page {
-          padding-bottom: 65px;
-          animation: academyFadeUp .6s ease both;
-        }
-
-        .academy-courses-hero {
-          max-width: 1400px;
-          margin: auto;
-          padding: 70px 7%;
-          display: grid;
-          grid-template-columns: 1fr .8fr;
-          align-items: center;
-          gap: 8%;
-        }
-
-        .academy-courses-hero h1 {
-          margin: 25px 0 18px;
-          font-family: Georgia, serif;
-          font-size: clamp(43px, 5vw, 68px);
-          line-height: 1.1;
-          font-weight: 400;
-        }
-
-        .academy-courses-hero h1 em {
-          display: block;
-          color: var(--gold);
-        }
-
-        .academy-courses-hero p {
-          max-width: 430px;
-          color: var(--muted);
-          font-size: 13px;
-          line-height: 1.9;
-        }
-
-        .academy-courses-hero-image {
+        .mag-banner-image {
           height: 300px;
           overflow: hidden;
         }
 
-        .academy-courses-heading {
-          max-width: 1250px;
-          margin: 30px auto 35px;
-          padding: 0 7%;
+        .mag-banner-image img {
+          transition: transform .7s;
+        }
+
+        .mag-banner-image:hover img {
+          transform: scale(1.05);
+        }
+
+        .mag-course-heading {
+          max-width: 1300px;
+          margin: auto auto 35px;
           display: flex;
-          align-items: end;
           justify-content: space-between;
+          align-items: end;
           gap: 20px;
         }
 
-        .academy-courses-heading h2 {
-          margin: 17px 0 0;
+        .mag-course-heading h2 {
+          margin: 12px 0 0;
           font-family: Georgia, serif;
-          font-size: clamp(30px, 4vw, 45px);
+          font-size: 43px;
           font-weight: 400;
         }
 
-        .academy-courses-heading h2 em {
-          color: var(--gold);
-        }
-
-        .academy-course-count {
+        .mag-course-heading > span {
           color: var(--gold);
           font-size: 9px;
-          font-weight: 700;
           letter-spacing: 2px;
-          white-space: nowrap;
         }
 
-        /* COURSE CARDS */
-
-        .academy-course-grid {
-          max-width: 1250px;
+        .mag-course-grid {
+          max-width: 1300px;
           margin: auto;
-          padding: 0 7%;
           display: grid;
           grid-template-columns: repeat(3, minmax(0, 1fr));
-          gap: 25px;
+          gap: 27px;
         }
 
-        .academy-course-card {
+        .mag-course-card {
           min-width: 0;
+          border: 1px solid var(--line);
+          border-top: 2px solid var(--gold);
           background: var(--ivory);
-          border: 1px solid rgba(87,68,56,.10);
           transition: transform .35s, box-shadow .35s;
         }
 
-        .academy-course-card:hover {
+        .mag-course-card:hover {
           transform: translateY(-7px);
-          box-shadow: 0 18px 40px rgba(87,68,56,.10);
+          box-shadow: 0 18px 38px rgba(87,68,56,.10);
         }
 
-        .academy-course-image {
+        .mag-course-image {
           position: relative;
-          height: 245px;
+          height: 250px;
           overflow: hidden;
-          background: var(--champagne);
+          background: var(--sand);
         }
 
-        .academy-course-image img {
-          transition: transform .7s ease;
+        .mag-course-image img {
+          transition: transform .7s;
         }
 
-        .academy-course-card:hover .academy-course-image img {
+        .mag-course-card:hover .mag-course-image img {
           transform: scale(1.06);
         }
 
-        .academy-course-index {
-          position: absolute;
-          top: 13px;
-          left: 13px;
-          padding: 8px 11px;
-          background: rgba(255,252,247,.94);
-          color: var(--gold);
-          font-family: Georgia, serif;
-          font-size: 13px;
+        .mag-course-details {
+          padding: 23px;
         }
 
-        .academy-course-image-icon {
-          position: absolute;
-          right: 13px;
-          bottom: 13px;
-          width: 34px;
-          height: 34px;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          border-radius: 50%;
-          background: var(--ivory);
-          color: var(--gold);
-          font-size: 18px;
-        }
-
-        .academy-course-content {
-          padding: 23px 21px 24px;
-        }
-
-        .academy-course-topline {
+        .mag-course-label {
           display: flex;
           justify-content: space-between;
           color: var(--gold);
@@ -1720,20 +1329,19 @@ export default function BeautyAcademy() {
           letter-spacing: 1.4px;
         }
 
-        .academy-course-content h3 {
+        .mag-course-details h3 {
           min-height: 55px;
-          margin: 16px 0 9px;
+          margin: 17px 0 10px;
           font-family: Georgia, serif;
-          font-size: 24px;
+          font-size: 25px;
           font-weight: 400;
           line-height: 1.25;
         }
 
-        .academy-course-content > p {
+        .mag-course-details > p {
           min-height: 65px;
-          margin: 0 0 20px;
           color: var(--muted);
-          font-size: 12px;
+          font-size: 11px;
           line-height: 1.8;
           display: -webkit-box;
           -webkit-line-clamp: 3;
@@ -1741,119 +1349,209 @@ export default function BeautyAcademy() {
           overflow: hidden;
         }
 
-        .academy-course-meta {
+        .mag-course-meta {
           display: flex;
-          align-items: center;
           justify-content: space-between;
           gap: 12px;
           padding: 17px 0;
+          margin-top: 15px;
           border-top: 1px solid var(--line);
           border-bottom: 1px solid var(--line);
         }
 
-        .academy-course-meta small {
+        .mag-course-meta small,
+        .mag-course-meta strong {
           display: block;
+        }
+
+        .mag-course-meta small {
           margin-bottom: 7px;
           color: var(--muted);
           font-size: 8px;
-          letter-spacing: 1.3px;
+          letter-spacing: 1px;
         }
 
-        .academy-course-meta strong {
+        .mag-course-meta strong {
           font-family: Georgia, serif;
-          font-size: 20px;
+          font-size: 19px;
           font-weight: 400;
         }
 
-        .academy-course-button {
+        .mag-course-link {
           display: flex;
-          align-items: center;
           justify-content: space-between;
-          gap: 15px;
+          align-items: center;
           margin-top: 19px;
-          padding: 13px 15px;
+          padding: 14px 16px;
           background: var(--brown);
           color: white;
           text-decoration: none;
-          font-size: 10px;
-          letter-spacing: 1px;
+          font-size: 9px;
+          letter-spacing: 1.3px;
           transition: .3s;
         }
 
-        .academy-course-button span {
-          font-size: 17px;
-          transition: transform .3s;
-        }
-
-        .academy-course-button:hover {
+        .mag-course-link:hover {
           background: var(--gold);
-          color: white;
         }
 
-        .academy-course-button:hover span {
-          transform: translate(3px,-3px);
+        .mag-course-link span {
+          font-size: 16px;
         }
 
-        /* LOADING / EMPTY */
+        /* GALLERY */
 
-        .academy-course-status {
-          min-height: 260px;
-          display: flex;
-          flex-direction: column;
-          align-items: center;
-          justify-content: center;
-          gap: 12px;
-          padding: 30px 15px;
+        .mag-gallery {
+          padding: 90px 8%;
+          background: var(--sand);
+        }
+
+        .mag-gallery-heading {
+          max-width: 700px;
+          margin: 0 auto 45px;
           text-align: center;
         }
 
-        .academy-course-status > span {
+        .mag-gallery-heading h2 {
+          font-size: clamp(35px, 4vw, 50px);
+        }
+
+        .mag-gallery-grid {
+          max-width: 1250px;
+          margin: auto;
+          display: grid;
+          grid-template-columns: 1.2fr 1fr 1fr;
+          align-items: start;
+          gap: 18px;
+        }
+
+        .mag-gallery-item {
+          position: relative;
+          height: 290px;
+          overflow: hidden;
+          background: var(--cream);
+        }
+
+        .mag-gallery-large {
+          height: 380px;
+        }
+
+        .mag-gallery-item img {
+          transition: transform .7s;
+        }
+
+        .mag-gallery-item:hover img {
+          transform: scale(1.05);
+        }
+
+        .mag-gallery-item span {
+          position: absolute;
+          bottom: 13px;
+          left: 13px;
+          padding: 10px 12px;
+          background: var(--ivory);
+          color: var(--brown);
+          font-size: 8px;
+          letter-spacing: 1.2px;
+        }
+
+        /* FINAL CTA */
+
+        .mag-final-cta {
+          padding: 95px 20px;
+          text-align: center;
+          background: var(--cream);
+        }
+
+        .mag-final-cta h2 {
+          margin: 20px auto;
+          font-size: clamp(42px, 5vw, 65px);
+        }
+
+        .mag-final-cta > p:not(.mag-overline) {
+          max-width: 480px;
+          margin: 0 auto 25px;
+        }
+
+        /* FOOTER */
+
+        .mag-footer {
+          min-height: 100px;
+          padding: 22px 7%;
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          gap: 20px;
+          background: var(--ivory);
+          border-top: 1px solid var(--line);
+        }
+
+        .mag-footer-brand {
+          display: flex;
+          align-items: center;
+          gap: 12px;
+        }
+
+        .mag-footer-brand > span {
           color: var(--gold);
+          font-family: Georgia, serif;
           font-size: 35px;
         }
 
-        .academy-course-status h3 {
+        .mag-footer > p,
+        .mag-footer > button {
+          color: var(--muted);
+          font-size: 8px;
+          letter-spacing: 1.5px;
+        }
+
+        .mag-footer > button {
+          border: 0;
+          background: transparent;
+          cursor: pointer;
+        }
+
+        /* LOADING */
+
+        .mag-empty {
+          min-height: 220px;
+          display: flex;
+          flex-direction: column;
+          justify-content: center;
+          align-items: center;
+          gap: 12px;
+          text-align: center;
+        }
+
+        .mag-empty > span {
+          color: var(--gold);
+          font-size: 30px;
+        }
+
+        .mag-empty h3 {
           font-family: Georgia, serif;
-          font-size: 24px;
+          font-size: 23px;
           font-weight: 400;
         }
 
-        .academy-course-status p {
+        .mag-empty p {
           color: var(--muted);
-          font-size: 13px;
+          font-size: 12px;
         }
 
-        .academy-loader {
-          width: 34px;
-          height: 34px;
+        .mag-loader {
+          width: 32px;
+          height: 32px;
           border: 2px solid #E8D9C6;
           border-top-color: var(--gold);
           border-radius: 50%;
-          animation: academySpin .8s linear infinite;
+          animation: magSpin .8s linear infinite;
         }
 
-        .academy-courses-footer {
-          max-width: 1250px;
-          margin: 50px auto 0;
-          padding: 0 7%;
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          gap: 20px;
-        }
-
-        .academy-courses-footer > span {
-          color: var(--gold);
-          font-size: 8px;
-          letter-spacing: 2px;
-        }
-
-        /* ANIMATIONS */
-
-        @keyframes academyFadeUp {
+        @keyframes magRise {
           from {
             opacity: 0;
-            transform: translateY(22px);
+            transform: translateY(25px);
           }
           to {
             opacity: 1;
@@ -1861,280 +1559,271 @@ export default function BeautyAcademy() {
           }
         }
 
-        @keyframes academyFadeIn {
-          from { opacity: 0; }
-          to { opacity: 1; }
-        }
-
-        @keyframes academySpin {
-          to { transform: rotate(360deg); }
+        @keyframes magSpin {
+          to {
+            transform: rotate(360deg);
+          }
         }
 
         /* TABLET */
 
         @media(max-width: 1000px) {
-
-          .academy-hero {
-            gap: 5%;
-            padding-left: 5%;
-            padding-right: 5%;
+          .mag-nav-inner {
+            padding: 0 4%;
           }
 
-          .academy-hero-image-main {
-            height: 420px;
+          .mag-nav-links {
+            gap: 14px;
           }
 
-          .academy-hero-content h1 {
-            font-size: clamp(48px, 6vw, 68px);
+          .mag-nav-links button {
+            font-size: 9px;
           }
 
-          .academy-intro-strip {
-            grid-template-columns: .5fr 1.5fr;
+          .mag-intro {
+            grid-template-columns: .3fr 1fr .8fr;
+            gap: 4%;
+            padding: 75px 6%;
           }
 
-          .academy-intro-strip p {
-            grid-column: 2;
-            margin-top: -10px;
+          .mag-expert-grid {
+            grid-template-columns: repeat(3, minmax(0, 1fr));
           }
-
-          .academy-course-grid {
-            grid-template-columns: repeat(2, minmax(0, 1fr));
-          }
-
-          .academy-course-image {
-            height: 250px;
-          }
-
         }
 
         /* MOBILE */
 
         @media(max-width: 700px) {
-
-          .academy-progress {
-            padding: 13px 4%;
+          .mag-nav-inner {
+            min-height: 68px;
           }
 
-          .academy-progress-inner {
+          .mag-menu-toggle {
+            display: block;
+          }
+
+          .mag-nav-links {
+            position: absolute;
+            top: 68px;
+            left: 0;
+            right: 0;
+            display: none;
             flex-direction: column;
-            gap: 13px;
+            align-items: stretch;
+            gap: 0;
+            padding: 12px 6% 20px;
+            background: var(--ivory);
+            border-bottom: 1px solid var(--line);
+            box-shadow: 0 12px 20px rgba(87,68,56,.08);
           }
 
-          .academy-progress-brand {
-            align-self: flex-start;
+          .mag-nav-links.show {
+            display: flex;
           }
 
-          .academy-progress-steps {
+          .mag-nav-links button {
             width: 100%;
-            justify-content: space-between;
-            gap: 7px;
+            padding: 14px 0;
+            text-align: left;
+            border-bottom: 1px solid var(--line);
+            font-size: 11px;
           }
 
-          .academy-progress-steps button {
-            flex-direction: column;
-            gap: 4px;
+          .mag-nav-links .mag-nav-cta {
+            margin-top: 12px;
+            padding: 14px;
             text-align: center;
           }
 
-          .academy-progress-steps button small {
-            font-size: 8px;
+          .mag-cover {
+            min-height: 690px;
+            background-position: 62% center;
           }
 
-          .academy-progress-line {
-            width: 16px;
+          .mag-cover-overlay {
+            background: linear-gradient(
+              90deg,
+              rgba(248,243,235,.95),
+              rgba(248,243,235,.78) 55%,
+              rgba(248,243,235,.30)
+            );
           }
 
-          .academy-hero {
+          .mag-cover-content {
+            padding: 85px 7% 115px;
+          }
+
+          .mag-cover-content h1 {
+            font-size: clamp(65px, 16vw, 95px);
+            letter-spacing: -5px;
+          }
+
+          .mag-cover-content h1 em {
+            letter-spacing: -3px;
+          }
+
+          .mag-cover-description p {
+            font-size: 12px;
+          }
+
+          .mag-cover-bottom {
+            padding: 15px 5%;
+            font-size: 6px;
+            letter-spacing: .8px;
+          }
+
+          .mag-cover-bottom button {
+            font-size: 6px;
+          }
+
+          .mag-intro {
             grid-template-columns: 1fr;
-            padding: 55px 6% 45px;
-            gap: 35px;
+            gap: 22px;
+            padding: 60px 7%;
           }
 
-          .academy-hero-content {
-            padding: 0;
+          .mag-intro-side {
+            display: flex;
+            align-items: center;
+            gap: 12px;
           }
 
-          .academy-hero-content h1 {
-            font-size: clamp(48px, 12vw, 68px);
-            letter-spacing: -2px;
-          }
-
-          .academy-hero-description {
-            font-size: 13px;
-          }
-
-          .academy-hero-note {
-            margin-top: 35px;
-          }
-
-          .academy-hero-visual {
-            padding-right: 10px;
-          }
-
-          .academy-hero-image-main {
-            height: 380px;
-          }
-
-          .academy-floating-label {
-            left: -5px;
-            bottom: 65px;
-            padding: 11px 14px;
-          }
-
-          .academy-hero-side-text {
-            right: -4px;
-          }
-
-          .academy-intro-strip {
-            grid-template-columns: 1fr;
-            gap: 15px;
-            padding: 38px 7%;
-          }
-
-          .academy-intro-strip p {
-            grid-column: auto;
+          .mag-intro-side div {
+            width: 30px;
             margin: 0;
           }
 
-          .academy-home-philosophy,
-          .academy-story-section,
-          .academy-educators-section {
-            grid-template-columns: 1fr;
-            padding: 65px 7%;
-            gap: 35px;
+          .mag-intro-side small {
+            display: none;
           }
 
-          .academy-philosophy-image,
-          .academy-story-visual {
-            height: 330px;
-          }
-
-          .academy-image-stamp {
-            right: -10px;
-            width: 85px;
-            height: 85px;
-          }
-
-          .academy-image-stamp span {
-            font-size: 16px;
-          }
-
-          .academy-learning-section,
-          .academy-student-section {
-            padding: 65px 6%;
-          }
-
-          .academy-learning-grid {
-            grid-template-columns: 1fr;
-            gap: 13px;
-          }
-
-          .academy-learning-card {
-            min-height: 190px;
-          }
-
-          .academy-educator-image {
+          .mag-intro-image {
             height: 300px;
           }
 
-          .academy-student-gallery {
+          .mag-feature {
+            grid-template-columns: 1fr;
+            gap: 35px;
+            padding: 65px 7%;
+          }
+
+          .mag-feature-image {
+            height: 350px;
+          }
+
+          .mag-experts,
+          .mag-gallery {
+            padding: 65px 6%;
+          }
+
+          .mag-section-heading {
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 12px;
+          }
+
+          .mag-section-heading h2 {
+            font-size: 40px;
+          }
+
+          .mag-expert-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 30px 15px;
+          }
+
+          .mag-expert-image {
+            width: min(100%, 190px);
+          }
+
+          .mag-expert-info h3 {
+            font-size: 19px;
+          }
+
+          .mag-expert-info .mag-expert-bio {
+            font-size: 10px;
+          }
+
+          .mag-courses {
+            padding: 65px 6%;
+          }
+
+          .mag-courses-banner {
+            grid-template-columns: 1fr;
+            gap: 25px;
+            margin-bottom: 55px;
+          }
+
+          .mag-banner-image {
+            height: 240px;
+          }
+
+          .mag-course-heading h2 {
+            font-size: 35px;
+          }
+
+          .mag-course-grid {
+            grid-template-columns: 1fr;
+            max-width: 450px;
+          }
+
+          .mag-course-image {
+            height: 250px;
+          }
+
+          .mag-course-details h3,
+          .mag-course-details > p {
+            min-height: auto;
+          }
+
+          .mag-gallery-grid {
             grid-template-columns: 1fr 1fr;
             gap: 12px;
           }
 
-          .academy-gallery-image,
-          .academy-gallery-image.gallery-tall {
+          .mag-gallery-item,
+          .mag-gallery-large {
             height: 230px;
           }
 
-          .academy-gallery-image.gallery-tall {
+          .mag-gallery-large {
             grid-column: span 2;
             height: 300px;
           }
 
-          .academy-home-cta,
-          .academy-next-section {
-            padding: 60px 7%;
+          .mag-final-cta {
+            padding: 70px 7%;
           }
 
-          .academy-page-heading {
-            padding: 60px 7%;
+          .mag-footer {
+            flex-wrap: wrap;
+            padding: 22px 6%;
           }
 
-          .academy-page-heading h1 {
-            font-size: 42px;
+          .mag-footer > p {
+            order: 3;
+            width: 100%;
+            text-align: center;
           }
-
-          .academy-courses-hero {
-            grid-template-columns: 1fr;
-            padding: 55px 7%;
-            gap: 25px;
-          }
-
-          .academy-courses-hero-image {
-            height: 250px;
-          }
-
-          .academy-courses-heading {
-            align-items: flex-start;
-            flex-direction: column;
-            padding: 0 7%;
-            margin-top: 20px;
-          }
-
-          .academy-course-grid {
-            grid-template-columns: 1fr;
-            max-width: 450px;
-            padding: 0 7%;
-            gap: 22px;
-          }
-
-          .academy-course-image {
-            height: 260px;
-          }
-
-          .academy-course-content h3 {
-            min-height: auto;
-          }
-
-          .academy-course-content > p {
-            min-height: auto;
-          }
-
-          .academy-courses-footer {
-            padding: 0 7%;
-          }
-
         }
 
         @media(max-width: 380px) {
-
-          .academy-progress-steps button small {
-            font-size: 7px;
+          .mag-expert-grid {
+            grid-template-columns: 1fr;
           }
 
-          .academy-progress-line {
-            width: 9px;
+          .mag-expert-image {
+            width: 220px;
           }
 
-          .academy-hero-image-main {
-            height: 310px;
+          .mag-cover-content h1 {
+            font-size: 62px;
           }
-
-          .academy-hero-content h1 {
-            font-size: 45px;
-          }
-
-          .academy-course-image {
-            height: 220px;
-          }
-
         }
 
         @media(prefers-reduced-motion: reduce) {
-          .elora-academy *,
-          .elora-academy *::before,
-          .elora-academy *::after {
+          .elora-magazine *,
+          .elora-magazine *::before,
+          .elora-magazine *::after {
             animation-duration: .01ms !important;
             transition-duration: .01ms !important;
           }
