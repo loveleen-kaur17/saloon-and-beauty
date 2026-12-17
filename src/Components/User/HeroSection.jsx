@@ -205,7 +205,7 @@ export default function HeroSection() {
           color: var(--primary);
           font-family: var(--font-serif);
           font-style: italic;
-          font-size: 18px;
+          font-size: 19px;
           font-weight: 500;
           margin-bottom: 16px;
         }
@@ -219,7 +219,7 @@ export default function HeroSection() {
         .elora-hero-title {
           font-family: var(--font-serif);
           color: var(--brown);
-          font-size: clamp(38px, 4.6vw, 64px);
+          font-size: clamp(40px, 4.8vw, 68px);
           line-height: 1.1;
           font-weight: 600;
           letter-spacing: -0.025em;
@@ -237,7 +237,7 @@ export default function HeroSection() {
           max-width: 510px;
           color: var(--text);
           opacity: 0.88;
-          font-size: 16.5px;
+          font-size: 17.5px;
           line-height: 1.8;
           margin: 0 0 28px;
         }
@@ -255,7 +255,7 @@ export default function HeroSection() {
           gap: 7px;
           padding: 10px 6px;
           color: var(--primary);
-          font-size: 14.5px;
+          font-size: 15.5px;
           font-weight: 600;
           text-decoration: none;
           border-bottom: 1px solid rgba(214, 163, 84, 0.45);

@@ -1,15 +1,14 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import Lenis from "lenis";
-import gsap from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
 import {
   ArrowRight,
   Award,
-  BookOpen,
+  ChevronLeft,
+  ChevronRight,
   Clock,
   GraduationCap,
   Sparkles,
+  User,
   Users,
 } from "lucide-react";
 
@@ -20,8 +19,6 @@ import {
   AllServices,
   GetAllInstructors,
 } from "../../services/AdminService";
-
-gsap.registerPlugin(ScrollTrigger);
 
 export default function Home() {
   const [services, setServices] = useState([]);
@@ -34,33 +31,106 @@ export default function Home() {
   const [trainers, setTrainers] = useState([]);
   const [loadingTrainers, setLoadingTrainers] = useState(true);
 
-  // Smooth scrolling via Lenis (respects reduced motion)
+  // Services carousel state
+  const [serviceIndex, setServiceIndex] = useState(0);
+  const [cardsPerView, setCardsPerView] = useState(() => {
+    if (typeof window === "undefined") return 3;
+    if (window.innerWidth < 680) return 1;
+    if (window.innerWidth < 1060) return 2;
+    return 3;
+  });
+  const [isCarouselPaused, setIsCarouselPaused] = useState(false);
+  const touchStartX = useRef(null);
+
+  // Courses carousel state (independent from Trainers column)
+  const [courseIndex, setCourseIndex] = useState(0);
+  const [coursesPerView, setCoursesPerView] = useState(() => {
+    if (typeof window === "undefined") return 3;
+    if (window.innerWidth < 680) return 1;
+    if (window.innerWidth < 1180) return 2;
+    return 3;
+  });
+  const courseTouchStartX = useRef(null);
+
   useEffect(() => {
+    const updateViewCount = () => {
+      const w = window.innerWidth;
+      setCardsPerView(w < 680 ? 1 : w < 1060 ? 2 : 3);
+      setCoursesPerView(w < 680 ? 1 : w < 1180 ? 2 : 3);
+    };
+    window.addEventListener("resize", updateViewCount, { passive: true });
+    return () => window.removeEventListener("resize", updateViewCount);
+  }, []);
+
+  const maxCourseIndex = Math.max(0, courses.length - coursesPerView);
+  const safeCourseIndex = Math.min(courseIndex, maxCourseIndex);
+
+  const handlePrevCourse = () => {
+    if (maxCourseIndex <= 0) return;
+    setCourseIndex((prev) => (prev <= 0 ? maxCourseIndex : prev - 1));
+  };
+
+  const handleNextCourse = () => {
+    if (maxCourseIndex <= 0) return;
+    setCourseIndex((prev) => (prev >= maxCourseIndex ? 0 : prev + 1));
+  };
+
+  const handleCourseTouchStart = (e) => {
+    courseTouchStartX.current = e.touches[0].clientX;
+  };
+
+  const handleCourseTouchEnd = (e) => {
+    if (courseTouchStartX.current === null) return;
+    const diff = courseTouchStartX.current - e.changedTouches[0].clientX;
+    if (Math.abs(diff) > 42) {
+      if (diff > 0) handleNextCourse();
+      else handlePrevCourse();
+    }
+    courseTouchStartX.current = null;
+  };
+
+  const maxServiceIndex = Math.max(0, services.length - cardsPerView);
+  const safeServiceIndex = Math.min(serviceIndex, maxServiceIndex);
+
+  useEffect(() => {
+    if (maxServiceIndex <= 0 || isCarouselPaused) return undefined;
     const prefersReduced =
       typeof window !== "undefined" &&
       window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
-
     if (prefersReduced) return undefined;
 
-    const lenis = new Lenis({
-      duration: 1.0,
-      smoothWheel: true,
-    });
+    const timer = setInterval(() => {
+      setServiceIndex((prev) => (prev >= maxServiceIndex ? 0 : prev + 1));
+    }, 4500);
 
-    lenis.on("scroll", ScrollTrigger.update);
+    return () => clearInterval(timer);
+  }, [maxServiceIndex, isCarouselPaused]);
 
-    let rafId;
-    const raf = (time) => {
-      lenis.raf(time);
-      rafId = requestAnimationFrame(raf);
-    };
-    rafId = requestAnimationFrame(raf);
+  const handlePrevService = () => {
+    if (maxServiceIndex <= 0) return;
+    setServiceIndex((prev) => (prev <= 0 ? maxServiceIndex : prev - 1));
+  };
 
-    return () => {
-      cancelAnimationFrame(rafId);
-      lenis.destroy();
-    };
-  }, []);
+  const handleNextService = () => {
+    if (maxServiceIndex <= 0) return;
+    setServiceIndex((prev) => (prev >= maxServiceIndex ? 0 : prev + 1));
+  };
+
+  const handleTouchStart = (e) => {
+    touchStartX.current = e.touches[0].clientX;
+    setIsCarouselPaused(true);
+  };
+
+  const handleTouchEnd = (e) => {
+    if (touchStartX.current === null) return;
+    const diff = touchStartX.current - e.changedTouches[0].clientX;
+    if (Math.abs(diff) > 42) {
+      if (diff > 0) handleNextService();
+      else handlePrevService();
+    }
+    touchStartX.current = null;
+    setIsCarouselPaused(false);
+  };
 
   // Fetch live backend data for Homepage sections
   useEffect(() => {
@@ -295,25 +365,58 @@ export default function Home() {
         </div>
       </section>
 
-      {/* 3. OUR SERVICES SECTION (LIVE BACKEND DATA) */}
+      {/* 3. OUR SERVICES SECTION (LIVE BACKEND CAROUSEL) */}
       <section className="up-section up-section-alt elora-home-services" id="services">
         <div className="up-container">
-          <div className="elora-section-head home-reveal">
-            <div className="elora-section-head-center">
-              <span className="up-eyebrow">
-                <span className="up-eyebrow-line" />
-                Our Services
-                <span className="up-eyebrow-line" />
-              </span>
-              <h2 className="up-heading">
-                Enhance Your Beauty With Our <em>Premium Services</em>
-              </h2>
+          <div className="elora-srv-header home-reveal">
+            <div className="elora-srv-ornament" aria-hidden="true">
+              <span className="elora-ornament-line" />
+              <span className="elora-ornament-diamond" />
+              <svg
+                className="elora-ornament-lotus"
+                width="38"
+                height="24"
+                viewBox="0 0 38 24"
+                fill="none"
+              >
+                <path
+                  d="M19 2C16.5 7.5 16.5 13 19 19C21.5 13 21.5 7.5 19 2Z"
+                  fill="currentColor"
+                />
+                <path
+                  d="M19 19C14 15.5 11.5 10.5 12 5.5C15.5 8 17.8 13 19 19Z"
+                  fill="currentColor"
+                  opacity="0.88"
+                />
+                <path
+                  d="M19 19C24 15.5 26.5 10.5 26 5.5C22.5 8 20.2 13 19 19Z"
+                  fill="currentColor"
+                  opacity="0.88"
+                />
+                <path
+                  d="M18 19.5C11.5 18 7 14 5.5 9.5C10.5 10.5 14.5 14.5 18 19.5Z"
+                  fill="currentColor"
+                  opacity="0.7"
+                />
+                <path
+                  d="M20 19.5C26.5 18 31 14 32.5 9.5C27.5 10.5 23.5 14.5 20 19.5Z"
+                  fill="currentColor"
+                  opacity="0.7"
+                />
+              </svg>
+              <span className="elora-ornament-diamond" />
+              <span className="elora-ornament-line" />
             </div>
 
-            <Link to="/services" className="up-btn up-btn-primary">
-              <span>View All Services</span>
-              <ArrowRight size={15} />
-            </Link>
+            <h2 className="up-heading elora-srv-main-heading">
+              Our <em>Services</em>
+            </h2>
+
+            <div className="elora-srv-subrow">
+              <span className="elora-srv-subline" aria-hidden="true" />
+              <p>Enhance Your Beauty With Our Premium Services</p>
+              <span className="elora-srv-subline" aria-hidden="true" />
+            </div>
           </div>
 
           {loadingServices ? (
@@ -330,82 +433,159 @@ export default function Home() {
               <p>No salon services are published yet. Please check back soon.</p>
             </div>
           ) : (
-            <div className="elora-home-services-grid">
-              {services.map((service, index) => (
-                <article
-                  key={service._id || index}
-                  className="up-card elora-srv-card home-reveal"
+            <div
+              className="elora-srv-carousel home-reveal"
+              onMouseEnter={() => setIsCarouselPaused(true)}
+              onMouseLeave={() => setIsCarouselPaused(false)}
+              onFocus={() => setIsCarouselPaused(true)}
+              onBlur={() => setIsCarouselPaused(false)}
+            >
+              {services.length > cardsPerView && (
+                <button
+                  type="button"
+                  className="elora-srv-nav-btn elora-srv-prev"
+                  onClick={handlePrevService}
+                  aria-label="Previous services"
                 >
-                  <Link
-                    to={`/servicedetail/${service._id}`}
-                    className="elora-srv-img-wrap"
-                  >
-                    <img
-                      src={
-                        service.image ||
-                        serviceFallbackImages[index % serviceFallbackImages.length]
-                      }
-                      alt={service.serviceName}
-                      loading="lazy"
-                      onError={(e) => {
-                        e.currentTarget.onerror = null;
-                        e.currentTarget.src =
-                          serviceFallbackImages[
-                            index % serviceFallbackImages.length
-                          ];
-                      }}
-                    />
-                    {getCategoryLabel(service.category) && (
-                      <span className="elora-srv-badge">
-                        {getCategoryLabel(service.category)}
-                      </span>
-                    )}
-                  </Link>
+                  <ChevronLeft size={20} />
+                </button>
+              )}
 
-                  <div className="elora-srv-body">
-                    <Link
-                      to={`/servicedetail/${service._id}`}
-                      className="elora-srv-title-link"
+              <div
+                className="elora-srv-viewport"
+                onTouchStart={handleTouchStart}
+                onTouchEnd={handleTouchEnd}
+              >
+                <div
+                  className="elora-srv-track"
+                  style={{
+                    "--cards-per-view": cardsPerView,
+                    transform: `translate3d(calc(-${safeServiceIndex} * (100% / var(--cards-per-view))), 0, 0)`,
+                  }}
+                >
+                  {services.map((service, index) => (
+                    <div
+                      key={service._id || index}
+                      className="elora-srv-slide"
                     >
-                      <h3>{service.serviceName}</h3>
-                    </Link>
+                      <article className="up-card elora-srv-card">
+                        <Link
+                          to={`/servicedetail/${service._id}`}
+                          className="elora-srv-img-wrap"
+                        >
+                          <img
+                            src={
+                              service.image ||
+                              serviceFallbackImages[
+                                index % serviceFallbackImages.length
+                              ]
+                            }
+                            alt={service.serviceName}
+                            loading="lazy"
+                            onError={(e) => {
+                              e.currentTarget.onerror = null;
+                              e.currentTarget.src =
+                                serviceFallbackImages[
+                                  index % serviceFallbackImages.length
+                                ];
+                            }}
+                          />
+                          {getCategoryLabel(service.category) && (
+                            <span className="elora-srv-badge">
+                              {getCategoryLabel(service.category)}
+                            </span>
+                          )}
+                        </Link>
 
-                    {service.description && (
-                      <p className="elora-srv-desc">{service.description}</p>
-                    )}
+                        <div className="elora-srv-body">
+                          <Link
+                            to={`/servicedetail/${service._id}`}
+                            className="elora-srv-title-link"
+                          >
+                            <h3>{service.serviceName}</h3>
+                          </Link>
 
-                    <div className="elora-srv-meta">
-                      {service.price != null && service.price !== "" && (
-                        <strong className="elora-srv-price">
-                          ₹{Number(service.price).toLocaleString("en-IN")}
-                        </strong>
-                      )}
-                      {service.duration && (
-                        <span className="elora-srv-duration">
-                          <Clock size={13} />
-                          {service.duration}
-                        </span>
-                      )}
+                          {service.description && (
+                            <p className="elora-srv-desc">
+                              {service.description}
+                            </p>
+                          )}
+
+                          <div className="elora-srv-meta">
+                            {service.price != null && service.price !== "" && (
+                              <strong className="elora-srv-price">
+                                ₹{Number(service.price).toLocaleString("en-IN")}
+                              </strong>
+                            )}
+                            {service.duration && (
+                              <span className="elora-srv-duration">
+                                <Clock size={14} />
+                                {service.duration}
+                              </span>
+                            )}
+                          </div>
+
+                          <div className="elora-srv-actions">
+                            <Link
+                              to={`/bookappointment/${service._id}`}
+                              className="up-btn up-btn-gold elora-srv-book"
+                            >
+                              <span>Book Now</span>
+                              <ArrowRight size={14} />
+                            </Link>
+                            <Link
+                              to={`/servicedetail/${service._id}`}
+                              className="elora-srv-details-link"
+                            >
+                              Details
+                            </Link>
+                          </div>
+                        </div>
+                      </article>
                     </div>
+                  ))}
+                </div>
+              </div>
 
-                    <div className="elora-srv-actions">
-                      <Link
-                        to={`/bookappointment/${service._id}`}
-                        className="up-btn up-btn-gold elora-srv-book"
-                      >
-                        <span>Book Now</span>
-                        <ArrowRight size={14} />
-                      </Link>
-                      <Link
-                        to={`/servicedetail/${service._id}`}
-                        className="elora-srv-details-link"
-                      >
-                        Details
-                      </Link>
-                    </div>
-                  </div>
-                </article>
-              ))}
+              {services.length > cardsPerView && (
+                <button
+                  type="button"
+                  className="elora-srv-nav-btn elora-srv-next"
+                  onClick={handleNextService}
+                  aria-label="Next services"
+                >
+                  <ChevronRight size={20} />
+                </button>
+              )}
+
+              {maxServiceIndex > 0 && (
+                <div
+                  className="elora-srv-dots"
+                  role="tablist"
+                  aria-label="Service carousel pages"
+                >
+                  {Array.from({ length: maxServiceIndex + 1 }).map((_, idx) => (
+                    <button
+                      key={idx}
+                      type="button"
+                      role="tab"
+                      aria-selected={idx === safeServiceIndex}
+                      aria-label={`Show services slide ${idx + 1}`}
+                      className={`elora-srv-dot ${
+                        idx === safeServiceIndex ? "active" : ""
+                      }`}
+                      onClick={() => setServiceIndex(idx)}
+                    />
+                  ))}
+                </div>
+              )}
+
+              <div className="elora-srv-explore-wrap">
+                <Link to="/services" className="elora-srv-explore-btn">
+                  <span>Explore All Services</span>
+                  <ArrowRight size={16} />
+                </Link>
+              </div>
             </div>
           )}
         </div>
@@ -415,23 +595,65 @@ export default function Home() {
       <section className="up-section elora-home-academy">
         <div className="up-container">
           <div className="elora-academy-layout">
-            {/* LEFT: ACADEMY COURSES */}
+            {/* LEFT: ACADEMY COURSES CAROUSEL */}
             <div className="elora-academy-courses-col">
               <div className="elora-academy-top home-reveal">
-                <div>
-                  <span className="up-eyebrow">
-                    <span className="up-eyebrow-line" />
-                    Our Beauty Academy
-                  </span>
-                  <h2 className="up-heading">
-                    Learn, Grow, <em>Excel</em>
-                  </h2>
+                <div className="elora-srv-ornament" aria-hidden="true">
+                  <span className="elora-ornament-line" />
+                  <span className="elora-ornament-diamond" />
+                  <svg
+                    width="34"
+                    height="22"
+                    viewBox="0 0 38 24"
+                    fill="none"
+                    xmlns="http://www.w3.org/2000/svg"
+                    className="elora-lotus-svg"
+                  >
+                    <path
+                      d="M19 2C16.2 7.5 16.2 13.5 19 19C21.8 13.5 21.8 7.5 19 2Z"
+                      fill="currentColor"
+                    />
+                    <path
+                      d="M19 19C14 15.5 11.5 10.5 12 5.5C15.5 8 17.8 13 19 19Z"
+                      fill="currentColor"
+                      opacity="0.88"
+                    />
+                    <path
+                      d="M19 19C24 15.5 26.5 10.5 26 5.5C22.5 8 20.2 13 19 19Z"
+                      fill="currentColor"
+                      opacity="0.88"
+                    />
+                    <path
+                      d="M18 19.5C11.5 18 7 14 5.5 9.5C10.5 10.5 14.5 14.5 18 19.5Z"
+                      fill="currentColor"
+                      opacity="0.7"
+                    />
+                    <path
+                      d="M20 19.5C26.5 18 31 14 32.5 9.5C27.5 10.5 23.5 14.5 20 19.5Z"
+                      fill="currentColor"
+                      opacity="0.7"
+                    />
+                  </svg>
+                  <span className="elora-ornament-diamond" />
+                  <span className="elora-ornament-line" />
                 </div>
 
-                <Link to="/beauty" className="up-btn up-btn-gold">
-                  <span>View All Courses</span>
-                  <ArrowRight size={15} />
-                </Link>
+                <h2 className="up-heading elora-academy-heading">
+                  Our Beauty Academy
+                </h2>
+
+                <div className="elora-academy-subrow">
+                  <span className="elora-srv-subline" aria-hidden="true" />
+                  <p className="elora-academy-subtitle">Learn, Grow, Excel</p>
+                  <span className="elora-srv-subline" aria-hidden="true" />
+                </div>
+
+                <div className="elora-academy-cta-wrap">
+                  <Link to="/beauty" className="elora-academy-view-btn">
+                    <span>View All Courses</span>
+                    <ArrowRight size={15} />
+                  </Link>
+                </div>
               </div>
 
               {loadingCourses ? (
@@ -444,82 +666,154 @@ export default function Home() {
                   <p>No academy courses are available right now.</p>
                 </div>
               ) : (
-                <div className="elora-home-courses-grid">
-                  {courses.map((course, index) => {
-                    const trainerLabel = getTrainerName(course.trainerId);
-                    const categoryLabel = getCategoryLabel(course.category);
+                <div className="elora-crs-carousel home-reveal">
+                  {courses.length > coursesPerView && (
+                    <button
+                      type="button"
+                      className="elora-srv-nav-btn elora-crs-prev"
+                      onClick={handlePrevCourse}
+                      aria-label="Previous courses"
+                    >
+                      <ChevronLeft size={20} />
+                    </button>
+                  )}
 
-                    return (
-                      <article
-                        key={course._id || index}
-                        className="up-card elora-crs-card home-reveal"
-                      >
-                        <Link
-                          to={`/coursedetails/${course._id}`}
-                          className="elora-crs-img-wrap"
-                        >
-                          <img
-                            src={
-                              course.image ||
-                              courseFallbackImages[
-                                index % courseFallbackImages.length
-                              ]
-                            }
-                            alt={course.courseName}
-                            loading="lazy"
-                            onError={(e) => {
-                              e.currentTarget.onerror = null;
-                              e.currentTarget.src =
-                                courseFallbackImages[
-                                  index % courseFallbackImages.length
-                                ];
-                            }}
-                          />
-                          {categoryLabel && (
-                            <span className="elora-crs-cat">{categoryLabel}</span>
-                          )}
-                        </Link>
+                  <div
+                    className="elora-crs-viewport"
+                    onTouchStart={handleCourseTouchStart}
+                    onTouchEnd={handleCourseTouchEnd}
+                  >
+                    <div
+                      className="elora-crs-track"
+                      style={{
+                        "--courses-per-view": coursesPerView,
+                        transform: `translate3d(calc(-${safeCourseIndex} * (100% / var(--courses-per-view))), 0, 0)`,
+                      }}
+                    >
+                      {courses.map((course, index) => {
+                        const trainerLabel = getTrainerName(
+                          course.trainerId || course.trainer
+                        );
+                        const categoryLabel = getCategoryLabel(course.category);
 
-                        <div className="elora-crs-body">
-                          <h3>{course.courseName}</h3>
-
-                          {course.description && (
-                            <p className="elora-crs-desc">
-                              {course.description}
-                            </p>
-                          )}
-
-                          <div className="elora-crs-meta">
-                            {course.fee != null && course.fee !== "" && (
-                              <span className="elora-crs-fee">
-                                ₹{Number(course.fee).toLocaleString("en-IN")}
-                              </span>
-                            )}
-                            {course.duration && (
-                              <span className="elora-crs-dur">
-                                <BookOpen size={13} />
-                                {course.duration}
-                              </span>
-                            )}
-                          </div>
-
-                          {trainerLabel && (
-                            <div className="elora-crs-trainer">
-                              Trainer: <strong>{trainerLabel}</strong>
-                            </div>
-                          )}
-
-                          <Link
-                            to={`/coursedetails/${course._id}`}
-                            className="elora-crs-link"
+                        return (
+                          <div
+                            key={course._id || index}
+                            className="elora-crs-slide"
                           >
-                            <span>View Course</span>
-                            <ArrowRight size={14} />
-                          </Link>
-                        </div>
-                      </article>
-                    );
-                  })}
+                            <article className="up-card elora-crs-card">
+                              <Link
+                                to={`/coursedetails/${course._id}`}
+                                className="elora-crs-img-wrap"
+                              >
+                                <img
+                                  src={
+                                    course.image ||
+                                    courseFallbackImages[
+                                      index % courseFallbackImages.length
+                                    ]
+                                  }
+                                  alt={course.courseName}
+                                  loading="lazy"
+                                  onError={(e) => {
+                                    e.currentTarget.onerror = null;
+                                    e.currentTarget.src =
+                                      courseFallbackImages[
+                                        index % courseFallbackImages.length
+                                      ];
+                                  }}
+                                />
+                                {categoryLabel && (
+                                  <span className="elora-crs-cat">
+                                    {categoryLabel}
+                                  </span>
+                                )}
+                              </Link>
+
+                              <div className="elora-crs-body">
+                                <Link
+                                  to={`/coursedetails/${course._id}`}
+                                  className="elora-crs-title-link"
+                                >
+                                  <h3>{course.courseName}</h3>
+                                </Link>
+
+                                {course.description && (
+                                  <p className="elora-crs-desc">
+                                    {course.description}
+                                  </p>
+                                )}
+
+                                <div className="elora-crs-meta">
+                                  {course.fee != null && course.fee !== "" && (
+                                    <span className="elora-crs-fee">
+                                      ₹{Number(course.fee).toLocaleString("en-IN")}
+                                    </span>
+                                  )}
+                                  {course.duration && (
+                                    <span className="elora-crs-dur">
+                                      <Clock size={13} />
+                                      {course.duration}
+                                    </span>
+                                  )}
+                                </div>
+
+                                {trainerLabel && (
+                                  <div className="elora-crs-trainer">
+                                    <User size={13} />
+                                    <span>
+                                      Trainer: <strong>{trainerLabel}</strong>
+                                    </span>
+                                  </div>
+                                )}
+
+                                <Link
+                                  to={`/coursedetails/${course._id}`}
+                                  className="elora-crs-view-btn"
+                                >
+                                  <span>View Course</span>
+                                  <ArrowRight size={14} />
+                                </Link>
+                              </div>
+                            </article>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {courses.length > coursesPerView && (
+                    <button
+                      type="button"
+                      className="elora-srv-nav-btn elora-crs-next"
+                      onClick={handleNextCourse}
+                      aria-label="Next courses"
+                    >
+                      <ChevronRight size={20} />
+                    </button>
+                  )}
+
+                  {maxCourseIndex > 0 && (
+                    <div
+                      className="elora-srv-dots elora-crs-dots"
+                      role="tablist"
+                      aria-label="Courses carousel pages"
+                    >
+                      {Array.from({ length: maxCourseIndex + 1 }).map((_, idx) => (
+                        <button
+                          key={idx}
+                          type="button"
+                          role="tab"
+                          aria-selected={idx === safeCourseIndex}
+                          aria-label={`Show courses slide ${idx + 1}`}
+                          className={`elora-srv-dot ${
+                            idx === safeCourseIndex ? "active" : ""
+                          }`}
+                          onClick={() => setCourseIndex(idx)}
+                        />
+                      ))}
+                    </div>
+                  )}
                 </div>
               )}
             </div>
@@ -607,9 +901,12 @@ export default function Home() {
                 Choose your preferred treatment, expert beautician, and time
                 slot effortlessly.
               </p>
-              <Link to="/bookappointment" className="up-btn up-btn-ivory">
+              <Link
+                to="/bookappointment"
+                className="up-btn up-btn-ivory elora-booking-cta-btn"
+              >
                 <span>Book Now</span>
-                <ArrowRight size={16} />
+                <ArrowRight size={15} />
               </Link>
             </div>
 
@@ -709,7 +1006,7 @@ export default function Home() {
         }
 
         .elora-about-title {
-          font-size: clamp(28px, 3vw, 40px);
+          font-size: clamp(30px, 3.2vw, 44px);
         }
 
         .elora-about-cta {
@@ -759,49 +1056,213 @@ export default function Home() {
         }
 
         .elora-stat-box span {
-          font-size: 12.5px;
+          font-size: 13.5px;
           color: var(--muted);
           font-weight: 500;
         }
 
-        /* SECTION HEADERS */
-        .elora-section-head {
-          display: flex;
-          align-items: flex-end;
-          justify-content: space-between;
-          gap: 20px;
+        /* SERVICES SECTION HEADER & CAROUSEL */
+        .elora-srv-header {
+          text-align: center;
           margin-bottom: 36px;
-          flex-wrap: wrap;
         }
 
-        .elora-section-head-center {
+        .elora-srv-ornament {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          gap: 10px;
+          color: var(--gold);
+          margin-bottom: 8px;
+        }
+
+        .elora-ornament-line {
+          width: 78px;
+          height: 1px;
+          background: linear-gradient(90deg, transparent, var(--gold));
+        }
+
+        .elora-ornament-line:last-child {
+          background: linear-gradient(90deg, var(--gold), transparent);
+        }
+
+        .elora-ornament-diamond {
+          width: 6px;
+          height: 6px;
+          background: var(--gold);
+          transform: rotate(45deg);
+          border-radius: 1px;
+        }
+
+        .elora-srv-main-heading {
+          font-size: clamp(34px, 4.2vw, 52px);
+          margin: 0 0 10px;
+        }
+
+        .elora-srv-subrow {
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          gap: 16px;
+          max-width: 760px;
+          margin: 0 auto;
+        }
+
+        .elora-srv-subrow p {
+          margin: 0;
+          font-family: var(--font-serif);
+          font-style: italic;
+          font-size: clamp(16px, 1.8vw, 20px);
+          color: var(--text);
+        }
+
+        .elora-srv-subline {
           flex: 1;
-          min-width: 260px;
+          max-width: 140px;
+          height: 1px;
+          background: linear-gradient(90deg, transparent, var(--gold));
         }
 
-        .elora-section-head .up-heading {
-          font-size: clamp(28px, 3.3vw, 42px);
-          margin-bottom: 0;
+        .elora-srv-subline:last-child {
+          background: linear-gradient(90deg, var(--gold), transparent);
         }
 
-        /* SERVICES GRID */
-        .elora-home-services-grid {
-          display: grid;
-          grid-template-columns: repeat(auto-fill, minmax(265px, 1fr));
-          gap: 22px;
+        .elora-srv-carousel {
+          position: relative;
+          padding-inline: 18px;
+        }
+
+        .elora-srv-viewport {
+          overflow: hidden;
+          margin-inline: -10px;
+          padding-block: 10px 18px;
+          touch-action: pan-y;
+        }
+
+        .elora-srv-track {
+          display: flex;
+          will-change: transform;
+          transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        .elora-srv-slide {
+          flex: 0 0 calc(100% / var(--cards-per-view, 3));
+          max-width: calc(100% / var(--cards-per-view, 3));
+          padding-inline: 12px;
+          display: flex;
         }
 
         .elora-srv-card {
+          width: 100%;
           display: flex;
           flex-direction: column;
+          border-radius: 22px;
+          border: 1px solid rgba(214, 163, 84, 0.45);
         }
 
         .elora-srv-img-wrap {
           position: relative;
-          height: 205px;
+          height: 235px;
           overflow: hidden;
           display: block;
           background: var(--champagne);
+        }
+
+        .elora-srv-nav-btn {
+          position: absolute;
+          top: 40%;
+          transform: translateY(-50%);
+          z-index: 4;
+          width: 44px;
+          height: 44px;
+          border-radius: 50%;
+          border: 1px solid var(--border);
+          background: var(--up-surface);
+          color: var(--brown);
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          cursor: pointer;
+          box-shadow: 0 10px 24px var(--shadow);
+          transition: all 0.3s ease;
+        }
+
+        .elora-srv-nav-btn:hover {
+          background: var(--up-gold-grad);
+          color: #FFFDF9;
+          border-color: transparent;
+          transform: translateY(-50%) scale(1.06);
+        }
+
+        .elora-srv-prev {
+          left: -18px;
+        }
+
+        .elora-srv-next {
+          right: -18px;
+        }
+
+        .elora-srv-dots {
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          gap: 9px;
+          margin-top: 10px;
+        }
+
+        .elora-srv-dot {
+          width: 9px;
+          height: 9px;
+          padding: 0;
+          border: none;
+          border-radius: 999px;
+          background: var(--border);
+          cursor: pointer;
+          transition: all 0.3s ease;
+        }
+
+        .elora-srv-dot.active {
+          width: 24px;
+          background: var(--primary);
+        }
+
+        .elora-srv-explore-wrap {
+          display: flex;
+          justify-content: center;
+          margin-top: 22px;
+        }
+
+        .elora-srv-explore-btn {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          gap: 10px;
+          padding: 13px 32px;
+          border-radius: 999px;
+          background: var(--up-coffee-grad);
+          color: #FFF8EF;
+          font-family: var(--font-sans);
+          font-size: 16px;
+          font-weight: 600;
+          letter-spacing: 0.3px;
+          text-decoration: none;
+          border: 2px solid #D6A354;
+          box-shadow: 0 0 0 3px rgba(214, 163, 84, 0.2), 0 12px 26px rgba(59, 33, 20, 0.24);
+          white-space: nowrap;
+          transition: all 0.35s ease;
+        }
+
+        .elora-srv-explore-btn:hover {
+          background: var(--up-gold-grad);
+          color: #FFFDF9;
+          transform: translateY(-2px);
+          box-shadow: 0 0 0 4px rgba(214, 163, 84, 0.32), 0 16px 32px rgba(184, 121, 50, 0.32);
+        }
+
+        html[data-theme="dark"] .elora-srv-explore-btn {
+          background: var(--up-gold-grad);
+          color: #1F140D;
+          border-color: #F2D29A;
         }
 
         .elora-srv-img-wrap img {
@@ -832,7 +1293,7 @@ export default function Home() {
         }
 
         .elora-srv-body {
-          padding: 18px 20px 20px;
+          padding: 22px 24px 24px;
           display: flex;
           flex-direction: column;
           flex: 1;
@@ -845,19 +1306,19 @@ export default function Home() {
         .elora-srv-body h3 {
           font-family: var(--font-serif);
           color: var(--brown);
-          font-size: 20px;
+          font-size: 23px;
           font-weight: 600;
-          margin: 0 0 8px;
+          margin: 0 0 10px;
           line-height: 1.3;
         }
 
         .elora-srv-desc {
           color: var(--muted);
-          font-size: 13.5px;
-          line-height: 1.6;
-          margin: 0 0 14px;
+          font-size: 15px;
+          line-height: 1.68;
+          margin: 0 0 18px;
           display: -webkit-box;
-          -webkit-line-clamp: 2;
+          -webkit-line-clamp: 3;
           -webkit-box-orient: vertical;
           overflow: hidden;
         }
@@ -866,47 +1327,47 @@ export default function Home() {
           display: flex;
           align-items: center;
           justify-content: space-between;
-          gap: 10px;
+          gap: 12px;
           margin-top: auto;
-          padding-top: 12px;
+          padding-top: 14px;
           border-top: 1px solid var(--border);
-          margin-bottom: 14px;
+          margin-bottom: 18px;
         }
 
         .elora-srv-price {
           font-family: var(--font-serif);
           color: var(--primary);
-          font-size: 20px;
+          font-size: 22px;
           font-weight: 700;
         }
 
         .elora-srv-duration {
           display: inline-flex;
           align-items: center;
-          gap: 5px;
+          gap: 6px;
           color: var(--muted);
-          font-size: 12.5px;
+          font-size: 14px;
         }
 
         .elora-srv-actions {
           display: flex;
           align-items: center;
           justify-content: space-between;
-          gap: 10px;
+          gap: 12px;
         }
 
         .elora-srv-book {
-          padding: 9px 18px;
-          font-size: 13px;
+          padding: 11px 20px;
+          font-size: 14.5px;
           flex: 1;
         }
 
         .elora-srv-details-link {
-          padding: 9px 14px;
+          padding: 11px 18px;
           border-radius: 999px;
           border: 1px solid var(--border);
           color: var(--brown);
-          font-size: 13px;
+          font-size: 14.5px;
           font-weight: 600;
           text-decoration: none;
           transition: all 0.3s ease;
@@ -918,62 +1379,170 @@ export default function Home() {
         }
 
         /* ACADEMY + TRAINERS LAYOUT */
+        .elora-home-academy .up-container {
+          max-width: 1460px;
+          padding-inline: clamp(16px, 3vw, 40px);
+        }
+
         .elora-academy-layout {
           display: grid;
-          grid-template-columns: 1.45fr 0.85fr;
-          gap: 28px;
+          grid-template-columns: minmax(0, 1fr) 335px;
+          gap: 26px;
           align-items: start;
+        }
+
+        .elora-academy-courses-col {
+          min-width: 0;
         }
 
         .elora-academy-top {
           display: flex;
-          align-items: flex-end;
-          justify-content: space-between;
-          gap: 16px;
+          flex-direction: column;
+          align-items: center;
+          text-align: center;
           margin-bottom: 24px;
-          flex-wrap: wrap;
         }
 
-        .elora-academy-top .up-heading {
-          font-size: clamp(28px, 3vw, 38px);
-          margin-bottom: 0;
+        .elora-academy-heading {
+          font-size: clamp(28px, 3vw, 42px);
+          font-weight: 600;
+          letter-spacing: 0.6px;
+          text-transform: uppercase;
+          margin: 0 0 6px;
+          color: var(--brown);
         }
 
-        .elora-home-courses-grid {
-          display: grid;
-          grid-template-columns: repeat(2, minmax(0, 1fr));
-          gap: 18px;
+        .elora-academy-subrow {
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          gap: 14px;
+          margin-bottom: 16px;
+          width: 100%;
+          max-width: 520px;
+        }
+
+        .elora-academy-subtitle {
+          margin: 0;
+          font-family: var(--font-serif);
+          font-style: italic;
+          font-size: clamp(19px, 2vw, 25px);
+          color: var(--primary);
+          white-space: nowrap;
+        }
+
+        .elora-academy-cta-wrap {
+          display: flex;
+          justify-content: center;
+        }
+
+        .elora-academy-view-btn {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          gap: 8px;
+          padding: 10px 24px;
+          border-radius: 999px;
+          background: var(--up-coffee-grad);
+          color: #FFF8EF;
+          font-family: var(--font-sans);
+          font-size: 14.5px;
+          font-weight: 600;
+          text-decoration: none;
+          border: 1.5px solid #D6A354;
+          box-shadow: 0 8px 20px rgba(59, 33, 20, 0.2);
+          transition: all 0.35s ease;
+        }
+
+        .elora-academy-view-btn:hover {
+          background: var(--up-gold-grad);
+          color: #FFFDF9;
+          transform: translateY(-2px);
+          box-shadow: 0 12px 24px rgba(184, 121, 50, 0.28);
+        }
+
+        html[data-theme="dark"] .elora-academy-view-btn {
+          background: var(--up-gold-grad);
+          color: #1F140D;
+          border-color: #F2D29A;
+        }
+
+        /* COURSES HORIZONTAL CAROUSEL */
+        .elora-crs-carousel {
+          position: relative;
+          padding-inline: 16px;
+        }
+
+        .elora-crs-viewport {
+          overflow: hidden;
+          margin-inline: -10px;
+          padding-block: 10px 20px;
+          touch-action: pan-y;
+        }
+
+        .elora-crs-track {
+          display: flex;
+          will-change: transform;
+          transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        .elora-crs-slide {
+          flex: 0 0 calc(100% / var(--courses-per-view, 3));
+          max-width: calc(100% / var(--courses-per-view, 3));
+          padding-inline: 10px;
+          display: flex;
         }
 
         .elora-crs-card {
+          width: 100%;
+          min-height: 440px;
           display: flex;
           flex-direction: column;
+          border-radius: 20px;
+          border: 1px solid rgba(214, 163, 84, 0.45);
+          overflow: hidden;
+        }
+
+        .elora-crs-prev {
+          left: -14px;
+          top: 40%;
+        }
+
+        .elora-crs-next {
+          right: -14px;
+          top: 40%;
+        }
+
+        .elora-crs-dots {
+          margin-top: 6px;
         }
 
         .elora-crs-img-wrap {
           position: relative;
-          height: 165px;
+          height: 205px;
+          padding: 10px 10px 0;
           overflow: hidden;
           display: block;
-          background: var(--champagne);
+          background: transparent;
         }
 
         .elora-crs-img-wrap img {
           width: 100%;
           height: 100%;
+          border-radius: 14px;
           object-fit: cover;
           display: block;
           transition: transform 0.65s ease;
         }
 
         .elora-crs-card:hover .elora-crs-img-wrap img {
-          transform: scale(1.06);
+          transform: scale(1.05);
         }
 
         .elora-crs-cat {
           position: absolute;
-          top: 10px;
-          left: 10px;
+          top: 18px;
+          left: 18px;
           padding: 4px 11px;
           border-radius: 999px;
           background: var(--up-surface-glass);
@@ -984,25 +1553,30 @@ export default function Home() {
         }
 
         .elora-crs-body {
-          padding: 16px 18px 18px;
+          padding: 16px 19px 20px;
           display: flex;
           flex-direction: column;
           flex: 1;
         }
 
+        .elora-crs-title-link {
+          text-decoration: none;
+        }
+
         .elora-crs-body h3 {
           font-family: var(--font-serif);
           color: var(--brown);
-          font-size: 18px;
+          font-size: 21px;
           font-weight: 600;
-          margin: 0 0 6px;
+          line-height: 1.32;
+          margin: 0 0 8px;
         }
 
         .elora-crs-desc {
           color: var(--muted);
-          font-size: 13px;
-          line-height: 1.55;
-          margin: 0 0 12px;
+          font-size: 14.5px;
+          line-height: 1.6;
+          margin: 0 0 14px;
           display: -webkit-box;
           -webkit-line-clamp: 2;
           -webkit-box-orient: vertical;
@@ -1014,7 +1588,7 @@ export default function Home() {
           align-items: center;
           justify-content: space-between;
           gap: 10px;
-          padding-top: 10px;
+          padding-top: 12px;
           border-top: 1px solid var(--border);
           margin-top: auto;
         }
@@ -1022,7 +1596,7 @@ export default function Home() {
         .elora-crs-fee {
           color: var(--primary);
           font-family: var(--font-serif);
-          font-size: 17px;
+          font-size: 20px;
           font-weight: 700;
         }
 
@@ -1031,33 +1605,51 @@ export default function Home() {
           align-items: center;
           gap: 5px;
           color: var(--muted);
-          font-size: 12px;
+          font-size: 13.5px;
+          white-space: nowrap;
         }
 
         .elora-crs-trainer {
-          margin-top: 8px;
-          font-size: 12.5px;
+          margin-top: 10px;
+          display: flex;
+          align-items: center;
+          gap: 6px;
+          font-size: 13.5px;
           color: var(--muted);
+        }
+
+        .elora-crs-trainer svg {
+          color: var(--primary);
+          flex-shrink: 0;
         }
 
         .elora-crs-trainer strong {
           color: var(--brown);
+          font-weight: 600;
         }
 
-        .elora-crs-link {
-          display: inline-flex;
+        .elora-crs-view-btn {
+          display: flex;
           align-items: center;
+          justify-content: center;
           gap: 7px;
-          margin-top: 12px;
-          color: var(--primary);
-          font-size: 13px;
-          font-weight: 700;
+          margin-top: 14px;
+          padding: 10px 16px;
+          border-radius: 999px;
+          background: var(--up-surface-soft);
+          border: 1px solid rgba(214, 163, 84, 0.55);
+          color: var(--brown);
+          font-size: 14px;
+          font-weight: 600;
           text-decoration: none;
-          transition: gap 0.25s ease;
+          transition: all 0.3s ease;
         }
 
-        .elora-crs-link:hover {
-          gap: 11px;
+        .elora-crs-view-btn:hover {
+          background: var(--up-gold-grad);
+          color: #FFFDF9;
+          border-color: transparent;
+          transform: translateY(-1px);
         }
 
         /* EXPERT TRAINERS PANEL */
@@ -1109,7 +1701,7 @@ export default function Home() {
 
         .elora-trainers-panel > div > p {
           color: #E5D4C1;
-          font-size: 14px;
+          font-size: 15px;
           line-height: 1.65;
           margin: 0 0 20px;
         }
@@ -1170,18 +1762,18 @@ export default function Home() {
         .elora-trainer-mini-info strong {
           color: #FFF8EF;
           font-family: var(--font-serif);
-          font-size: 16px;
+          font-size: 17px;
           font-weight: 500;
         }
 
         .elora-trainer-mini-info span {
           color: #E4BA75;
-          font-size: 12px;
+          font-size: 13px;
         }
 
         .elora-trainer-mini-info small {
           color: #D2BFA9;
-          font-size: 11px;
+          font-size: 12px;
         }
 
         .elora-trainers-empty {
@@ -1191,20 +1783,34 @@ export default function Home() {
         }
 
         /* BOOKING CTA BANNER */
+        .elora-booking-cta-section {
+          padding-block: clamp(48px, 5.6vw, 80px);
+        }
+
+        .elora-booking-cta-section .up-container {
+          max-width: 1380px;
+        }
+
         .elora-booking-cta-card {
+          max-width: 1260px;
+          margin: 0 auto;
           background: var(--up-coffee-grad);
-          border-radius: 26px;
-          border: 1px solid rgba(214, 163, 84, 0.4);
-          box-shadow: 0 22px 52px rgba(43, 23, 13, 0.22);
+          border-radius: 25px;
+          border: 1px solid rgba(214, 163, 84, 0.42);
+          box-shadow: 0 20px 48px rgba(43, 23, 13, 0.22);
           display: grid;
-          grid-template-columns: 1.15fr 0.85fr;
+          grid-template-columns: 1.08fr 0.92fr;
           overflow: hidden;
-          align-items: center;
+          align-items: stretch;
         }
 
         .elora-booking-cta-content {
-          padding: clamp(30px, 5vw, 56px);
+          padding: clamp(32px, 4.2vw, 50px) clamp(32px, 4.6vw, 54px);
           color: #FFF8EF;
+          display: flex;
+          flex-direction: column;
+          justify-content: center;
+          align-items: flex-start;
         }
 
         .elora-cta-eyebrow {
@@ -1212,7 +1818,7 @@ export default function Home() {
           color: #E4BA75;
           font-size: 11.5px;
           font-weight: 700;
-          letter-spacing: 2.4px;
+          letter-spacing: 2.2px;
           text-transform: uppercase;
           margin-bottom: 10px;
         }
@@ -1220,22 +1826,30 @@ export default function Home() {
         .elora-booking-cta-content h2 {
           font-family: var(--font-serif);
           color: #FFF8EF;
-          font-size: clamp(28px, 3.4vw, 42px);
+          font-size: clamp(29px, 3.3vw, 42px);
           font-weight: 600;
-          margin: 0 0 14px;
+          line-height: 1.2;
+          margin: 0 0 13px;
         }
 
         .elora-booking-cta-content p {
           color: #E7D5C1;
-          font-size: 15.5px;
-          line-height: 1.75;
-          max-width: 480px;
-          margin: 0 0 24px;
+          font-size: 16.5px;
+          line-height: 1.7;
+          max-width: 475px;
+          margin: 0 0 23px;
+        }
+
+        .elora-booking-cta-card .elora-booking-cta-btn {
+          padding: 12px 27px;
+          font-size: 15.2px;
+          gap: 8px;
         }
 
         .elora-booking-cta-media {
           height: 100%;
-          min-height: 290px;
+          min-height: 285px;
+          max-height: 365px;
           position: relative;
         }
 
@@ -1282,6 +1896,16 @@ export default function Home() {
         }
 
         /* RESPONSIVE */
+        @media (max-width: 1200px) {
+          .elora-srv-prev {
+            left: -4px;
+          }
+
+          .elora-srv-next {
+            right: -4px;
+          }
+        }
+
         @media (max-width: 1060px) {
           .elora-home-about-grid {
             grid-template-columns: 1fr 1fr;
@@ -1295,9 +1919,22 @@ export default function Home() {
           .elora-academy-layout {
             grid-template-columns: 1fr;
           }
+
+          .elora-booking-cta-card {
+            grid-template-columns: 1.05fr 0.95fr;
+          }
         }
 
         @media (max-width: 768px) {
+          .elora-srv-subline {
+            display: none;
+          }
+
+          .elora-srv-nav-btn {
+            width: 38px;
+            height: 38px;
+          }
+
           .elora-home-about-grid {
             grid-template-columns: 1fr;
           }
@@ -1306,8 +1943,20 @@ export default function Home() {
             grid-template-columns: repeat(2, minmax(0, 1fr));
           }
 
-          .elora-home-courses-grid {
-            grid-template-columns: 1fr;
+          .elora-crs-carousel {
+            padding-inline: 12px;
+          }
+
+          .elora-crs-prev {
+            left: -8px;
+          }
+
+          .elora-crs-next {
+            right: -8px;
+          }
+
+          .elora-academy-subtitle {
+            white-space: normal;
           }
 
           .elora-booking-cta-card {
@@ -1315,7 +1964,8 @@ export default function Home() {
           }
 
           .elora-booking-cta-media {
-            min-height: 220px;
+            min-height: 225px;
+            max-height: 265px;
           }
 
           .elora-booking-cta-media::before {
@@ -1346,6 +1996,11 @@ export default function Home() {
           .home-reveal {
             opacity: 1;
             transform: none;
+            transition: none;
+          }
+
+          .elora-srv-track,
+          .elora-crs-track {
             transition: none;
           }
         }

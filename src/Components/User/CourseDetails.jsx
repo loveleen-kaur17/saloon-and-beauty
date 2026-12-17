@@ -10,6 +10,7 @@ import {
   UserCheck,
 } from "lucide-react";
 import { Singlecourse } from "../../services/AdminService";
+import EloraVideoPlayer from "../Common/EloraVideoPlayer";
 
 export default function CourseDetails() {
   const { id } = useParams();
@@ -229,6 +230,18 @@ export default function CourseDetails() {
               </div>
             </div>
           </div>
+
+          {(course.video || course.videoUrl) && (
+            <div className="elora-cd-video-wrap">
+              <EloraVideoPlayer
+                src={course.video || course.videoUrl}
+                poster={course.image}
+                badge="Course Preview"
+                title={`${course.courseName} — Studio Preview`}
+                subtitle="Explore techniques and practical training from this course."
+              />
+            </div>
+          )}
         </div>
       </main>
 
@@ -296,12 +309,12 @@ export default function CourseDetails() {
         }
 
         .elora-cd-title {
-          font-size: clamp(30px, 3.6vw, 46px);
+          font-size: clamp(32px, 3.8vw, 48px);
         }
 
         .elora-cd-desc {
           color: var(--muted);
-          font-size: 15px;
+          font-size: 16px;
           line-height: 1.85;
           margin: 0 0 24px;
         }
@@ -336,7 +349,7 @@ export default function CourseDetails() {
 
         .elora-cd-info-box small {
           display: block;
-          font-size: 11px;
+          font-size: 12px;
           color: var(--muted);
           text-transform: uppercase;
           letter-spacing: 0.7px;
@@ -346,7 +359,12 @@ export default function CourseDetails() {
         .elora-cd-info-box strong {
           color: var(--brown);
           font-family: var(--font-serif);
-          font-size: 17px;
+          font-size: 18px;
+        }
+
+        .elora-cd-video-wrap {
+          margin-top: 30px;
+          max-width: 820px;
         }
 
         .elora-cd-actions {

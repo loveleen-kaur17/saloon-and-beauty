@@ -248,14 +248,14 @@ export default function UserFooter() {
           color: #E4BA75;
           font-family: var(--font-serif);
           font-style: italic;
-          font-size: 15px;
+          font-size: 16px;
         }
 
         .elora-footer-desc {
           margin: 16px 0 0;
           max-width: 310px;
           color: var(--up-footer-muted);
-          font-size: 13.5px;
+          font-size: 14.5px;
           line-height: 1.8;
         }
 
@@ -263,7 +263,7 @@ export default function UserFooter() {
           margin: 0 0 18px;
           color: #E4BA75;
           font-family: var(--font-serif);
-          font-size: 19px;
+          font-size: 21px;
           font-weight: 500;
         }
 
@@ -279,7 +279,7 @@ export default function UserFooter() {
         .elora-footer-col ul a {
           color: var(--up-footer-muted);
           text-decoration: none;
-          font-size: 13.5px;
+          font-size: 14.5px;
           display: inline-flex;
           align-items: center;
           gap: 7px;
@@ -308,8 +308,8 @@ export default function UserFooter() {
           align-items: flex-start;
           gap: 10px;
           color: var(--up-footer-muted);
-          font-size: 13.5px;
-          line-height: 1.5;
+          font-size: 14.5px;
+          line-height: 1.55;
           text-decoration: none;
           overflow-wrap: anywhere;
           transition: color 0.25s ease;
@@ -371,7 +371,7 @@ export default function UserFooter() {
         .elora-footer-bottom p {
           margin: 0;
           color: var(--up-footer-muted);
-          font-size: 12.5px;
+          font-size: 13.5px;
         }
 
         .elora-footer-love {

@@ -52,7 +52,7 @@ body {
   background-color: var(--elora-cream);
   color: var(--elora-mocha);
   font-family: var(--font-sans);
-  overflow-x: hidden;
+  overflow-x: clip;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
@@ -213,6 +213,7 @@ textarea:focus-visible {
     opacity: 0;
     transform: translateY(10px) scale(0.97);
   }
+
   to {
     opacity: 1;
     transform: translateY(0) scale(1);
@@ -227,7 +228,315 @@ textarea:focus-visible {
   font-family: var(--font-sans);
 }
 
+/* Luxury User Login Successful Toast (Elora Cream, Chocolate Brown & Champagne Gold) */
+.Toastify__toast.elora-login-toast {
+  --toastify-color-success: #4B2415;
+  --toastify-icon-color-success: #4B2415;
+  --toastify-color-progress-success: #4B2415;
+  --toastify-color-progress-light: #4B2415;
+  --toastify-color-progress-bgo: 1;
+  width: min(360px, calc(100vw - 24px));
+  min-height: 76px;
+  padding: 11px 14px 17px;
+  border-radius: 15px;
+  background: linear-gradient(180deg, #FFFDF8 0%, #FFF7EB 100%);
+  color: #4B2415;
+  border: 1.5px solid #D6A04B;
+  box-shadow:
+    0 12px 28px rgba(75, 36, 21, 0.13),
+    0 4px 16px rgba(214, 160, 75, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  overflow: visible;
+}
+
+.elora-login-toast-inner {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+
+.elora-login-toast-badge {
+  position: relative;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #5C2D1B 0%, #4B2415 100%);
+  color: #FFF7EB;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  box-shadow:
+    0 3px 10px rgba(75, 36, 21, 0.22),
+    0 0 0 2.5px #F3E4CE;
+}
+
+.elora-login-toast-sparkle {
+  position: absolute;
+  color: #D6A04B;
+  line-height: 1;
+  pointer-events: none;
+}
+
+.elora-sparkle-top {
+  top: -6px;
+  right: -6px;
+  font-size: 11px;
+}
+
+.elora-sparkle-btm {
+  bottom: -3px;
+  right: -3px;
+  font-size: 8px;
+}
+
+.elora-login-toast-copy {
+  flex: 1;
+  min-width: 0;
+  padding-right: 2px;
+}
+
+.elora-login-toast-copy h4 {
+  margin: 0 0 1px;
+  font-family: var(--font-serif);
+  font-size: 15.5px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: #4B2415;
+}
+
+.elora-login-toast-copy p {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: 12.2px;
+  font-weight: 500;
+  line-height: 1.35;
+  color: #6B422C;
+}
+
+.elora-login-toast-close {
+  align-self: flex-start;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #4B2415;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+}
+
+.elora-login-toast-close:hover {
+  background: #F3E4CE;
+  border-color: #D6A04B;
+  transform: scale(1.06);
+}
+
+.Toastify__toast.elora-login-toast .Toastify__progress-bar--wrp {
+  left: 14px;
+  right: 14px;
+  bottom: 7px;
+  width: auto;
+  height: 4px;
+  border-radius: 999px;
+  background: #F3E4CE;
+  overflow: hidden;
+}
+
+.Toastify__toast.elora-login-toast .Toastify__progress-bar--bg {
+  background: #F3E4CE;
+  opacity: 1;
+}
+
+.Toastify__toast.elora-login-toast .Toastify__progress-bar--success,
+.Toastify__toast.elora-login-toast .elora-login-toast-progress {
+  background: linear-gradient(90deg, #4B2415 0%, #6A3620 100%) !important;
+  opacity: 1;
+  border-radius: 999px;
+}
+
+@keyframes eloraToastSlideInRight {
+  0% {
+    opacity: 0;
+    transform: translate3d(28px, -6px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes eloraToastSlideOutRight {
+  0% {
+    opacity: 1;
+    transform: translate3d(0, var(--y), 0);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(32px, var(--y), 0);
+  }
+}
+
+.Toastify__toast.elora-login-toast.Toastify__bounce-enter--top-right {
+  animation: eloraToastSlideInRight 0.45s ease-in-out both;
+}
+
+.Toastify__toast.elora-login-toast.Toastify__bounce-exit--top-right {
+  animation: eloraToastSlideOutRight 0.4s ease-in-out both;
+}
+
+/* Luxury Beautician Selected Toast */
+.Toastify__toast.elora-beautician-toast {
+  --toastify-color-success: #4B2415;
+  --toastify-icon-color-success: #4B2415;
+  width: min(376px, calc(100vw - 24px));
+  min-height: 76px;
+  padding: 13px 16px;
+  border-radius: 18px;
+  background: linear-gradient(135deg, #FFFDF9 0%, #FFF7EB 65%, #FBF0DC 100%);
+  color: #4B2415;
+  border: 1.5px solid #D6A04B;
+  box-shadow:
+    0 12px 30px rgba(75, 36, 21, 0.14),
+    0 4px 18px rgba(214, 160, 75, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  overflow: hidden;
+  position: relative;
+}
+
+.Toastify__toast.elora-beautician-toast::before {
+  content: "";
+  position: absolute;
+  left: -8px;
+  bottom: -10px;
+  width: 68px;
+  height: 24px;
+  background: radial-gradient(ellipse at left bottom, rgba(214, 160, 75, 0.35), transparent 72%);
+  pointer-events: none;
+}
+
+.elora-beautician-toast-inner {
+  position: relative;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 13px;
+}
+
+.elora-beautician-toast-badge {
+  position: relative;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: linear-gradient(145deg, #5B2C1A 0%, #4B2415 100%);
+  color: #FFF7EB;
+  border: 1.5px solid #D6A04B;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  box-shadow: 0 3px 12px rgba(75, 36, 21, 0.24);
+}
+
+.elora-beautician-sparkle {
+  position: absolute;
+  color: #D6A04B;
+  line-height: 1;
+  pointer-events: none;
+}
+
+.elora-bt-sparkle-lg {
+  top: -8px;
+  left: -10px;
+  font-size: 13px;
+}
+
+.elora-bt-sparkle-sm {
+  top: 2px;
+  left: -14px;
+  font-size: 9px;
+}
+
+.elora-beautician-toast-divider {
+  width: 1px;
+  height: 36px;
+  background: linear-gradient(180deg, transparent, rgba(139, 90, 43, 0.42), transparent);
+  flex-shrink: 0;
+}
+
+.elora-beautician-toast-copy {
+  flex: 1;
+  min-width: 0;
+  padding-right: 12px;
+  position: relative;
+  z-index: 1;
+}
+
+.elora-beautician-toast-copy h4 {
+  margin: 0 0 2px;
+  font-family: var(--font-serif);
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: #4B2415;
+}
+
+.elora-beautician-toast-copy p {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: 12.8px;
+  font-weight: 500;
+  line-height: 1.35;
+  color: #6B422C;
+}
+
+.elora-beautician-toast-close {
+  align-self: flex-start;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #4B2415;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  position: relative;
+  z-index: 2;
+  transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+}
+
+.elora-beautician-toast-close:hover {
+  background: #F3E4CE;
+  border-color: #D6A04B;
+  transform: scale(1.06);
+}
+
+.elora-beautician-toast-leaf {
+  position: absolute;
+  right: -12px;
+  bottom: -12px;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.Toastify__toast.elora-beautician-toast.Toastify__bounce-enter--top-right {
+  animation: eloraToastSlideInRight 0.45s ease-in-out both;
+}
+
+.Toastify__toast.elora-beautician-toast.Toastify__bounce-exit--top-right {
+  animation: eloraToastSlideOutRight 0.4s ease-in-out both;
+}
+
 @media (prefers-reduced-motion: reduce) {
+
   *,
   *::before,
   *::after {

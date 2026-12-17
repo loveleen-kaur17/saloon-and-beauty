@@ -178,6 +178,7 @@ export default function UserHeader() {
       if (headerRef.current && !headerRef.current.contains(e.target)) {
         setProfileOpen(false);
         setActiveDropdown(null);
+        setMenuOpen(false);
       }
     };
     document.addEventListener("mousedown", handleOutside);
@@ -315,35 +316,31 @@ export default function UserHeader() {
             <nav className="elora-nav" aria-label="Main navigation">
               <Link
                 to="/"
-                className={`elora-nav-link ${
-                  location.pathname === "/" ? "active" : ""
-                }`}
+                className={`elora-nav-link ${location.pathname === "/" ? "active" : ""
+                  }`}
               >
                 Home
               </Link>
 
               <Link
                 to="/about"
-                className={`elora-nav-link ${
-                  location.pathname === "/about" ? "active" : ""
-                }`}
+                className={`elora-nav-link ${location.pathname === "/about" ? "active" : ""
+                  }`}
               >
                 About
               </Link>
 
               {/* SERVICES DROPDOWN */}
               <div
-                className={`elora-dropdown ${
-                  activeDropdown === "services" ? "open" : ""
-                }`}
+                className={`elora-dropdown ${activeDropdown === "services" ? "open" : ""
+                  }`}
                 onMouseEnter={() => setActiveDropdown("services")}
                 onMouseLeave={() => setActiveDropdown(null)}
               >
                 <button
                   type="button"
-                  className={`elora-nav-link elora-dropdown-trigger ${
-                    isServicesActive ? "active" : ""
-                  }`}
+                  className={`elora-nav-link elora-dropdown-trigger ${isServicesActive ? "active" : ""
+                    }`}
                   aria-expanded={activeDropdown === "services"}
                   onClick={() =>
                     setActiveDropdown((prev) =>
@@ -394,17 +391,15 @@ export default function UserHeader() {
 
               {/* BEAUTY ACADEMY DROPDOWN */}
               <div
-                className={`elora-dropdown ${
-                  activeDropdown === "academy" ? "open" : ""
-                }`}
+                className={`elora-dropdown ${activeDropdown === "academy" ? "open" : ""
+                  }`}
                 onMouseEnter={() => setActiveDropdown("academy")}
                 onMouseLeave={() => setActiveDropdown(null)}
               >
                 <button
                   type="button"
-                  className={`elora-nav-link elora-dropdown-trigger ${
-                    isAcademyActive ? "active" : ""
-                  }`}
+                  className={`elora-nav-link elora-dropdown-trigger ${isAcademyActive ? "active" : ""
+                    }`}
                   aria-expanded={activeDropdown === "academy"}
                   onClick={() =>
                     setActiveDropdown((prev) =>
@@ -452,9 +447,8 @@ export default function UserHeader() {
 
               <Link
                 to="/contact"
-                className={`elora-nav-link ${
-                  location.pathname === "/contact" ? "active" : ""
-                }`}
+                className={`elora-nav-link ${location.pathname === "/contact" ? "active" : ""
+                  }`}
               >
                 Contact
               </Link>
@@ -762,16 +756,16 @@ export default function UserHeader() {
         .elora-nav-wrapper {
           position: sticky;
           top: 0;
-          z-index: 999;
+          z-index: 1050;
           width: 100%;
         }
 
         /* TOP BAR */
         .elora-topbar {
-          background: linear-gradient(90deg, #472615 0%, #6B3D20 50%, #472615 100%);
+          background: linear-gradient(90deg, #3D1F10 0%, #5B311B 50%, #3D1F10 100%);
           color: #F7E8D4;
           font-family: var(--font-sans);
-          font-size: 12px;
+          font-size: 13px;
           border-bottom: 1px solid rgba(214, 163, 84, 0.28);
         }
 
@@ -783,7 +777,7 @@ export default function UserHeader() {
         .elora-topbar-inner {
           max-width: 1340px;
           margin: 0 auto;
-          padding: 7px clamp(16px, 5vw, 56px);
+          padding: 7px clamp(16px, 4vw, 48px);
           display: flex;
           align-items: center;
           justify-content: space-between;
@@ -828,7 +822,7 @@ export default function UserHeader() {
 
         .elora-follow-label {
           color: #E8D2B5;
-          font-size: 11.5px;
+          font-size: 12.5px;
           margin-right: 2px;
         }
 
@@ -854,11 +848,16 @@ export default function UserHeader() {
 
         /* MAIN HEADER */
         .elora-header {
-          background: var(--up-surface-glass);
+          position: relative;
+          background: rgba(255, 251, 245, 0.96);
           backdrop-filter: blur(14px);
           -webkit-backdrop-filter: blur(14px);
           border-bottom: 1px solid var(--border);
-          transition: all 0.35s ease;
+          transition: box-shadow 0.35s ease, background-color 0.35s ease, border-color 0.35s ease;
+        }
+
+        html[data-theme="dark"] .elora-header {
+          background: rgba(30, 23, 18, 0.95);
         }
 
         .elora-header.is-scrolled {
@@ -868,12 +867,12 @@ export default function UserHeader() {
         .elora-main-header {
           max-width: 1340px;
           margin: 0 auto;
-          padding: 10px clamp(16px, 5vw, 56px);
+          padding: 10px clamp(16px, 4vw, 48px);
           display: flex;
           align-items: center;
           justify-content: space-between;
-          gap: 20px;
-          min-height: 74px;
+          gap: 16px;
+          min-height: 76px;
         }
 
         .elora-logo {
@@ -902,10 +901,12 @@ export default function UserHeader() {
 
         /* DESKTOP NAV */
         .elora-nav {
+          flex: 1;
+          min-width: 0;
           display: flex;
           align-items: center;
           justify-content: center;
-          gap: 6px;
+          gap: 4px;
         }
 
         .elora-nav-link {
@@ -913,14 +914,15 @@ export default function UserHeader() {
           display: inline-flex;
           align-items: center;
           gap: 5px;
-          padding: 9px 16px;
+          padding: 9px 15px;
           border-radius: 999px;
           border: none;
           background: transparent;
           color: var(--text);
           font-family: var(--font-sans);
-          font-size: 14.5px;
+          font-size: 15px;
           font-weight: 500;
+          line-height: 1.25;
           text-decoration: none;
           cursor: pointer;
           white-space: nowrap;
@@ -933,14 +935,23 @@ export default function UserHeader() {
         }
 
         .elora-nav-link.active {
-          background: linear-gradient(135deg, #B87932, #8B531F);
+          background: linear-gradient(135deg, #C7893B 0%, #9E6222 100%);
           color: #FFFDF9;
-          box-shadow: 0 6px 16px rgba(184, 121, 50, 0.25);
+          box-shadow: 0 6px 16px rgba(184, 121, 50, 0.28);
         }
 
         /* DROPDOWN */
         .elora-dropdown {
           position: relative;
+        }
+
+        .elora-dropdown.open::after {
+          content: "";
+          position: absolute;
+          top: 100%;
+          left: -12px;
+          right: -12px;
+          height: 14px;
         }
 
         .elora-chevron {
@@ -957,6 +968,8 @@ export default function UserHeader() {
           left: 50%;
           transform: translateX(-50%) translateY(8px);
           min-width: 280px;
+          max-height: calc(100vh - 140px);
+          overflow-y: auto;
           background: var(--up-surface);
           border: 1px solid var(--border);
           border-radius: 16px;
@@ -966,7 +979,7 @@ export default function UserHeader() {
           visibility: hidden;
           pointer-events: none;
           transition: all 0.28s ease;
-          z-index: 1000;
+          z-index: 1100;
         }
 
         .elora-dropdown.open .elora-dropdown-menu {
@@ -991,12 +1004,12 @@ export default function UserHeader() {
         .elora-dropdown-featured strong {
           color: var(--brown);
           font-family: var(--font-serif);
-          font-size: 15px;
+          font-size: 16px;
         }
 
         .elora-dropdown-featured span {
           color: var(--muted);
-          font-size: 12px;
+          font-size: 13px;
         }
 
         .elora-dropdown-featured:hover {
@@ -1017,7 +1030,7 @@ export default function UserHeader() {
           padding: 9px 12px;
           border-radius: 9px;
           color: var(--text);
-          font-size: 13.5px;
+          font-size: 14.5px;
           text-decoration: none;
           transition: all 0.22s ease;
         }
@@ -1025,7 +1038,7 @@ export default function UserHeader() {
         .elora-dropdown-list a small {
           color: var(--primary);
           font-weight: 600;
-          font-size: 12px;
+          font-size: 13px;
           flex-shrink: 0;
         }
 
@@ -1043,7 +1056,7 @@ export default function UserHeader() {
           padding: 10px 13px;
           border-top: 1px solid var(--border);
           color: var(--primary);
-          font-size: 13px;
+          font-size: 14px;
           font-weight: 600;
           text-decoration: none;
           transition: color 0.25s ease;
@@ -1065,11 +1078,11 @@ export default function UserHeader() {
           display: inline-flex;
           align-items: center;
           gap: 8px;
-          padding: 10px 20px;
+          padding: 10px 21px;
           border-radius: 999px;
           background: var(--up-coffee-grad);
           color: #FFF8EF;
-          font-size: 13.5px;
+          font-size: 14.5px;
           font-weight: 600;
           text-decoration: none;
           box-shadow: 0 8px 20px rgba(59, 33, 20, 0.18);
@@ -1142,7 +1155,7 @@ export default function UserHeader() {
           display: flex;
           flex-direction: column;
           gap: 3px;
-          z-index: 1000;
+          z-index: 1100;
           animation: profileDropIn 0.22s ease;
         }
 
@@ -1169,12 +1182,12 @@ export default function UserHeader() {
         .elora-profile-info strong {
           color: var(--brown);
           font-family: var(--font-serif);
-          font-size: 15px;
+          font-size: 16px;
         }
 
         .elora-profile-info span {
           color: var(--muted);
-          font-size: 12px;
+          font-size: 13px;
           overflow-wrap: anywhere;
         }
 
@@ -1183,7 +1196,7 @@ export default function UserHeader() {
           border-radius: 9px;
           color: var(--text);
           text-decoration: none;
-          font-size: 13.5px;
+          font-size: 14.5px;
           transition: all 0.2s ease;
         }
 
@@ -1234,14 +1247,21 @@ export default function UserHeader() {
 
         .elora-mobile-drawer {
           display: none;
+          position: absolute;
+          top: 100%;
+          left: 0;
+          right: 0;
           flex-direction: column;
           gap: 6px;
           padding: 14px 20px 22px;
           background: var(--up-surface);
           border-top: 1px solid var(--border);
-          box-shadow: 0 18px 40px var(--shadow);
-          max-height: calc(100vh - 110px);
+          border-bottom: 1px solid var(--border);
+          box-shadow: 0 22px 45px var(--shadow);
+          max-height: calc(100vh - 115px);
           overflow-y: auto;
+          z-index: 1040;
+          animation: profileDropIn 0.22s ease;
         }
 
         .elora-mobile-drawer > a {
@@ -1249,7 +1269,7 @@ export default function UserHeader() {
           border-radius: 10px;
           color: var(--text);
           text-decoration: none;
-          font-size: 15px;
+          font-size: 16px;
           font-weight: 500;
         }
 
@@ -1266,8 +1286,9 @@ export default function UserHeader() {
           border: none;
           background: transparent;
           color: var(--text);
-          font-size: 15px;
+          font-size: 16px;
           font-weight: 500;
+          text-align: left;
           display: flex;
           align-items: center;
           justify-content: space-between;
@@ -1287,7 +1308,7 @@ export default function UserHeader() {
           padding: 8px 12px;
           color: var(--muted);
           text-decoration: none;
-          font-size: 14px;
+          font-size: 15px;
           border-radius: 8px;
         }
 
@@ -1356,19 +1377,23 @@ export default function UserHeader() {
         }
 
         /* RESPONSIVE */
-        @media (max-width: 1080px) {
+        @media (max-width: 1160px) {
+          .elora-main-header {
+            gap: 12px;
+          }
+
           .elora-nav-link {
-            padding: 8px 11px;
-            font-size: 13.5px;
+            padding: 8px 10px;
+            font-size: 14px;
           }
 
           .elora-book-cta {
             padding: 9px 15px;
-            font-size: 13px;
+            font-size: 13.5px;
           }
         }
 
-        @media (max-width: 920px) {
+        @media (max-width: 960px) {
           .elora-nav,
           .elora-actions {
             display: none;
@@ -1393,7 +1418,12 @@ export default function UserHeader() {
           }
 
           .elora-topbar-inner {
-            font-size: 11px;
+            font-size: 11.5px;
+            padding-block: 6px;
+          }
+
+          .elora-topbar-left {
+            gap: 8px;
           }
 
           .elora-follow-label {

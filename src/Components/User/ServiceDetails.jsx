@@ -404,12 +404,12 @@ export default function ServiceDetails() {
         }
 
         .elora-sd-title {
-          font-size: clamp(34px, 4.2vw, 52px);
+          font-size: clamp(36px, 4.4vw, 54px);
         }
 
         .elora-sd-desc {
           color: var(--muted);
-          font-size: 15.5px;
+          font-size: 16.5px;
           line-height: 1.85;
           margin: 0 0 26px;
         }
@@ -447,7 +447,7 @@ export default function ServiceDetails() {
 
         .elora-sd-detail-box strong {
           display: block;
-          font-size: 11px;
+          font-size: 12px;
           letter-spacing: 1px;
           text-transform: uppercase;
           color: var(--primary);
@@ -456,7 +456,7 @@ export default function ServiceDetails() {
 
         .elora-sd-detail-box p {
           margin: 0;
-          font-size: 13.5px;
+          font-size: 14.5px;
           color: var(--brown);
           font-weight: 500;
         }

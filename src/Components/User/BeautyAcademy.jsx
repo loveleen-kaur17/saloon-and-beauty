@@ -13,6 +13,34 @@ import {
   X,
 } from "lucide-react";
 import { AllCourse, GetAllInstructors } from "../../services/AdminService";
+import EloraVideoPlayer from "../Common/EloraVideoPlayer";
+
+const academyVideos = [
+  {
+    src: "/videos/makeup.mp4",
+    poster: "/images/makartistry.jpg",
+    badge: "Makeup Artistry",
+    title: "Bridal & Editorial Makeup Techniques",
+    subtitle:
+      "Watch our studio demonstrations on skin prep, blending, and luxury bridal styling.",
+  },
+  {
+    src: "/videos/facemask.mp4",
+    poster: "/images/facecare.jpg",
+    badge: "Skin & Facial Care",
+    title: "Clinical Skincare & Facial Rituals",
+    subtitle:
+      "Step-by-step practical facial care and hygiene protocols taught at Elora.",
+  },
+  {
+    src: "/videos/videoo.mp4",
+    poster: "/images/courseabout.jpg",
+    badge: "Studio Experience",
+    title: "Inside Elora Beauty Academy",
+    subtitle:
+      "Explore our hands-on training environment, mentorship, and salon artistry.",
+  },
+];
 
 export default function BeautyAcademy() {
   const [courses, setCourses] = useState([]);
@@ -232,6 +260,9 @@ export default function BeautyAcademy() {
             </button>
             <button type="button" onClick={() => goToSection("experts")}>
               Expert Trainers ({experts.length})
+            </button>
+            <button type="button" onClick={() => goToSection("academy-videos")}>
+              Studio Videos
             </button>
             <button type="button" onClick={() => goToSection("student-gallery")}>
               Showcase
@@ -628,6 +659,41 @@ export default function BeautyAcademy() {
               />
               <span>Hands-On Learning</span>
             </div>
+          </div>
+        </div>
+      </section>
+
+      {/* PLAYABLE STUDIO VIDEOS SECTION */}
+      <section className="up-section acad-videos" id="academy-videos">
+        <div className="up-container">
+          <div className="acad-videos-head">
+            <div>
+              <span className="up-eyebrow">
+                <span className="up-eyebrow-line" />
+                Studio Demonstrations
+              </span>
+              <h2 className="up-heading">
+                Watch Our <em>Academy in Motion</em>
+              </h2>
+            </div>
+
+            <p className="up-subtitle acad-videos-sub">
+              Preview real salon techniques, skincare sessions, and hands-on
+              academy demonstrations with full playback controls.
+            </p>
+          </div>
+
+          <div className="acad-videos-grid">
+            {academyVideos.map((vid) => (
+              <EloraVideoPlayer
+                key={vid.src}
+                src={vid.src}
+                poster={vid.poster}
+                badge={vid.badge}
+                title={vid.title}
+                subtitle={vid.subtitle}
+              />
+            ))}
           </div>
         </div>
       </section>
@@ -1067,7 +1133,7 @@ export default function BeautyAcademy() {
         .acad-course-body h3 {
           font-family: var(--font-serif);
           color: var(--brown);
-          font-size: 21px;
+          font-size: 22.5px;
           font-weight: 600;
           margin: 0 0 8px;
           line-height: 1.3;
@@ -1075,8 +1141,8 @@ export default function BeautyAcademy() {
 
         .acad-course-desc {
           color: var(--muted);
-          font-size: 13.5px;
-          line-height: 1.6;
+          font-size: 14.5px;
+          line-height: 1.65;
           margin: 0 0 12px;
           display: -webkit-box;
           -webkit-line-clamp: 3;
@@ -1089,7 +1155,7 @@ export default function BeautyAcademy() {
           align-items: center;
           gap: 7px;
           color: var(--muted);
-          font-size: 13px;
+          font-size: 14px;
           margin-bottom: 12px;
         }
 
@@ -1237,21 +1303,21 @@ export default function BeautyAcademy() {
         .acad-expert-info h3 {
           font-family: var(--font-serif);
           color: var(--brown);
-          font-size: 21px;
+          font-size: 22px;
           margin: 0 0 6px;
         }
 
         .acad-expert-exp {
           color: var(--muted);
-          font-size: 13px;
+          font-size: 14px;
           font-weight: 600;
           margin: 0 0 8px;
         }
 
         .acad-expert-bio {
           color: var(--muted);
-          font-size: 13px;
-          line-height: 1.55;
+          font-size: 14px;
+          line-height: 1.6;
           margin: 0 0 14px;
           display: -webkit-box;
           -webkit-line-clamp: 2;
@@ -1268,9 +1334,46 @@ export default function BeautyAcademy() {
           border: none;
           background: transparent;
           color: var(--primary);
-          font-size: 13.5px;
+          font-size: 14.5px;
           font-weight: 700;
           cursor: pointer;
+        }
+
+        /* STUDIO VIDEOS */
+        .acad-videos-head {
+          display: flex;
+          align-items: flex-end;
+          justify-content: space-between;
+          flex-wrap: wrap;
+          gap: 20px;
+          margin-bottom: 34px;
+        }
+
+        .acad-videos-head .up-heading {
+          font-size: clamp(28px, 3.4vw, 42px);
+          margin-bottom: 0;
+        }
+
+        .acad-videos-sub {
+          max-width: 440px;
+        }
+
+        .acad-videos-grid {
+          display: grid;
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+          gap: 24px;
+        }
+
+        @media (max-width: 1024px) {
+          .acad-videos-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+          }
+        }
+
+        @media (max-width: 640px) {
+          .acad-videos-grid {
+            grid-template-columns: 1fr;
+          }
         }
 
         /* GALLERY */

@@ -563,7 +563,7 @@ export default function AboutSection() {
         .about-intro-description {
           max-width: 470px;
           color: var(--muted);
-          font-size: 15.5px;
+          font-size: 16.5px;
           line-height: 1.8;
           margin: 0;
         }
@@ -693,7 +693,7 @@ export default function AboutSection() {
 
         .about-story-content p {
           color: var(--muted);
-          font-size: 15.5px;
+          font-size: 16.5px;
           line-height: 1.85;
           margin: 0;
         }
@@ -777,7 +777,7 @@ export default function AboutSection() {
 
         .about-experience-content p {
           color: #EEDFCC;
-          font-size: 14.5px;
+          font-size: 15.5px;
           line-height: 1.65;
           max-width: 380px;
           margin: 0 0 16px;
@@ -934,13 +934,13 @@ export default function AboutSection() {
         .about-learning-step h3 {
           font-family: var(--font-serif);
           color: var(--brown);
-          font-size: 18px;
+          font-size: 19.5px;
           margin: 0 0 4px;
         }
 
         .about-learning-step p {
           color: var(--muted);
-          font-size: 13.5px;
+          font-size: 14.5px;
           margin: 0;
         }
 
@@ -984,13 +984,13 @@ export default function AboutSection() {
         .about-course-info h3 {
           font-family: var(--font-serif);
           color: var(--brown);
-          font-size: 21px;
+          font-size: 22.5px;
           margin: 0 0 4px;
         }
 
         .about-course-info p {
           color: var(--muted);
-          font-size: 13.5px;
+          font-size: 14.5px;
           margin: 0;
         }
 
@@ -1040,13 +1040,13 @@ export default function AboutSection() {
         .about-why-card h3 {
           font-family: var(--font-serif);
           color: var(--brown);
-          font-size: 19px;
+          font-size: 20px;
           margin: 0 0 8px;
         }
 
         .about-why-card p {
           color: var(--muted);
-          font-size: 13.5px;
+          font-size: 14.5px;
           line-height: 1.65;
           margin: 0;
         }

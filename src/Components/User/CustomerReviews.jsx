@@ -267,8 +267,8 @@ export default function CustomerReviews() {
           margin: 0 0 18px;
           color: var(--text);
           font-family: var(--font-serif);
-          font-size: 18px;
-          line-height: 1.7;
+          font-size: 19.5px;
+          line-height: 1.72;
           overflow-wrap: anywhere;
         }
 
@@ -285,14 +285,14 @@ export default function CustomerReviews() {
         .elora-review-author {
           display: block;
           color: var(--brown);
-          font-size: 14.5px;
+          font-size: 15.5px;
           font-weight: 700;
         }
 
         .elora-review-role {
           display: block;
           color: var(--muted);
-          font-size: 12px;
+          font-size: 13px;
           margin-top: 2px;
         }
 

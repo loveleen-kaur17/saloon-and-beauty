@@ -532,7 +532,7 @@ const profileStyles = `
 
   .profile-field label {
     color: var(--brown);
-    font-size: 12.5px;
+    font-size: 13.5px;
     font-weight: 600;
   }
 
@@ -544,7 +544,7 @@ const profileStyles = `
     border: 1px solid var(--border);
     background: var(--up-input-bg);
     color: var(--text);
-    font-size: 14px;
+    font-size: 15px;
     outline: none;
   }
 

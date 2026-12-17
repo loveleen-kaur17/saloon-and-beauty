@@ -484,7 +484,7 @@ export default function Services() {
           outline: none;
           background: transparent;
           color: var(--text);
-          font-size: 14px;
+          font-size: 15px;
           width: 100%;
         }
 
@@ -494,7 +494,7 @@ export default function Services() {
           background: var(--up-surface-soft);
           border: 1px solid var(--border);
           color: var(--brown);
-          font-size: 13px;
+          font-size: 14px;
           font-weight: 600;
         }
 
@@ -506,12 +506,12 @@ export default function Services() {
         }
 
         .srv-cat-pill {
-          padding: 8px 18px;
+          padding: 9px 19px;
           border-radius: 999px;
           border: 1px solid var(--border);
           background: var(--up-surface);
           color: var(--text);
-          font-size: 13.5px;
+          font-size: 14.5px;
           font-weight: 500;
           cursor: pointer;
           transition: all 0.25s ease;
@@ -535,8 +535,8 @@ export default function Services() {
 
         .srv-grid {
           display: grid;
-          grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-          gap: 24px;
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+          gap: 28px;
         }
 
         .srv-card {
@@ -546,7 +546,7 @@ export default function Services() {
 
         .srv-card-media {
           position: relative;
-          height: 230px;
+          height: 250px;
           overflow: hidden;
           display: block;
           background: var(--champagne);
@@ -595,7 +595,7 @@ export default function Services() {
         }
 
         .srv-card-body {
-          padding: 20px;
+          padding: 22px 24px 24px;
           display: flex;
           flex-direction: column;
           flex: 1;
@@ -608,7 +608,7 @@ export default function Services() {
         .srv-card-body h3 {
           font-family: var(--font-serif);
           color: var(--brown);
-          font-size: 22px;
+          font-size: 23.5px;
           font-weight: 600;
           margin: 0 0 8px;
           line-height: 1.3;
@@ -616,7 +616,7 @@ export default function Services() {
 
         .srv-card-desc {
           color: var(--muted);
-          font-size: 13.5px;
+          font-size: 14.5px;
           line-height: 1.65;
           margin: 0 0 16px;
           display: -webkit-box;
@@ -627,13 +627,13 @@ export default function Services() {
 
         .srv-card-meta {
           margin-top: auto;
-          padding-top: 13px;
+          padding-top: 14px;
           border-top: 1px solid var(--border);
           display: flex;
           align-items: center;
           justify-content: space-between;
-          gap: 10px;
-          margin-bottom: 16px;
+          gap: 12px;
+          margin-bottom: 18px;
         }
 
         .srv-card-price {
@@ -648,27 +648,27 @@ export default function Services() {
           align-items: center;
           gap: 6px;
           color: var(--muted);
-          font-size: 13px;
+          font-size: 14px;
         }
 
         .srv-card-actions {
           display: flex;
           align-items: center;
-          gap: 10px;
+          gap: 12px;
         }
 
         .srv-book-btn {
           flex: 1;
-          padding: 10px 18px;
-          font-size: 13.5px;
+          padding: 11px 20px;
+          font-size: 14.5px;
         }
 
         .srv-detail-link {
-          padding: 10px 16px;
+          padding: 11px 18px;
           border-radius: 999px;
           border: 1px solid var(--border);
           color: var(--brown);
-          font-size: 13.5px;
+          font-size: 14.5px;
           font-weight: 600;
           text-decoration: none;
           transition: all 0.25s ease;
@@ -715,6 +715,13 @@ export default function Services() {
           }
         }
 
+        @media (max-width: 1024px) {
+          .srv-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 22px;
+          }
+        }
+
         @media (max-width: 900px) {
           .srv-hero-grid {
             grid-template-columns: 1fr;
@@ -729,13 +736,14 @@ export default function Services() {
           }
         }
 
-        @media (max-width: 560px) {
+        @media (max-width: 640px) {
           .srv-search-box {
             min-width: 100%;
           }
 
           .srv-grid {
             grid-template-columns: 1fr;
+            gap: 20px;
           }
         }
 

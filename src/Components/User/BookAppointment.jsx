@@ -1,12 +1,15 @@
 import { useState, useEffect, useRef } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import gsap from "gsap";
-import Lenis from "lenis";
 import {
   ArrowLeft,
   ArrowRight,
+  BadgeCheck,
   Calendar,
   Check,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   Clock,
   Sparkles,
   X,
@@ -20,6 +23,43 @@ import {
 } from "../../services/AdminService";
 
 import { toast } from "react-toastify";
+
+const LotusMark = ({ size = 24 }) => (
+  <svg
+    width={size}
+    height={Math.round((size * 22) / 34)}
+    viewBox="0 0 38 24"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+    className="booking-lotus-svg"
+    aria-hidden="true"
+  >
+    <path
+      d="M19 2C16.2 7.5 16.2 13.5 19 19C21.8 13.5 21.8 7.5 19 2Z"
+      fill="currentColor"
+    />
+    <path
+      d="M19 19C14 15.5 11.5 10.5 12 5.5C15.5 8 17.8 13 19 19Z"
+      fill="currentColor"
+      opacity="0.88"
+    />
+    <path
+      d="M19 19C24 15.5 26.5 10.5 26 5.5C22.5 8 20.2 13 19 19Z"
+      fill="currentColor"
+      opacity="0.88"
+    />
+    <path
+      d="M18 19.5C11.5 18 7 14 5.5 9.5C10.5 10.5 14.5 14.5 18 19.5Z"
+      fill="currentColor"
+      opacity="0.7"
+    />
+    <path
+      d="M20 19.5C26.5 18 31 14 32.5 9.5C27.5 10.5 23.5 14.5 20 19.5Z"
+      fill="currentColor"
+      opacity="0.7"
+    />
+  </svg>
+);
 
 function BookAppointment() {
   const nav = useNavigate();
@@ -46,36 +86,81 @@ function BookAppointment() {
   const [serviceLoading, setServiceLoading] = useState(true);
   const [beauticianLoading, setBeauticianLoading] = useState(true);
   const [booking, setBooking] = useState(false);
+  const [serviceDropdownOpen, setServiceDropdownOpen] = useState(false);
 
   const beauticianGridRef = useRef(null);
   const overlayRef = useRef(null);
   const modalRef = useRef(null);
+  const serviceDropdownRef = useRef(null);
 
-  // Smooth scrolling with Lenis (respects reduced motion)
+  // Close custom Select Service dropdown on outside click or Escape key
   useEffect(() => {
-    const prefersReduced =
-      typeof window !== "undefined" &&
-      window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
-    if (prefersReduced) return undefined;
-
-    const lenis = new Lenis({
-      duration: 1.0,
-      smoothWheel: true,
-    });
-
-    let frame;
-    const animate = (timeVal) => {
-      lenis.raf(timeVal);
-      frame = requestAnimationFrame(animate);
+    const handleOutsideClick = (e) => {
+      if (
+        serviceDropdownRef.current &&
+        !serviceDropdownRef.current.contains(e.target)
+      ) {
+        setServiceDropdownOpen(false);
+      }
     };
-
-    frame = requestAnimationFrame(animate);
-
+    const handleKeyDown = (e) => {
+      if (e.key === "Escape") {
+        setServiceDropdownOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleOutsideClick);
+    document.addEventListener("keydown", handleKeyDown);
     return () => {
-      cancelAnimationFrame(frame);
-      lenis.destroy();
+      document.removeEventListener("mousedown", handleOutsideClick);
+      document.removeEventListener("keydown", handleKeyDown);
     };
   }, []);
+
+  // Beautician horizontal carousel state (matches Home Courses carousel; summary panel remains fixed)
+  const [beauticianIndex, setBeauticianIndex] = useState(0);
+  const [beauticiansPerView, setBeauticiansPerView] = useState(() => {
+    if (typeof window === "undefined") return 3;
+    if (window.innerWidth < 640) return 1;
+    if (window.innerWidth < 1080) return 2;
+    return 3;
+  });
+  const beauticianTouchStartX = useRef(null);
+
+  useEffect(() => {
+    const updateViewCount = () => {
+      const w = window.innerWidth;
+      setBeauticiansPerView(w < 640 ? 1 : w < 1080 ? 2 : 3);
+    };
+    window.addEventListener("resize", updateViewCount, { passive: true });
+    return () => window.removeEventListener("resize", updateViewCount);
+  }, []);
+
+  const maxBeauticianIndex = Math.max(0, beauticians.length - beauticiansPerView);
+  const safeBeauticianIndex = Math.min(beauticianIndex, maxBeauticianIndex);
+
+  const handlePrevBeautician = () => {
+    if (maxBeauticianIndex <= 0) return;
+    setBeauticianIndex((prev) => (prev <= 0 ? maxBeauticianIndex : prev - 1));
+  };
+
+  const handleNextBeautician = () => {
+    if (maxBeauticianIndex <= 0) return;
+    setBeauticianIndex((prev) => (prev >= maxBeauticianIndex ? 0 : prev + 1));
+  };
+
+  const handleBeauticianTouchStart = (e) => {
+    beauticianTouchStartX.current = e.touches[0].clientX;
+  };
+
+  const handleBeauticianTouchEnd = (e) => {
+    if (beauticianTouchStartX.current === null) return;
+    const diff = beauticianTouchStartX.current - e.changedTouches[0].clientX;
+    if (Math.abs(diff) > 42) {
+      if (diff > 0) handleNextBeautician();
+      else handlePrevBeautician();
+    }
+    beauticianTouchStartX.current = null;
+  };
 
   // Restore guest booking after login
   useEffect(() => {
@@ -138,9 +223,8 @@ function BookAppointment() {
     fetchService();
   }, [id]);
 
-  // Also load service list so user can switch services if desired when no :id
+  // Also load service list so user can always switch services cleanly from Select Service dropdown
   useEffect(() => {
-    if (id) return;
     let mounted = true;
     AllServices()
       .then((res) => {
@@ -154,7 +238,7 @@ function BookAppointment() {
     return () => {
       mounted = false;
     };
-  }, [id]);
+  }, []);
 
   // Fetch beauticians
   useEffect(() => {
@@ -241,7 +325,80 @@ function BookAppointment() {
     setBeauticianId(selectedBeautician._id);
     setSelectedBeautician(null);
 
-    toast.success("Beautician selected!");
+    toast.success(
+      ({ closeToast }) => (
+        <div className="elora-beautician-toast-inner">
+          <div className="elora-beautician-toast-badge" aria-hidden="true">
+            <Check size={17} strokeWidth={2.75} />
+            <span className="elora-beautician-sparkle elora-bt-sparkle-lg">
+              ✦
+            </span>
+            <span className="elora-beautician-sparkle elora-bt-sparkle-sm">
+              ✦
+            </span>
+          </div>
+
+          <span className="elora-beautician-toast-divider" aria-hidden="true" />
+
+          <div className="elora-beautician-toast-copy">
+            <h4>Beautician selected!</h4>
+            <p>Your beauty expert is ready.</p>
+          </div>
+
+          <button
+            type="button"
+            className="elora-beautician-toast-close"
+            onClick={closeToast}
+            aria-label="Close notification"
+          >
+            <X size={15} strokeWidth={2.2} />
+          </button>
+
+          <svg
+            className="elora-beautician-toast-leaf"
+            width="54"
+            height="34"
+            viewBox="0 0 60 38"
+            fill="none"
+            xmlns="http://www.w3.org/2000/svg"
+            aria-hidden="true"
+          >
+            <path
+              d="M4 36C22 34 38 25 53 7"
+              stroke="#D6A04B"
+              strokeWidth="1.4"
+              strokeLinecap="round"
+              opacity="0.7"
+            />
+            <path
+              d="M52 8C47 10 43 15 43 20C48 19 52 14 52 8Z"
+              fill="#D6A04B"
+              opacity="0.68"
+            />
+            <path
+              d="M41 18C35 19 31 23 30 28C36 27 40 23 41 18Z"
+              fill="#E5BA70"
+              opacity="0.78"
+            />
+            <path
+              d="M56 17C50 18 46 22 45 27C51 26 55 22 56 17Z"
+              fill="#C78A32"
+              opacity="0.62"
+            />
+          </svg>
+        </div>
+      ),
+      {
+        toastId: "elora-beautician-selected",
+        className: "elora-beautician-toast",
+        icon: false,
+        closeButton: false,
+        hideProgressBar: true,
+        autoClose: 2000,
+        pauseOnHover: false,
+        pauseOnFocusLoss: false,
+      }
+    );
   };
 
   // Save booking details before login
@@ -279,10 +436,7 @@ function BookAppointment() {
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
-  // Book appointment
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-
+  const submitBookingRequest = async () => {
     if (!service) {
       toast.error("Selected service not found");
       return;
@@ -302,11 +456,13 @@ function BookAppointment() {
 
     if (!name.trim() || !email.trim()) {
       toast.error("Please enter your name and email");
+      setStep(3);
       return;
     }
 
     if (!/^[6-9][0-9]{9}$/.test(phone)) {
       toast.error("Enter valid 10 digit phone number");
+      setStep(3);
       return;
     }
 
@@ -336,7 +492,82 @@ function BookAppointment() {
       const res = await addappointment(data);
 
       if (res.data?.success) {
-        toast.success("Appointment booked successfully!");
+        toast.success(
+          ({ closeToast }) => (
+            <div className="elora-beautician-toast-inner">
+              <div className="elora-beautician-toast-badge" aria-hidden="true">
+                <Check size={17} strokeWidth={2.75} />
+                <span className="elora-beautician-sparkle elora-bt-sparkle-lg">
+                  ✦
+                </span>
+                <span className="elora-beautician-sparkle elora-bt-sparkle-sm">
+                  ✦
+                </span>
+              </div>
+
+              <span
+                className="elora-beautician-toast-divider"
+                aria-hidden="true"
+              />
+
+              <div className="elora-beautician-toast-copy">
+                <h4>Appointment booked successfully!</h4>
+              </div>
+
+              <button
+                type="button"
+                className="elora-beautician-toast-close"
+                onClick={closeToast}
+                aria-label="Close notification"
+              >
+                <X size={15} strokeWidth={2.2} />
+              </button>
+
+              <svg
+                className="elora-beautician-toast-leaf"
+                width="54"
+                height="34"
+                viewBox="0 0 60 38"
+                fill="none"
+                xmlns="http://www.w3.org/2000/svg"
+                aria-hidden="true"
+              >
+                <path
+                  d="M4 36C22 34 38 25 53 7"
+                  stroke="#D6A04B"
+                  strokeWidth="1.4"
+                  strokeLinecap="round"
+                  opacity="0.7"
+                />
+                <path
+                  d="M52 8C47 10 43 15 43 20C48 19 52 14 52 8Z"
+                  fill="#D6A04B"
+                  opacity="0.68"
+                />
+                <path
+                  d="M41 18C35 19 31 23 30 28C36 27 40 23 41 18Z"
+                  fill="#E5BA70"
+                  opacity="0.78"
+                />
+                <path
+                  d="M56 17C50 18 46 22 45 27C51 26 55 22 56 17Z"
+                  fill="#C78A32"
+                  opacity="0.62"
+                />
+              </svg>
+            </div>
+          ),
+          {
+            toastId: "elora-appointment-booked",
+            className: "elora-beautician-toast",
+            icon: false,
+            closeButton: false,
+            hideProgressBar: true,
+            autoClose: 2000,
+            pauseOnHover: false,
+            pauseOnFocusLoss: false,
+          }
+        );
 
         sessionStorage.removeItem("pendingBooking");
         sessionStorage.removeItem("bookingRedirect");
@@ -363,6 +594,44 @@ function BookAppointment() {
     }
   };
 
+  // Book appointment (form submit)
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    await submitBookingRequest();
+  };
+
+  // Handle prominent Confirm Appointment button in right summary panel
+  const handleSummaryConfirm = async () => {
+    if (!service) {
+      toast.error("Please select a service first");
+      return;
+    }
+    if (!beauticianId) {
+      toast.error("Please select a beauty expert first");
+      setStep(1);
+      return;
+    }
+    if (!date || !time) {
+      if (step === 1) {
+        setStep(2);
+        toast.info("Please choose your appointment date and time");
+      } else {
+        toast.error("Please select date and time");
+        setStep(2);
+      }
+      return;
+    }
+    if (
+      step < 3 &&
+      (!name.trim() || !email.trim() || !/^[6-9][0-9]{9}$/.test(phone))
+    ) {
+      setStep(3);
+      toast.info("Please confirm your contact details");
+      return;
+    }
+    await submitBookingRequest();
+  };
+
   const serviceImage =
     service?.image ||
     service?.serviceImage ||
@@ -375,311 +644,490 @@ function BookAppointment() {
     (item) => item._id === beauticianId
   );
 
+  const availableServiceOptions = (() => {
+    if (!service?._id) return allServices;
+    const exists = allServices.some((s) => s._id === service._id);
+    return exists ? allServices : [service, ...allServices];
+  })();
+
   return (
     <>
       <main className="booking-page">
-        <div className="up-container">
-          <header className="booking-title">
-            <span className="up-eyebrow">
-              <span className="up-eyebrow-line" />
-              Elora Appointment Studio
-              <span className="up-eyebrow-line" />
-            </span>
-
-            <h1 className="up-heading">
-              A Moment of <em>Beauty.</em>
-            </h1>
-
-            <p className="up-subtitle">
-              Your personal beauty experience begins here. Choose your expert,
-              time and treatment.
-            </p>
-          </header>
-
-          {/* STEP NAVIGATION */}
-          <div className="booking-steps">
-            {["Your Expert", "Your Time", "Your Details"].map(
-              (item, index) => (
-                <div
-                  className={`booking-step ${
-                    step === index + 1
-                      ? "active"
-                      : step > index + 1
-                        ? "done"
-                        : ""
-                  }`}
-                  key={item}
-                >
-                  <span className="booking-step-number">
-                    {step > index + 1 ? <Check size={14} /> : index + 1}
-                  </span>
-                  <span>{item}</span>
-                  {index !== 2 && <span className="booking-step-line" />}
-                </div>
-              )
-            )}
-          </div>
-
+        <div className="up-container booking-container">
           <div className="booking-layout">
             {/* LEFT SECTION */}
-            <section className="booking-section">
-              {!id && allServices.length > 0 && (
-                <div className="booking-service-picker">
-                  <label htmlFor="service-select">Selected Service</label>
-                  <select
-                    id="service-select"
-                    value={service?._id || ""}
-                    onChange={(e) => {
-                      const picked = allServices.find(
-                        (s) => s._id === e.target.value
-                      );
-                      setService(picked || null);
-                    }}
-                  >
-                    {allServices.map((srv) => (
-                      <option key={srv._id} value={srv._id}>
-                        {srv.serviceName} — ₹
-                        {Number(srv.price || 0).toLocaleString("en-IN")}
-                      </option>
-                    ))}
-                  </select>
+            <div className="booking-left-col">
+              {/* SELECT SERVICE DROPDOWN CARD */}
+              <div className="booking-service-picker" ref={serviceDropdownRef}>
+                <div className="booking-picker-label-row">
+                  <LotusMark size={24} />
+                  <label id="service-select-label">Select Service</label>
                 </div>
-              )}
 
-              {step === 1 && (
-                <>
-                  <h2>Meet Your Beauty Expert</h2>
-                  <p className="booking-subtitle">
-                    Choose the professional who will take care of you. Explore
-                    their profile before selecting.
-                  </p>
+                <div
+                  className={`booking-custom-dropdown ${
+                    serviceDropdownOpen ? "open" : ""
+                  }`}
+                >
+                  <button
+                    type="button"
+                    id="service-select"
+                    className="booking-dropdown-trigger"
+                    aria-haspopup="listbox"
+                    aria-expanded={serviceDropdownOpen}
+                    aria-labelledby="service-select-label"
+                    disabled={
+                      serviceLoading || availableServiceOptions.length === 0
+                    }
+                    onClick={() => setServiceDropdownOpen((prev) => !prev)}
+                  >
+                    <span className="booking-trigger-left">
+                      <LotusMark size={21} />
+                      <span className="booking-trigger-text">
+                        {serviceLoading
+                          ? "Loading salon services..."
+                          : availableServiceOptions.length === 0
+                            ? "No services available"
+                            : service
+                              ? `${service.serviceName} — ₹${Number(
+                                  service.price || 0
+                                ).toLocaleString("en-IN")}`
+                              : "Choose a salon service"}
+                      </span>
+                    </span>
+                    <ChevronDown
+                      size={18}
+                      className="booking-select-arrow"
+                      aria-hidden="true"
+                    />
+                  </button>
 
-                  <div className="beautician-cards" ref={beauticianGridRef}>
-                    {beauticianLoading ? (
-                      <div className="booking-empty">
-                        Loading our beauty professionals...
-                      </div>
-                    ) : beauticians.length === 0 ? (
-                      <div className="booking-empty">
-                        No beauticians available right now.
-                      </div>
-                    ) : (
-                      beauticians.map((item) => (
-                        <button
-                          type="button"
-                          key={item._id}
-                          className={`beautician-card ${
-                            beauticianId === item._id ? "selected" : ""
-                          }`}
-                          onClick={() => setSelectedBeautician(item)}
-                        >
-                          <div className="beautician-image-wrap">
-                            {item.profileImage ? (
-                              <img
-                                src={item.profileImage}
-                                alt={item.name}
-                                className="beautician-avatar"
-                                onError={(e) => {
-                                  e.currentTarget.style.display = "none";
-                                  e.currentTarget.nextElementSibling.style.display =
-                                    "flex";
-                                }}
+                  {availableServiceOptions.length > 0 && (
+                    <div
+                      className="booking-dropdown-menu"
+                      role="listbox"
+                      aria-labelledby="service-select-label"
+                    >
+                      {availableServiceOptions.map((srv) => {
+                        const isSelected = service?._id === srv._id;
+                        return (
+                          <button
+                            key={srv._id}
+                            type="button"
+                            role="option"
+                            aria-selected={isSelected}
+                            className={`booking-dropdown-option ${
+                              isSelected ? "selected" : ""
+                            }`}
+                            onClick={() => {
+                              setService(srv);
+                              setServiceDropdownOpen(false);
+                            }}
+                          >
+                            <span className="booking-option-main">
+                              {srv.serviceName} — ₹
+                              {Number(srv.price || 0).toLocaleString("en-IN")}
+                            </span>
+                            {isSelected && (
+                              <Check
+                                size={16}
+                                className="booking-option-check"
+                                aria-hidden="true"
                               />
-                            ) : null}
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* MAIN LEFT WORKSPACE */}
+              <section className="booking-section">
+                {/* COMPACT STEP PILLS */}
+                <div className="booking-steps" role="tablist" aria-label="Booking steps">
+                  {["1. Beauty Expert", "2. Date & Time", "3. Your Details"].map(
+                    (item, index) => {
+                      const stepNum = index + 1;
+                      const isDone = step > stepNum;
+                      const isActive = step === stepNum;
+                      const canJump =
+                        stepNum === 1 ||
+                        (stepNum === 2 && Boolean(beauticianId)) ||
+                        (stepNum === 3 && Boolean(beauticianId && date && time));
+
+                      return (
+                        <button
+                          key={item}
+                          type="button"
+                          role="tab"
+                          aria-selected={isActive}
+                          className={`booking-step ${
+                            isActive ? "active" : isDone ? "done" : ""
+                          }`}
+                          onClick={() => {
+                            if (canJump || stepNum < step) {
+                              setStep(stepNum);
+                            } else if (stepNum === 2 && !beauticianId) {
+                              toast.info("Select a beauty expert first");
+                            } else if (stepNum === 3 && (!date || !time)) {
+                              toast.info("Select your date and time first");
+                            }
+                          }}
+                        >
+                          <span className="booking-step-number">
+                            {isDone ? <Check size={12} /> : stepNum}
+                          </span>
+                          <span>{item.replace(/^\d+\.\s*/, "")}</span>
+                        </button>
+                      );
+                    }
+                  )}
+                </div>
+
+                {step === 1 && (
+                  <>
+                    <div className="booking-expert-header">
+                      <div className="booking-expert-title-row">
+                        <h2>
+                          Meet Your <em>Beauty</em> Expert
+                        </h2>
+                        <span className="booking-heading-rule" aria-hidden="true" />
+                      </div>
+                      <p className="booking-subtitle">
+                        Choose the professional who will take care of you.
+                        Explore their profile before selecting.
+                      </p>
+                    </div>
+
+                    <div className="beautician-carousel-wrap" ref={beauticianGridRef}>
+                      {beauticianLoading ? (
+                        <div className="booking-empty">
+                          Loading our beauty professionals...
+                        </div>
+                      ) : beauticians.length === 0 ? (
+                        <div className="booking-empty">
+                          No beauticians available right now.
+                        </div>
+                      ) : (
+                        <>
+                          <div className="beautician-carousel">
+                            {beauticians.length > beauticiansPerView && (
+                              <button
+                                type="button"
+                                className="beautician-nav-btn beautician-prev"
+                                onClick={handlePrevBeautician}
+                                aria-label="Previous beauty experts"
+                              >
+                                <ChevronLeft size={20} />
+                              </button>
+                            )}
 
                             <div
-                              className="beautician-icon"
-                              style={{
-                                display: item.profileImage ? "none" : "flex",
-                              }}
+                              className="beautician-viewport"
+                              onTouchStart={handleBeauticianTouchStart}
+                              onTouchEnd={handleBeauticianTouchEnd}
                             >
-                              {item.name?.charAt(0)?.toUpperCase() || "B"}
+                              <div
+                                className="beautician-track"
+                                style={{
+                                  "--beauticians-per-view": beauticiansPerView,
+                                  transform: `translate3d(calc(-${safeBeauticianIndex} * (100% / var(--beauticians-per-view))), 0, 0)`,
+                                }}
+                              >
+                                {beauticians.map((item) => (
+                                  <div
+                                    key={item._id}
+                                    className="beautician-slide"
+                                  >
+                                    <button
+                                      type="button"
+                                      className={`beautician-card ${
+                                        beauticianId === item._id
+                                          ? "selected"
+                                          : ""
+                                      }`}
+                                      onClick={() => setSelectedBeautician(item)}
+                                    >
+                                      <div className="beautician-image-wrap">
+                                        {item.profileImage ? (
+                                          <img
+                                            src={item.profileImage}
+                                            alt={item.name}
+                                            className="beautician-avatar"
+                                            onError={(e) => {
+                                              e.currentTarget.style.display =
+                                                "none";
+                                              e.currentTarget.nextElementSibling.style.display =
+                                                "flex";
+                                            }}
+                                          />
+                                        ) : null}
+
+                                        <div
+                                          className="beautician-icon"
+                                          style={{
+                                            display: item.profileImage
+                                              ? "none"
+                                              : "flex",
+                                          }}
+                                        >
+                                          {item.name
+                                            ?.charAt(0)
+                                            ?.toUpperCase() || "B"}
+                                        </div>
+
+                                        <span className="beautician-photo-label">
+                                          Beauty Expert
+                                        </span>
+
+                                        {beauticianId === item._id && (
+                                          <span className="beautician-selected-mark">
+                                            <Check size={14} />
+                                          </span>
+                                        )}
+                                      </div>
+
+                                      <div className="beautician-content">
+                                        <h3>{item.name}</h3>
+                                        <span className="beautician-specialization">
+                                          {item.specialization ||
+                                            "Beauty Professional"}
+                                        </span>
+
+                                        <div className="beautician-card-bottom">
+                                          <span className="beautician-experience">
+                                            <BadgeCheck size={14} />
+                                            <span>Verified Expert</span>
+                                          </span>
+
+                                          <span className="beautician-profile-btn">
+                                            {beauticianId === item._id
+                                              ? "Selected ✓"
+                                              : "View Profile →"}
+                                          </span>
+                                        </div>
+                                      </div>
+                                    </button>
+                                  </div>
+                                ))}
+                              </div>
                             </div>
 
-                            <span className="beautician-photo-label">
-                              Beauty Expert
-                            </span>
-
-                            {beauticianId === item._id && (
-                              <span className="beautician-selected-mark">
-                                <Check size={14} />
-                              </span>
+                            {beauticians.length > beauticiansPerView && (
+                              <button
+                                type="button"
+                                className="beautician-nav-btn beautician-next"
+                                onClick={handleNextBeautician}
+                                aria-label="Next beauty experts"
+                              >
+                                <ChevronRight size={20} />
+                              </button>
                             )}
                           </div>
 
-                          <div className="beautician-content">
-                            <h3>{item.name}</h3>
-                            <span className="beautician-specialization">
-                              {item.specialization || "Beauty Professional"}
-                            </span>
-
-                            <div className="beautician-card-bottom">
-                              <span className="beautician-experience">
-                                <Sparkles size={12} />{" "}
-                                {item.experience
-                                  ? `${item.experience} Years Exp.`
-                                  : "Verified Expert"}
-                              </span>
-
-                              <span className="beautician-profile-link">
-                                {beauticianId === item._id
-                                  ? "Selected ✓"
-                                  : "View Profile →"}
-                              </span>
+                          {maxBeauticianIndex > 0 && (
+                            <div
+                              className="beautician-dots"
+                              role="tablist"
+                              aria-label="Beauty expert carousel pages"
+                            >
+                              {Array.from({
+                                length: maxBeauticianIndex + 1,
+                              }).map((_, idx) => (
+                                <button
+                                  key={idx}
+                                  type="button"
+                                  role="tab"
+                                  aria-selected={idx === safeBeauticianIndex}
+                                  aria-label={`Show beauty experts slide ${idx + 1}`}
+                                  className={`beautician-dot ${
+                                    idx === safeBeauticianIndex ? "active" : ""
+                                  }`}
+                                  onClick={() => setBeauticianIndex(idx)}
+                                />
+                              ))}
                             </div>
-                          </div>
-                        </button>
-                      ))
-                    )}
-                  </div>
-                </>
-              )}
-
-              {step === 2 && (
-                <>
-                  <h2>Choose Your Appointment Time</h2>
-                  <p className="booking-subtitle">
-                    Select a convenient date and time for your visit.
-                  </p>
-
-                  <div className="booking-field">
-                    <label>
-                      <Calendar size={14} /> Appointment Date *
-                    </label>
-                    <input
-                      type="date"
-                      value={date}
-                      min={new Date().toLocaleDateString("en-CA")}
-                      onChange={(e) => setDate(e.target.value)}
-                      required
-                    />
-                  </div>
-
-                  <div className="booking-field">
-                    <label>
-                      <Clock size={14} /> Available Time *
-                    </label>
-                    <div className="booking-time-grid">
-                      {[
-                        "10:00 AM",
-                        "11:00 AM",
-                        "12:00 PM",
-                        "01:00 PM",
-                        "02:00 PM",
-                        "03:00 PM",
-                        "04:00 PM",
-                        "05:00 PM",
-                      ].map((slot) => (
-                        <button
-                          key={slot}
-                          type="button"
-                          className={`booking-time-pill ${
-                            time === slot ? "selected" : ""
-                          }`}
-                          onClick={() => setTime(slot)}
-                        >
-                          {slot}
-                        </button>
-                      ))}
+                          )}
+                        </>
+                      )}
                     </div>
-                  </div>
-                </>
-              )}
-
-              {step === 3 && (
-                <>
-                  <h2>Your Personal Details</h2>
-                  <p className="booking-subtitle">
-                    Just a few details to complete your appointment.
-                  </p>
-
-                  <form id="appointment-form" onSubmit={handleSubmit}>
-                    <div className="booking-field">
-                      <label>Full Name *</label>
-                      <input
-                        type="text"
-                        placeholder="Enter your full name"
-                        value={name}
-                        onChange={(e) => setName(e.target.value)}
-                        readOnly={isLoggedIn}
-                        required
-                      />
-                    </div>
-
-                    <div className="booking-field">
-                      <label>Email Address *</label>
-                      <input
-                        type="email"
-                        placeholder="Enter your email"
-                        value={email}
-                        onChange={(e) => setEmail(e.target.value)}
-                        readOnly={isLoggedIn}
-                        required
-                      />
-                    </div>
-
-                    <div className="booking-field">
-                      <label>Phone Number *</label>
-                      <input
-                        type="tel"
-                        placeholder="10-digit mobile number"
-                        value={phone}
-                        maxLength={10}
-                        onChange={(e) => setPhone(e.target.value)}
-                        pattern="[6-9][0-9]{9}"
-                        required
-                      />
-                    </div>
-                  </form>
-                </>
-              )}
-
-              {/* STEP BUTTONS */}
-              <div className="booking-step-actions">
-                {step > 1 && (
-                  <button
-                    type="button"
-                    className="up-btn up-btn-outline"
-                    onClick={() => setStep(step - 1)}
-                  >
-                    <ArrowLeft size={16} />
-                    <span>Go Back</span>
-                  </button>
+                  </>
                 )}
 
-                {step < 3 ? (
-                  <button
-                    type="button"
-                    className="up-btn up-btn-primary booking-next-btn"
-                    onClick={handleContinue}
-                    disabled={
-                      (step === 1 &&
-                        (beauticianLoading || !beauticians.length)) ||
-                      (step === 2 && (!date || !time))
-                    }
-                  >
-                    <span>Continue</span>
-                    <ArrowRight size={16} />
-                  </button>
-                ) : (
-                  <button
-                    type="submit"
-                    form="appointment-form"
-                    className="up-btn up-btn-primary booking-next-btn"
-                    disabled={booking || !service}
-                  >
-                    <span>
-                      {booking ? "Booking..." : "Confirm Appointment"}
-                    </span>
-                    <ArrowRight size={16} />
-                  </button>
-                )}
-              </div>
-            </section>
+                {step === 2 && (
+                  <>
+                    <div className="booking-expert-header">
+                      <div className="booking-expert-title-row">
+                        <h2>
+                          Choose Your <em>Appointment</em> Time
+                        </h2>
+                        <span className="booking-heading-rule" aria-hidden="true" />
+                      </div>
+                      <p className="booking-subtitle">
+                        Select a convenient date and available time slot for
+                        your visit.
+                      </p>
+                    </div>
 
-            {/* RIGHT SUMMARY */}
+                    <div className="booking-field">
+                      <label htmlFor="appointment-date">
+                        <Calendar size={15} /> Appointment Date *
+                      </label>
+                      <input
+                        id="appointment-date"
+                        type="date"
+                        value={date}
+                        min={new Date().toLocaleDateString("en-CA")}
+                        onChange={(e) => setDate(e.target.value)}
+                        required
+                      />
+                    </div>
+
+                    <div className="booking-field">
+                      <label>
+                        <Clock size={15} /> Available Time *
+                      </label>
+                      <div className="booking-time-grid">
+                        {[
+                          "10:00 AM",
+                          "11:00 AM",
+                          "12:00 PM",
+                          "01:00 PM",
+                          "02:00 PM",
+                          "03:00 PM",
+                          "04:00 PM",
+                          "05:00 PM",
+                        ].map((slot) => (
+                          <button
+                            key={slot}
+                            type="button"
+                            className={`booking-time-pill ${
+                              time === slot ? "selected" : ""
+                            }`}
+                            onClick={() => setTime(slot)}
+                          >
+                            {slot}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  </>
+                )}
+
+                {step === 3 && (
+                  <>
+                    <div className="booking-expert-header">
+                      <div className="booking-expert-title-row">
+                        <h2>
+                          Your <em>Personal</em> Details
+                        </h2>
+                        <span className="booking-heading-rule" aria-hidden="true" />
+                      </div>
+                      <p className="booking-subtitle">
+                        Just a few details to complete your appointment booking.
+                      </p>
+                    </div>
+
+                    <form id="appointment-form" onSubmit={handleSubmit}>
+                      <div className="booking-field">
+                        <label htmlFor="booking-name">Full Name *</label>
+                        <input
+                          id="booking-name"
+                          type="text"
+                          placeholder="Enter your full name"
+                          value={name}
+                          onChange={(e) => setName(e.target.value)}
+                          readOnly={isLoggedIn}
+                          required
+                        />
+                      </div>
+
+                      <div className="booking-field">
+                        <label htmlFor="booking-email">Email Address *</label>
+                        <input
+                          id="booking-email"
+                          type="email"
+                          placeholder="Enter your email"
+                          value={email}
+                          onChange={(e) => setEmail(e.target.value)}
+                          readOnly={isLoggedIn}
+                          required
+                        />
+                      </div>
+
+                      <div className="booking-field">
+                        <label htmlFor="booking-phone">Phone Number *</label>
+                        <input
+                          id="booking-phone"
+                          type="tel"
+                          placeholder="10-digit mobile number"
+                          value={phone}
+                          maxLength={10}
+                          onChange={(e) => setPhone(e.target.value)}
+                          pattern="[6-9][0-9]{9}"
+                          required
+                        />
+                      </div>
+                    </form>
+                  </>
+                )}
+
+                {/* STEP ACTIONS */}
+                <div className="booking-step-actions">
+                  {step > 1 && (
+                    <button
+                      type="button"
+                      className="up-btn up-btn-outline"
+                      onClick={() => setStep(step - 1)}
+                    >
+                      <ArrowLeft size={16} />
+                      <span>Go Back</span>
+                    </button>
+                  )}
+
+                  {step < 3 ? (
+                    <button
+                      type="button"
+                      className="booking-dark-btn booking-next-btn"
+                      onClick={handleContinue}
+                      disabled={
+                        (step === 1 &&
+                          (beauticianLoading || !beauticians.length)) ||
+                        (step === 2 && (!date || !time))
+                      }
+                    >
+                      <span>
+                        {step === 1
+                          ? "Continue to Date & Time"
+                          : "Continue to Your Details"}
+                      </span>
+                      <ArrowRight size={16} />
+                    </button>
+                  ) : (
+                    <button
+                      type="submit"
+                      form="appointment-form"
+                      className="booking-dark-btn booking-next-btn"
+                      disabled={booking || !service}
+                    >
+                      <span>
+                        {booking ? "Booking..." : "Confirm Appointment"}
+                      </span>
+                      <ArrowRight size={16} />
+                    </button>
+                  )}
+                </div>
+              </section>
+            </div>
+
+            {/* RIGHT SECTION – APPOINTMENT SUMMARY */}
             <aside className="booking-form">
-              <h2>Your Appointment</h2>
+              <div className="booking-summary-heading">
+                <LotusMark size={28} />
+                <h2>Your Appointment</h2>
+              </div>
               <p className="booking-subtitle">
                 Everything you need, in one place.
               </p>
@@ -694,7 +1142,9 @@ function BookAppointment() {
                     className="service-feature-image"
                   />
                 ) : (
-                  <div className="service-feature-image" />
+                  <div className="service-feature-image service-feature-placeholder">
+                    <Sparkles size={22} />
+                  </div>
                 )}
 
                 <div className="service-feature-content">
@@ -714,10 +1164,12 @@ function BookAppointment() {
                   )}
 
                   <div className="service-meta">
-                    {service?.duration && (
+                    {service?.duration ? (
                       <span>
-                        <Clock size={12} /> {service.duration}
+                        <Clock size={13} /> {service.duration}
                       </span>
+                    ) : (
+                      <span />
                     )}
                     {service?.price != null && (
                       <span className="service-price">
@@ -732,27 +1184,6 @@ function BookAppointment() {
                 <p className="service-description-full">
                   {service.description}
                 </p>
-              )}
-
-              {selectedBeauticianData && (
-                <div className="selected-beautician-summary">
-                  {selectedBeauticianData.profileImage ? (
-                    <img
-                      src={selectedBeauticianData.profileImage}
-                      alt={selectedBeauticianData.name}
-                    />
-                  ) : (
-                    <div className="summary-avatar-fallback">
-                      {selectedBeauticianData.name?.charAt(0)?.toUpperCase()}
-                    </div>
-                  )}
-
-                  <div>
-                    <small>Your Beauty Expert</small>
-                    <strong>{selectedBeauticianData.name}</strong>
-                    <small>{selectedBeauticianData.specialization}</small>
-                  </div>
-                </div>
               )}
 
               <div className="booking-summary">
@@ -784,9 +1215,16 @@ function BookAppointment() {
                 </div>
               </div>
 
-              <p className="booking-confirm-note">
-                Your appointment will be confirmed after successful submission.
-              </p>
+              <button
+                type="button"
+                className="booking-confirm-main-btn"
+                onClick={handleSummaryConfirm}
+                disabled={booking || serviceLoading}
+              >
+                <Calendar size={17} />
+                <span>{booking ? "Booking..." : "Confirm Appointment"}</span>
+                <ArrowRight size={17} />
+              </button>
             </aside>
           </div>
         </div>
@@ -889,54 +1327,262 @@ function BookAppointment() {
       <style>{`
         .booking-page {
           min-height: 85vh;
-          padding: clamp(32px, 4vw, 54px) 0 clamp(56px, 6vw, 84px);
-          background: var(--up-hero-grad);
+          padding: clamp(24px, 3vw, 40px) 0 clamp(56px, 6vw, 84px);
+          background:
+            radial-gradient(circle at 0% 0%, rgba(214, 163, 84, 0.16) 0%, transparent 38%),
+            radial-gradient(circle at 100% 100%, rgba(214, 163, 84, 0.16) 0%, transparent 38%),
+            var(--up-bg);
           color: var(--text);
         }
 
-        .booking-title {
-          text-align: center;
-          max-width: 640px;
-          margin: 0 auto 32px;
+        .booking-container {
+          max-width: 1420px;
         }
 
-        .booking-title .up-heading {
-          font-size: clamp(32px, 4vw, 48px);
+        .booking-lotus-svg {
+          color: #C79244;
+          flex-shrink: 0;
         }
 
-        /* STEPS */
-        .booking-steps {
-          max-width: 660px;
-          margin: 0 auto 36px;
+        /* LAYOUT */
+        .booking-layout {
+          display: grid;
+          grid-template-columns: minmax(0, 1.52fr) minmax(320px, 0.85fr);
+          gap: 28px;
+          align-items: start;
+        }
+
+        .booking-left-col {
+          display: flex;
+          flex-direction: column;
+          gap: 22px;
+          min-width: 0;
+        }
+
+        .booking-service-picker {
+          position: relative;
+          z-index: 40;
+          padding: 18px 22px 20px;
+          border-radius: 20px;
+          background: linear-gradient(135deg, #FBF0DF 0%, #F6E5CE 100%);
+          border: 1px solid rgba(214, 163, 84, 0.45);
+          box-shadow: 0 10px 26px rgba(94, 53, 23, 0.07);
+        }
+
+        html[data-theme="dark"] .booking-service-picker {
+          background: var(--up-surface-soft);
+        }
+
+        .booking-picker-label-row {
           display: flex;
           align-items: center;
-          justify-content: center;
+          gap: 9px;
+          margin-bottom: 11px;
         }
 
-        .booking-step {
+        .booking-picker-label-row label {
+          font-family: var(--font-serif);
+          font-size: 17px;
+          font-weight: 600;
+          color: var(--brown);
+          margin: 0;
+        }
+
+        .booking-custom-dropdown {
+          position: relative;
+        }
+
+        .booking-dropdown-trigger {
+          width: 100%;
           display: flex;
           align-items: center;
-          gap: 10px;
-          color: var(--muted);
-          font-size: 13px;
+          justify-content: space-between;
+          gap: 12px;
+          padding: 13px 18px;
+          border-radius: 999px;
+          border: 1px solid rgba(214, 163, 84, 0.52);
+          background: var(--up-surface);
+          color: var(--brown);
+          font-family: var(--font-sans);
+          font-size: 15.5px;
+          font-weight: 600;
+          text-align: left;
+          cursor: pointer;
+          box-shadow: 0 6px 18px rgba(94, 53, 23, 0.07);
+          transition: border-color 0.25s ease, box-shadow 0.25s ease, background-color 0.25s ease;
+        }
+
+        .booking-dropdown-trigger:hover:not(:disabled) {
+          border-color: var(--gold);
+          box-shadow: 0 8px 22px rgba(184, 121, 50, 0.14);
+        }
+
+        .booking-custom-dropdown.open .booking-dropdown-trigger {
+          border-color: var(--gold);
+          box-shadow: 0 0 0 3px rgba(214, 163, 84, 0.22);
+        }
+
+        .booking-dropdown-trigger:disabled {
+          opacity: 0.7;
+          cursor: not-allowed;
+        }
+
+        .booking-trigger-left {
+          display: flex;
+          align-items: center;
+          gap: 11px;
+          min-width: 0;
+        }
+
+        .booking-trigger-text {
+          overflow: hidden;
+          text-overflow: ellipsis;
+          white-space: nowrap;
+        }
+
+        .booking-select-arrow {
+          color: var(--brown);
+          flex-shrink: 0;
+          transition: transform 0.28s ease;
+        }
+
+        .booking-custom-dropdown.open .booking-select-arrow {
+          transform: rotate(180deg);
+        }
+
+        .booking-dropdown-menu {
+          position: absolute;
+          top: calc(100% + 6px);
+          left: 0;
+          right: 0;
+          max-height: 290px;
+          overflow-y: auto;
+          background: var(--up-surface);
+          border: 1px solid rgba(214, 163, 84, 0.55);
+          border-radius: 18px;
+          box-shadow: 0 20px 44px rgba(59, 33, 20, 0.18);
+          padding: 0;
+          opacity: 0;
+          visibility: hidden;
+          pointer-events: none;
+          transform: translateY(-6px) scale(0.99);
+          transform-origin: top center;
+          transition: opacity 0.24s ease, transform 0.24s ease, visibility 0.24s ease;
+          z-index: 140;
+        }
+
+        .booking-custom-dropdown.open .booking-dropdown-menu {
+          opacity: 1;
+          visibility: visible;
+          pointer-events: auto;
+          transform: translateY(0) scale(1);
+        }
+
+        .booking-dropdown-option {
+          width: 100%;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 12px;
+          padding: 13px 22px;
+          border: none;
+          border-bottom: 1px solid rgba(214, 163, 84, 0.16);
+          background: transparent;
+          color: var(--brown);
+          font-family: var(--font-sans);
+          font-size: 15px;
+          font-weight: 500;
+          text-align: left;
+          cursor: pointer;
+          transition: background 0.2s ease, color 0.2s ease, padding-left 0.2s ease;
+        }
+
+        .booking-dropdown-option:last-child {
+          border-bottom: none;
+        }
+
+        .booking-dropdown-option:hover:not(.selected) {
+          background: rgba(214, 163, 84, 0.16);
+          color: var(--primary-dark);
+          padding-left: 26px;
+        }
+
+        html[data-theme="dark"] .booking-dropdown-option:hover:not(.selected) {
+          color: var(--gold);
+        }
+
+        .booking-dropdown-option.selected {
+          background: linear-gradient(135deg, #633419 0%, #4A2510 100%);
+          color: #FFFDF9;
           font-weight: 600;
         }
 
+        .booking-option-main {
+          min-width: 0;
+          overflow: hidden;
+          text-overflow: ellipsis;
+          white-space: nowrap;
+        }
+
+        .booking-option-check {
+          flex-shrink: 0;
+          color: #F5DFBA;
+        }
+
+        .booking-section,
+        .booking-form {
+          background: var(--up-surface);
+          border: 1px solid rgba(214, 163, 84, 0.35);
+          border-radius: 24px;
+          padding: clamp(20px, 2.8vw, 28px);
+          box-shadow: var(--up-card-shadow);
+        }
+
+        .booking-form {
+          position: sticky;
+          top: 118px;
+        }
+
+        /* COMPACT STEP TABS */
+        .booking-steps {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          flex-wrap: wrap;
+          margin-bottom: 18px;
+        }
+
+        .booking-step {
+          display: inline-flex;
+          align-items: center;
+          gap: 7px;
+          padding: 6px 13px;
+          border-radius: 999px;
+          border: 1px solid var(--border);
+          background: var(--up-surface-soft);
+          color: var(--muted);
+          font-size: 12.5px;
+          font-weight: 600;
+          cursor: pointer;
+          transition: all 0.25s ease;
+        }
+
         .booking-step-number {
-          width: 34px;
-          height: 34px;
+          width: 20px;
+          height: 20px;
           border-radius: 50%;
           border: 1px solid var(--border);
           background: var(--up-surface);
           display: grid;
           place-items: center;
-          font-size: 13px;
+          font-size: 11px;
           flex-shrink: 0;
         }
 
-        .booking-step.active,
-        .booking-step.done {
-          color: var(--primary);
+        .booking-step.active {
+          border-color: var(--gold);
+          background: rgba(214, 163, 84, 0.16);
+          color: var(--brown);
         }
 
         .booking-step.active .booking-step-number,
@@ -946,96 +1592,92 @@ function BookAppointment() {
           color: #FFFDF9;
         }
 
-        .booking-step-line {
-          width: 52px;
-          height: 1px;
-          background: var(--border);
-          margin: 0 12px;
+        .booking-step.done {
+          color: var(--primary);
         }
 
-        /* LAYOUT */
-        .booking-layout {
-          display: grid;
-          grid-template-columns: 1.35fr 0.85fr;
-          gap: 26px;
-          align-items: start;
+        /* EXPERT HEADER */
+        .booking-expert-header {
+          margin-bottom: 20px;
         }
 
-        .booking-section,
-        .booking-form {
-          background: var(--up-surface);
-          border: 1px solid var(--border);
-          border-radius: 22px;
-          padding: clamp(20px, 3vw, 30px);
-          box-shadow: var(--up-card-shadow);
+        .booking-expert-title-row {
+          display: flex;
+          align-items: center;
+          gap: 16px;
+          margin-bottom: 6px;
         }
 
-        .booking-form {
-          position: sticky;
-          top: 120px;
-        }
-
-        .booking-section h2,
-        .booking-form h2 {
+        .booking-section h2 {
           font-family: var(--font-serif);
           color: var(--brown);
-          font-size: 26px;
+          font-size: clamp(24px, 2.5vw, 31px);
           font-weight: 600;
-          margin: 0 0 6px;
+          margin: 0;
+          white-space: nowrap;
+        }
+
+        .booking-section h2 em {
+          font-style: normal;
+          color: var(--primary);
+        }
+
+        .booking-heading-rule {
+          flex: 1;
+          height: 1px;
+          background: linear-gradient(90deg, rgba(214, 163, 84, 0.65), transparent);
         }
 
         .booking-subtitle {
           color: var(--muted);
-          font-size: 14px;
-          line-height: 1.65;
-          margin: 0 0 22px;
+          font-size: 14.5px;
+          line-height: 1.6;
+          margin: 0;
         }
 
-        .booking-service-picker {
-          margin-bottom: 22px;
-          padding: 14px 16px;
-          border-radius: 14px;
-          background: var(--up-surface-soft);
-          border: 1px solid var(--border);
+        /* BEAUTICIAN HORIZONTAL CAROUSEL */
+        .beautician-carousel-wrap {
+          position: relative;
         }
 
-        .booking-service-picker label {
-          display: block;
-          font-size: 12px;
-          font-weight: 700;
-          color: var(--primary);
-          text-transform: uppercase;
-          letter-spacing: 0.8px;
-          margin-bottom: 8px;
+        .beautician-carousel {
+          position: relative;
+          padding-inline: 14px;
         }
 
-        .booking-service-picker select {
-          width: 100%;
-          padding: 11px 14px;
-          border-radius: 10px;
-          border: 1px solid var(--border);
-          background: var(--up-input-bg);
-          color: var(--text);
-          font-size: 14px;
-          outline: none;
+        .beautician-viewport {
+          overflow: hidden;
+          margin-inline: -8px;
+          padding-block: 8px 16px;
+          touch-action: pan-y;
         }
 
-        /* BEAUTICIAN CARDS */
-        .beautician-cards {
-          display: grid;
-          grid-template-columns: repeat(2, minmax(0, 1fr));
-          gap: 18px;
+        .beautician-track {
+          display: flex;
+          will-change: transform;
+          transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        .beautician-slide {
+          flex: 0 0 calc(100% / var(--beauticians-per-view, 3));
+          max-width: calc(100% / var(--beauticians-per-view, 3));
+          padding-inline: 8px;
+          display: flex;
         }
 
         .beautician-card {
+          width: 100%;
+          display: flex;
+          flex-direction: column;
           padding: 0;
-          border: 1px solid var(--border);
+          border: 1px solid rgba(214, 163, 84, 0.45);
           border-radius: 18px;
-          background: var(--up-surface-soft);
+          background: linear-gradient(180deg, var(--up-surface) 0%, var(--up-surface-soft) 100%);
           text-align: left;
           cursor: pointer;
           overflow: hidden;
           transition: var(--up-transition);
+          box-shadow: 0 8px 24px rgba(94, 53, 23, 0.06);
         }
 
         .beautician-card:hover {
@@ -1050,15 +1692,16 @@ function BookAppointment() {
         }
 
         .beautician-image-wrap {
-          height: 215px;
+          height: 190px;
+          padding: 9px 9px 0;
           position: relative;
           overflow: hidden;
-          background: var(--champagne);
         }
 
         .beautician-avatar {
           width: 100%;
           height: 100%;
+          border-radius: 12px;
           object-fit: cover;
           object-position: top center;
           display: block;
@@ -1066,37 +1709,38 @@ function BookAppointment() {
         }
 
         .beautician-card:hover .beautician-avatar {
-          transform: scale(1.06);
+          transform: scale(1.05);
         }
 
         .beautician-icon {
           width: 100%;
           height: 100%;
+          border-radius: 12px;
           align-items: center;
           justify-content: center;
           background: var(--up-gold-grad);
           color: #FFFDF9;
           font-family: var(--font-serif);
-          font-size: 48px;
+          font-size: 46px;
         }
 
         .beautician-photo-label {
           position: absolute;
-          top: 12px;
-          left: 12px;
-          padding: 5px 11px;
+          top: 18px;
+          left: 18px;
+          padding: 4px 11px;
           border-radius: 999px;
-          background: rgba(43, 23, 13, 0.72);
+          background: #5C3118;
           color: #FFF8EF;
-          font-size: 10.5px;
+          font-size: 11px;
           font-weight: 600;
-          backdrop-filter: blur(6px);
+          box-shadow: 0 4px 12px rgba(43, 23, 13, 0.25);
         }
 
         .beautician-selected-mark {
           position: absolute;
-          top: 12px;
-          right: 12px;
+          top: 18px;
+          right: 18px;
           width: 28px;
           height: 28px;
           border-radius: 50%;
@@ -1104,34 +1748,40 @@ function BookAppointment() {
           color: #FFFDF9;
           display: grid;
           place-items: center;
+          box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
         }
 
         .beautician-content {
-          padding: 16px;
+          padding: 14px 15px 15px;
+          display: flex;
+          flex-direction: column;
+          flex: 1;
         }
 
         .beautician-content h3 {
           font-family: var(--font-serif);
           color: var(--brown);
           font-size: 19px;
-          margin: 0 0 4px;
+          font-weight: 700;
+          margin: 0 0 3px;
         }
 
         .beautician-specialization {
           display: block;
           color: var(--primary);
-          font-size: 12.5px;
-          font-weight: 600;
+          font-size: 13px;
+          font-weight: 500;
+          margin-bottom: 12px;
         }
 
         .beautician-card-bottom {
           display: flex;
-          align-items: center;
-          justify-content: space-between;
-          gap: 8px;
-          margin-top: 12px;
-          padding-top: 10px;
-          border-top: 1px solid var(--border);
+          flex-direction: column;
+          align-items: flex-start;
+          gap: 10px;
+          margin-top: auto;
+          padding-top: 12px;
+          border-top: 1px solid rgba(214, 163, 84, 0.25);
         }
 
         .beautician-experience {
@@ -1139,13 +1789,93 @@ function BookAppointment() {
           align-items: center;
           gap: 5px;
           color: var(--muted);
-          font-size: 12px;
+          font-size: 12.5px;
+          font-weight: 500;
         }
 
-        .beautician-profile-link {
-          color: var(--primary);
+        .beautician-experience svg {
+          color: #C79244;
+          flex-shrink: 0;
+        }
+
+        .beautician-profile-btn {
+          align-self: flex-end;
+          display: inline-flex;
+          align-items: center;
+          gap: 5px;
+          padding: 6px 13px;
+          border-radius: 999px;
+          background: var(--up-surface-soft);
+          border: 1px solid rgba(214, 163, 84, 0.55);
+          color: var(--brown);
           font-size: 12px;
-          font-weight: 700;
+          font-weight: 600;
+          transition: all 0.25s ease;
+        }
+
+        .beautician-card:hover .beautician-profile-btn,
+        .beautician-card.selected .beautician-profile-btn {
+          background: var(--up-gold-grad);
+          color: #FFFDF9;
+          border-color: transparent;
+        }
+
+        .beautician-nav-btn {
+          position: absolute;
+          top: 42%;
+          transform: translateY(-50%);
+          z-index: 4;
+          width: 42px;
+          height: 42px;
+          border-radius: 50%;
+          border: 1px solid var(--border);
+          background: var(--up-surface);
+          color: var(--brown);
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          cursor: pointer;
+          box-shadow: 0 10px 24px var(--shadow);
+          transition: all 0.3s ease;
+        }
+
+        .beautician-nav-btn:hover {
+          background: var(--up-gold-grad);
+          color: #FFFDF9;
+          border-color: transparent;
+          transform: translateY(-50%) scale(1.06);
+        }
+
+        .beautician-prev {
+          left: -14px;
+        }
+
+        .beautician-next {
+          right: -14px;
+        }
+
+        .beautician-dots {
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          gap: 9px;
+          margin-top: 6px;
+        }
+
+        .beautician-dot {
+          width: 9px;
+          height: 9px;
+          padding: 0;
+          border: none;
+          border-radius: 999px;
+          background: var(--border);
+          cursor: pointer;
+          transition: all 0.3s ease;
+        }
+
+        .beautician-dot.active {
+          width: 24px;
+          background: var(--primary);
         }
 
         .booking-empty {
@@ -1167,7 +1897,7 @@ function BookAppointment() {
           display: flex;
           align-items: center;
           gap: 7px;
-          font-size: 13px;
+          font-size: 14px;
           font-weight: 600;
           color: var(--brown);
           margin-bottom: 8px;
@@ -1177,11 +1907,11 @@ function BookAppointment() {
         .booking-field select {
           width: 100%;
           padding: 13px 15px;
-          border-radius: 11px;
+          border-radius: 12px;
           border: 1px solid var(--border);
           background: var(--up-input-bg);
           color: var(--text);
-          font-size: 14px;
+          font-size: 15px;
           outline: none;
           transition: border-color 0.25s ease;
         }
@@ -1228,58 +1958,113 @@ function BookAppointment() {
           align-items: center;
           justify-content: space-between;
           gap: 12px;
-          margin-top: 26px;
+          margin-top: 22px;
+        }
+
+        .booking-dark-btn {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          gap: 8px;
+          padding: 13px 22px;
+          border-radius: 999px;
+          border: 1px solid rgba(214, 163, 84, 0.35);
+          background: var(--up-coffee-grad);
+          color: #FFF8EF;
+          font-size: 15px;
+          font-weight: 600;
+          cursor: pointer;
+          box-shadow: 0 10px 22px rgba(59, 33, 20, 0.2);
+          transition: var(--up-transition);
+        }
+
+        .booking-dark-btn:hover:not(:disabled) {
+          background: var(--up-gold-grad);
+          color: #FFFDF9;
+          transform: translateY(-2px);
+        }
+
+        .booking-dark-btn:disabled {
+          opacity: 0.65;
+          cursor: not-allowed;
         }
 
         .booking-next-btn {
           flex: 1;
         }
 
-        /* SUMMARY */
+        /* RIGHT APPOINTMENT SUMMARY */
+        .booking-summary-heading {
+          display: flex;
+          align-items: center;
+          gap: 10px;
+          margin-bottom: 4px;
+        }
+
+        .booking-form h2 {
+          font-family: var(--font-serif);
+          color: var(--brown);
+          font-size: clamp(24px, 2.3vw, 29px);
+          font-weight: 600;
+          margin: 0;
+        }
+
+        .booking-form .booking-subtitle {
+          margin-bottom: 18px;
+        }
+
         .service-feature {
           display: grid;
-          grid-template-columns: 105px 1fr;
+          grid-template-columns: 98px 1fr;
           gap: 14px;
           padding: 12px;
-          border-radius: 14px;
-          background: var(--up-surface-soft);
-          border: 1px solid var(--border);
+          border-radius: 16px;
+          background: linear-gradient(135deg, var(--up-surface) 0%, var(--up-surface-soft) 100%);
+          border: 1px solid rgba(214, 163, 84, 0.42);
           margin-bottom: 14px;
         }
 
         .service-feature-image {
           width: 100%;
-          height: 98px;
-          border-radius: 10px;
+          height: 94px;
+          border-radius: 12px;
           object-fit: cover;
           background: var(--champagne);
         }
 
-        .service-feature-content small {
+        .service-feature-placeholder {
+          display: grid;
+          place-items: center;
           color: var(--primary);
+        }
+
+        .service-feature-content small {
+          color: #B47A2D;
           font-size: 10.5px;
           font-weight: 700;
-          letter-spacing: 1px;
+          letter-spacing: 0.9px;
           text-transform: uppercase;
         }
 
         .service-feature-content h3 {
-          font-family: var(--font-serif);
+          font-family: var(--font-sans);
           color: var(--brown);
           font-size: 18px;
-          margin: 4px 0;
+          font-weight: 700;
+          margin: 3px 0;
         }
 
         .service-description {
           color: var(--muted);
-          font-size: 12.5px;
-          margin: 0 0 6px;
+          font-size: 13px;
+          margin: 0 0 8px;
         }
 
         .service-description-full {
-          color: var(--muted);
-          font-size: 13px;
-          line-height: 1.6;
+          color: var(--brown);
+          font-size: 14px;
+          font-weight: 500;
+          line-height: 1.55;
           margin: 0 0 16px;
         }
 
@@ -1288,104 +2073,97 @@ function BookAppointment() {
           align-items: center;
           justify-content: space-between;
           gap: 8px;
-          font-size: 12.5px;
+          font-size: 13px;
           color: var(--muted);
         }
 
         .service-meta span {
           display: inline-flex;
           align-items: center;
-          gap: 4px;
+          gap: 5px;
         }
 
         .service-price {
-          font-family: var(--font-serif);
-          color: var(--primary);
-          font-size: 18px;
+          font-family: var(--font-sans);
+          color: #B46E24;
+          font-size: 17px;
           font-weight: 700;
-        }
-
-        .selected-beautician-summary {
-          display: flex;
-          align-items: center;
-          gap: 12px;
-          padding: 12px;
-          border-radius: 12px;
-          background: var(--up-surface-soft);
-          border: 1px solid var(--border);
-          margin-bottom: 16px;
-        }
-
-        .selected-beautician-summary img,
-        .summary-avatar-fallback {
-          width: 48px;
-          height: 48px;
-          border-radius: 50%;
-          object-fit: cover;
-          flex-shrink: 0;
-        }
-
-        .summary-avatar-fallback {
-          background: var(--up-gold-grad);
-          color: #FFFDF9;
-          display: grid;
-          place-items: center;
-          font-family: var(--font-serif);
-          font-size: 18px;
-        }
-
-        .selected-beautician-summary small {
-          display: block;
-          color: var(--muted);
-          font-size: 11px;
-        }
-
-        .selected-beautician-summary strong {
-          display: block;
-          color: var(--brown);
-          font-family: var(--font-serif);
-          font-size: 16px;
         }
 
         .booking-summary {
           background: var(--up-surface-soft);
-          border: 1px solid var(--border);
-          border-radius: 14px;
-          padding: 16px;
-          margin-bottom: 14px;
+          border: 1px solid rgba(214, 163, 84, 0.35);
+          border-radius: 16px;
+          padding: 16px 18px;
+          margin-bottom: 18px;
         }
 
         .booking-summary-row {
           display: flex;
           justify-content: space-between;
+          align-items: center;
           gap: 10px;
-          margin: 8px 0;
+          margin: 9px 0;
           color: var(--muted);
-          font-size: 13px;
+          font-size: 14px;
         }
 
         .booking-summary-row strong {
           color: var(--brown);
+          font-weight: 600;
           text-align: right;
         }
 
         .booking-summary-total {
-          border-top: 1px solid var(--border);
+          border-top: 1px solid rgba(214, 163, 84, 0.35);
           padding-top: 12px;
           margin-top: 12px;
-          font-size: 14px;
+          margin-bottom: 0;
+          font-size: 15.5px;
+          font-weight: 600;
+          color: var(--brown);
         }
 
         .booking-summary-total strong {
-          font-family: var(--font-serif);
-          color: var(--primary);
-          font-size: 22px;
+          font-family: var(--font-sans);
+          color: #B46E24;
+          font-size: 20px;
+          font-weight: 700;
         }
 
-        .booking-confirm-note {
-          color: var(--muted);
-          font-size: 12.5px;
-          margin: 0;
+        .booking-confirm-main-btn {
+          width: 100%;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          gap: 10px;
+          padding: 14px 24px;
+          border-radius: 999px;
+          border: 1.5px solid #D6A354;
+          background: linear-gradient(135deg, #6E3A1C 0%, #4E2712 100%);
+          color: #FFF8EF;
+          font-size: 15.5px;
+          font-weight: 600;
+          cursor: pointer;
+          box-shadow: 0 12px 26px rgba(59, 33, 20, 0.24);
+          transition: var(--up-transition);
+        }
+
+        .booking-confirm-main-btn:hover:not(:disabled) {
+          background: var(--up-gold-grad);
+          color: #FFFDF9;
+          transform: translateY(-2px);
+          box-shadow: 0 16px 32px rgba(184, 121, 50, 0.3);
+        }
+
+        .booking-confirm-main-btn:disabled {
+          opacity: 0.65;
+          cursor: not-allowed;
+        }
+
+        html[data-theme="dark"] .booking-confirm-main-btn {
+          background: var(--up-gold-grad);
+          color: #1F140D;
         }
 
         /* MODAL */
@@ -1560,7 +2338,7 @@ function BookAppointment() {
           margin-top: 18px;
         }
 
-        @media (max-width: 920px) {
+        @media (max-width: 980px) {
           .booking-layout {
             grid-template-columns: 1fr;
           }
@@ -1571,22 +2349,53 @@ function BookAppointment() {
         }
 
         @media (max-width: 580px) {
-          .beautician-cards {
-            grid-template-columns: 1fr;
+          .booking-section h2 {
+            white-space: normal;
+          }
+
+          .booking-heading-rule {
+            display: none;
+          }
+
+          .beautician-carousel {
+            padding-inline: 10px;
+          }
+
+          .beautician-prev {
+            left: -8px;
+          }
+
+          .beautician-next {
+            right: -8px;
+          }
+
+          .beautician-nav-btn {
+            width: 36px;
+            height: 36px;
           }
 
           .booking-time-grid {
             grid-template-columns: repeat(2, minmax(0, 1fr));
           }
 
-          .booking-step-line {
-            width: 18px;
-            margin: 0 6px;
+          .booking-step-actions {
+            flex-direction: column;
+          }
+
+          .booking-step-actions > * {
+            width: 100%;
           }
 
           .booking-step {
             font-size: 11.5px;
             gap: 6px;
+            padding: 5px 10px;
+          }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+          .beautician-track {
+            transition: none;
           }
         }
       `}</style>

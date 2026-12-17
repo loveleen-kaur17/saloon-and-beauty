@@ -170,15 +170,15 @@ export default function WhyChooseUs() {
         .elora-why-card h3 {
           font-family: var(--font-serif);
           color: var(--brown);
-          font-size: 18px;
+          font-size: 19.5px;
           font-weight: 600;
           margin: 0 0 8px;
         }
 
         .elora-why-card p {
           color: var(--muted);
-          font-size: 14px;
-          line-height: 1.65;
+          font-size: 15px;
+          line-height: 1.7;
           margin: 0;
         }
 

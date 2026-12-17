@@ -477,7 +477,7 @@ export default function Registers() {
 
         .elora-reg-desc {
           color: var(--muted);
-          font-size: 14px;
+          font-size: 15px;
           margin: 0 0 20px;
         }
 
@@ -494,7 +494,7 @@ export default function Registers() {
           border: 1px solid var(--border);
           background: var(--up-input-bg);
           color: var(--text);
-          font-size: 13.5px;
+          font-size: 14.5px;
           outline: none;
           transition: border-color 0.25s ease;
         }

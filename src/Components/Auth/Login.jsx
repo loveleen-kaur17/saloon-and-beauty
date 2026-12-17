@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { login, setData } from "../../services/AuthService";
 import { toast } from "react-toastify";
-import { ArrowRight, Sparkles } from "lucide-react";
+import { ArrowRight, Check, Sparkles, X } from "lucide-react";
 
 export default function Login() {
   const [email, setEmail] = useState("");
@@ -45,7 +45,45 @@ export default function Login() {
           toast.success("Admin login successful!");
           nav("/admin", { replace: true });
         } else if (loginData.userType === 2) {
-          toast.success("User login successful!");
+          toast.success(
+            ({ closeToast }) => (
+              <div className="elora-login-toast-inner">
+                <div className="elora-login-toast-badge" aria-hidden="true">
+                  <Check size={16} strokeWidth={2.75} />
+                  <span className="elora-login-toast-sparkle elora-sparkle-top">
+                    ✦
+                  </span>
+                  <span className="elora-login-toast-sparkle elora-sparkle-btm">
+                    ✦
+                  </span>
+                </div>
+
+                <div className="elora-login-toast-copy">
+                  <h4>User login successful!</h4>
+                  <p>Welcome back to Elora Beauty Salon</p>
+                </div>
+
+                <button
+                  type="button"
+                  className="elora-login-toast-close"
+                  onClick={closeToast}
+                  aria-label="Close notification"
+                >
+                  <X size={14} strokeWidth={2.2} />
+                </button>
+              </div>
+            ),
+            {
+              toastId: "elora-user-login-success",
+              className: "elora-login-toast",
+              progressClassName: "elora-login-toast-progress",
+              icon: false,
+              closeButton: false,
+              autoClose: 2000,
+              pauseOnHover: false,
+              pauseOnFocusLoss: false,
+            }
+          );
 
           const redirect = sessionStorage.getItem("bookingRedirect");
 
@@ -288,7 +326,7 @@ export default function Login() {
 
         .elora-auth-desc {
           color: var(--muted);
-          font-size: 14px;
+          font-size: 15px;
           line-height: 1.65;
           margin: 0 0 26px;
         }
@@ -306,7 +344,7 @@ export default function Login() {
         }
 
         .elora-auth-field label {
-          font-size: 12.5px;
+          font-size: 13.5px;
           font-weight: 600;
           color: var(--brown);
         }
@@ -317,7 +355,7 @@ export default function Login() {
           border: 1px solid var(--border);
           background: var(--up-input-bg);
           color: var(--text);
-          font-size: 14px;
+          font-size: 15px;
           outline: none;
           transition: border-color 0.25s ease;
         }
