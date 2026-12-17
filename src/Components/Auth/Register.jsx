@@ -1,7 +1,7 @@
-
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
+import { ArrowRight, Check, GraduationCap, Heart, Sparkles } from "lucide-react";
 import { Register } from "../../services/AuthService";
 import { GetPublicCategories } from "../../services/AdminService";
 
@@ -19,12 +19,10 @@ export default function Registers() {
   const [agree, setAgree] = useState(false);
   const [loading, setLoading] = useState(false);
 
-  // Beautician specialization states
   const [categories, setCategories] = useState([]);
   const [specialization, setSpecialization] = useState("");
   const [categoryLoading, setCategoryLoading] = useState(false);
 
-  // Beautician select karan te PUBLIC categories load hon gian
   useEffect(() => {
     if (userType !== "4") {
       setSpecialization("");
@@ -34,32 +32,22 @@ export default function Registers() {
     const fetchCategories = async () => {
       try {
         setCategoryLoading(true);
-
-        // Public API - token required nahi
         const res = await GetPublicCategories();
         const responseData = res?.data ?? res;
 
-        if (
-          responseData?.success &&
-          Array.isArray(responseData?.data)
-        ) {
+        if (responseData?.success && Array.isArray(responseData?.data)) {
           setCategories(responseData.data);
         } else {
           setCategories([]);
-
           toast.error(
-            responseData?.message || "Categories load nahi ho sakiyan"
+            responseData?.message || "Unable to load specializations"
           );
         }
       } catch (error) {
         console.log("CATEGORY LOAD ERROR:", error);
-        console.log("CATEGORY BACKEND ERROR:", error.response?.data);
-
         setCategories([]);
-
         toast.error(
-          error.response?.data?.message ||
-          "Categories load nahi ho sakiyan"
+          error.response?.data?.message || "Unable to load specializations"
         );
       } finally {
         setCategoryLoading(false);
@@ -69,7 +57,6 @@ export default function Registers() {
     fetchCategories();
   }, [userType]);
 
-  // Registration Function
   const handleSubmit = async (e) => {
     e.preventDefault();
     setMessage("");
@@ -98,7 +85,6 @@ export default function Registers() {
       return;
     }
 
-    // Terms validation
     if (!agree) {
       setMessage("Please accept Terms & Conditions");
       toast.error("Please accept Terms & Conditions");
@@ -114,14 +100,10 @@ export default function Registers() {
         phone: phone.trim(),
         password: password,
         userType: Number(userType),
-
         ...(userType === "4" ? { specialization } : {}),
       };
 
       const res = await Register(payload);
-
-      console.log("REGISTER RESPONSE:", res);
-
       const responseData = res?.data ?? res;
 
       const isSuccess =
@@ -134,21 +116,18 @@ export default function Registers() {
           userType === "2"
             ? "User"
             : userType === "3"
-            ? "Student"
-            : "Beautician";
+              ? "Student"
+              : "Beautician";
 
         toast.success(`${roleName} registered successfully!`);
 
         setTimeout(() => {
           nav("/login", {
-            state: {
-              userType: Number(userType),
-            },
+            state: { userType: Number(userType) },
           });
         }, 1000);
       } else {
         const errorMessage = responseData?.message;
-
         const finalMessage = Array.isArray(errorMessage)
           ? errorMessage.join(", ")
           : errorMessage || "Registration unsuccessful";
@@ -158,10 +137,7 @@ export default function Registers() {
       }
     } catch (err) {
       console.log("REGISTER ERROR:", err);
-      console.log("BACKEND ERROR:", err.response?.data);
-
       const errorMessage = err.response?.data?.message;
-
       const finalMessage = Array.isArray(errorMessage)
         ? errorMessage.join(", ")
         : errorMessage || "Registration failed";
@@ -175,22 +151,23 @@ export default function Registers() {
 
   return (
     <>
-      <div className="bg-register-page">
-        <div className="bg-register-card">
-
-          {/* Left Image Section */}
-          <div className="bg-register-image">
-            <div className="bg-reg-flower">✿</div>
+      <div className="elora-reg-page">
+        <div className="up-card elora-reg-card">
+          {/* LEFT EDITORIAL PANEL */}
+          <div className="elora-reg-visual">
+            <div className="elora-reg-badge">
+              <Sparkles size={20} />
+            </div>
 
             <h1>
-              Beauty <span>&</span> Glow
+              Elora <span>Beauty</span>
             </h1>
 
-            <p className="bg-reg-tagline">
+            <p className="elora-reg-tagline">
               BEAUTY · CARE · CONFIDENCE
             </p>
 
-            <div className="bg-reg-line"></div>
+            <div className="elora-reg-divider" />
 
             <h3>
               Join Our Community
@@ -200,7 +177,7 @@ export default function Registers() {
               Beauty Journey
             </h3>
 
-            <p className="bg-reg-note">
+            <p className="elora-reg-note">
               Look Good.
               <br />
               Feel Good.
@@ -209,22 +186,16 @@ export default function Registers() {
             </p>
           </div>
 
-          {/* Registration Form */}
-          <div className="bg-register-content">
-
-            <p className="bg-reg-small">
-              YOUR BEAUTY JOURNEY STARTS HERE
-            </p>
-
+          {/* RIGHT FORM */}
+          <div className="elora-reg-content">
+            <span className="up-eyebrow">Your Beauty Journey Starts Here</span>
             <h2>Create Account</h2>
-
-            <p className="bg-reg-description">
-              Join us to book appointments, explore services and get beauty tips.
+            <p className="elora-reg-desc">
+              Join us to book appointments, explore services and enroll in
+              academy programs.
             </p>
 
             <form onSubmit={handleSubmit}>
-
-              {/* Name */}
               <input
                 type="text"
                 placeholder="Full name"
@@ -234,7 +205,6 @@ export default function Registers() {
                 required
               />
 
-              {/* Email */}
               <input
                 type="email"
                 placeholder="Email address"
@@ -244,10 +214,9 @@ export default function Registers() {
                 required
               />
 
-              {/* Phone */}
               <input
                 type="tel"
-                placeholder="Phone number"
+                placeholder="Phone number (10 digits)"
                 value={phone}
                 onChange={(e) =>
                   setPhone(e.target.value.replace(/\D/g, "").slice(0, 10))
@@ -257,7 +226,6 @@ export default function Registers() {
                 required
               />
 
-              {/* Password */}
               <input
                 type="password"
                 placeholder="Password (minimum 10 characters)"
@@ -268,7 +236,6 @@ export default function Registers() {
                 required
               />
 
-              {/* Confirm Password */}
               <input
                 type="password"
                 placeholder="Confirm password"
@@ -279,80 +246,67 @@ export default function Registers() {
                 required
               />
 
-              {/* Register As */}
-              <div className="bg-role-section">
-                <h3 className="bg-role-heading">
-                  Register As
-                </h3>
+              <div className="elora-role-section">
+                <h3>Register As</h3>
+                <p>Choose your account type</p>
 
-                <p className="bg-role-subtitle">
-                  Choose your account type
-                </p>
-
-                <div className="bg-role-grid">
-
-                  {/* Student */}
+                <div className="elora-role-grid">
                   <button
                     type="button"
-                    className={`bg-role-card ${
+                    className={`elora-role-card ${
                       userType === "3" ? "selected" : ""
                     }`}
                     onClick={() => setUserType("3")}
                   >
-                    <span className="bg-role-icon">♕</span>
+                    <GraduationCap size={20} />
                     <strong>Student</strong>
                     <small>Learn beauty skills</small>
-
                     {userType === "3" && (
-                      <span className="bg-role-check">✓</span>
+                      <span className="elora-role-check">
+                        <Check size={11} />
+                      </span>
                     )}
                   </button>
 
-                  {/* Beautician */}
                   <button
                     type="button"
-                    className={`bg-role-card ${
+                    className={`elora-role-card ${
                       userType === "4" ? "selected" : ""
                     }`}
                     onClick={() => setUserType("4")}
                   >
-                    <span className="bg-role-icon">✦</span>
+                    <Sparkles size={20} />
                     <strong>Beautician</strong>
                     <small>Teach and create</small>
-
                     {userType === "4" && (
-                      <span className="bg-role-check">✓</span>
+                      <span className="elora-role-check">
+                        <Check size={11} />
+                      </span>
                     )}
                   </button>
 
-                  {/* User */}
                   <button
                     type="button"
-                    className={`bg-role-card ${
+                    className={`elora-role-card ${
                       userType === "2" ? "selected" : ""
                     }`}
                     onClick={() => setUserType("2")}
                   >
-                    <span className="bg-role-icon">♡</span>
+                    <Heart size={20} />
                     <strong>User</strong>
                     <small>Book beauty services</small>
-
                     {userType === "2" && (
-                      <span className="bg-role-check">✓</span>
+                      <span className="elora-role-check">
+                        <Check size={11} />
+                      </span>
                     )}
                   </button>
-
                 </div>
               </div>
 
-              {/* Beautician Specialization */}
               {userType === "4" && (
-                <div className="bg-specialization-field">
-
-                  <label htmlFor="specialization">
-                    Select Specialization
-                  </label>
-
+                <div className="elora-spec-field">
+                  <label htmlFor="specialization">Select Specialization</label>
                   <select
                     id="specialization"
                     value={specialization}
@@ -365,7 +319,6 @@ export default function Registers() {
                         ? "Loading categories..."
                         : "Choose your specialization"}
                     </option>
-
                     {categories.map((category) => (
                       <option
                         key={category._id}
@@ -377,499 +330,339 @@ export default function Registers() {
                   </select>
 
                   {!categoryLoading && categories.length === 0 && (
-                    <small className="bg-specialization-help">
-                      No active categories found. Please add categories from Admin.
+                    <small className="elora-spec-help">
+                      No active categories found. Please add categories from
+                      Admin.
                     </small>
                   )}
                 </div>
               )}
 
-              {/* Terms & Conditions */}
-              <label className="bg-reg-terms">
+              <label className="elora-reg-terms">
                 <input
                   type="checkbox"
                   checked={agree}
                   onChange={(e) => setAgree(e.target.checked)}
                 />
-
                 <span>
-                  I agree to the{" "}
-                  <Link to="/terms">Terms & Conditions</Link>
-                  {" "}and{" "}
-                  <Link to="/privacy">Privacy Policy</Link>.
+                  I agree to the Terms &amp; Conditions and Privacy Policy.
                 </span>
               </label>
 
-              {/* Register Button */}
               <button
-                className="bg-reg-submit"
+                className="up-btn up-btn-primary elora-reg-submit"
                 type="submit"
                 disabled={loading}
               >
-                {loading ? "Please Wait..." : "Register"}
-                <span>→</span>
+                <span>{loading ? "Please Wait..." : "Register"}</span>
+                <ArrowRight size={16} />
               </button>
 
-              {message && (
-                <p className="bg-reg-message">
-                  {message}
-                </p>
-              )}
-
+              {message && <p className="elora-reg-message">{message}</p>}
             </form>
 
-            <div className="bg-reg-or">
-              <span>OR</span>
-            </div>
-
-            <button
-              className="bg-reg-google"
-              type="button"
-              onClick={() => {
-                setMessage("Google registration is not connected yet.");
-                toast.info("Google registration is not connected yet.");
-              }}
-            >
-              <b>G</b> Continue with Google
-            </button>
-
-            <p className="bg-reg-switch">
-              Already have an account?
-              <Link to="/login"> Login here</Link>
+            <p className="elora-reg-switch">
+              Already have an account? <Link to="/login">Login here</Link>
             </p>
-
           </div>
         </div>
       </div>
 
       <style>{`
-        .bg-register-page {
-          min-height: 100vh;
-          padding: 30px 18px;
+        .elora-reg-page {
+          min-height: 84vh;
+          padding: clamp(28px, 4vw, 52px) 18px;
           display: flex;
           justify-content: center;
           align-items: center;
-          background: #F8F1E8;
-          font-family: Arial, sans-serif;
-          color: #4A342A;
+          background: var(--up-hero-grad);
+          color: var(--text);
         }
 
-        .bg-register-card {
+        .elora-reg-card {
           width: 100%;
-          max-width: 1050px;
+          max-width: 1040px;
           display: grid;
           grid-template-columns: 0.85fr 1.15fr;
-          background: #FFFDF9;
-          border-radius: 18px;
           overflow: hidden;
-          box-shadow: 0 15px 45px #4A342A1A;
         }
 
-        .bg-register-image {
-          min-height: 690px;
-          padding: 45px 28px;
+        .elora-reg-card:hover {
+          transform: none;
+        }
+
+        .elora-reg-visual {
+          min-height: 620px;
+          padding: 46px 30px;
           display: flex;
           flex-direction: column;
           align-items: center;
-          color: #FFFDF9;
+          color: #FFF8EF;
           background:
-            linear-gradient(#3B281E80, #3B281E80),
-            url("https://images.unsplash.com/photo-1600334129128-685c5582fd35?auto=format&fit=crop&w=900&q=85")
-            center / cover;
+            linear-gradient(160deg, rgba(43, 23, 13, 0.8), rgba(77, 42, 23, 0.72)),
+            url("/images/courseabout.jpg") center / cover;
         }
 
-        .bg-reg-flower {
+        .elora-reg-badge {
+          width: 48px;
+          height: 48px;
+          border-radius: 50%;
+          border: 1px solid rgba(214, 163, 84, 0.55);
+          background: rgba(214, 163, 84, 0.16);
+          color: #E4BA75;
+          display: grid;
+          place-items: center;
+          margin-bottom: 12px;
+        }
+
+        .elora-reg-visual h1 {
+          font-family: var(--font-serif);
           font-size: 38px;
-          color: #C6A66B;
-        }
-
-        .bg-register-image h1 {
-          font: 400 38px Georgia, serif;
-          margin: 10px 0;
+          font-weight: 500;
+          margin: 6px 0;
           text-align: center;
-          color: #FFFDF9;
         }
 
-        .bg-register-image h1 span {
-          color: #D4B477;
+        .elora-reg-visual h1 span {
+          color: #E4BA75;
+          font-style: italic;
         }
 
-        .bg-reg-tagline {
-          font-size: 10px;
-          letter-spacing: 2px;
-          text-align: center;
-          color: #F5E8D3;
+        .elora-reg-tagline {
+          font-size: 10.5px;
+          letter-spacing: 2.2px;
+          color: #EBD8C3;
+          margin: 0;
         }
 
-        .bg-reg-line {
-          width: 60px;
+        .elora-reg-divider {
+          width: 58px;
           height: 1px;
-          background: #D4B477;
-          margin: 25px 0;
+          background: #E4BA75;
+          margin: 26px 0;
         }
 
-        .bg-register-image h3 {
+        .elora-reg-visual h3 {
           align-self: flex-start;
-          font: 400 22px/1.5 Georgia, serif;
-          margin-left: 5%;
-          color: #FFFDF9;
+          font-family: var(--font-serif);
+          font-size: 23px;
+          font-weight: 400;
+          line-height: 1.45;
+          margin: 0 0 0 4%;
         }
 
-        .bg-reg-note {
+        .elora-reg-note {
           margin-top: auto;
           align-self: flex-start;
-          font: italic 21px/1.5 Georgia, serif;
-          color: #E8D1A5;
-        }
-
-        .bg-register-content {
-          padding: 40px 45px;
-          align-self: center;
-          background: #FFFDF9;
-        }
-
-        .bg-reg-small {
-          color: #96764D;
-          letter-spacing: 1.5px;
-          font-size: 10px;
-          font-weight: 600;
-        }
-
-        .bg-register-content h2 {
-          font: 400 36px Georgia, serif;
-          margin: 10px 0;
-          color: #4A342A;
-        }
-
-        .bg-reg-description {
-          color: #78675B;
+          margin-left: 4%;
+          font-family: var(--font-serif);
+          font-style: italic;
+          font-size: 20px;
           line-height: 1.5;
-          font-size: 14px;
-          margin-bottom: 20px;
+          color: #E4BA75;
         }
 
-        .bg-register-content form {
+        .elora-reg-content {
+          padding: clamp(28px, 4vw, 44px);
+          background: var(--up-surface);
+        }
+
+        .elora-reg-content h2 {
+          font-family: var(--font-serif);
+          color: var(--brown);
+          font-size: 32px;
+          font-weight: 600;
+          margin: 8px 0 6px;
+        }
+
+        .elora-reg-desc {
+          color: var(--muted);
+          font-size: 14px;
+          margin: 0 0 20px;
+        }
+
+        .elora-reg-content form {
           display: flex;
           flex-direction: column;
+          gap: 11px;
+        }
+
+        .elora-reg-content form > input {
+          width: 100%;
+          padding: 12px 14px;
+          border-radius: 10px;
+          border: 1px solid var(--border);
+          background: var(--up-input-bg);
+          color: var(--text);
+          font-size: 13.5px;
+          outline: none;
+          transition: border-color 0.25s ease;
+        }
+
+        .elora-reg-content form > input:focus {
+          border-color: var(--gold);
+        }
+
+        .elora-role-section {
+          margin: 10px 0 4px;
+        }
+
+        .elora-role-section h3 {
+          font-family: var(--font-serif);
+          color: var(--brown);
+          font-size: 19px;
+          margin: 0 0 2px;
+        }
+
+        .elora-role-section p {
+          color: var(--muted);
+          font-size: 12.5px;
+          margin: 0 0 10px;
+        }
+
+        .elora-role-grid {
+          display: grid;
+          grid-template-columns: repeat(3, minmax(0, 1fr));
           gap: 10px;
         }
 
-        .bg-register-content form > input {
-          width: 100%;
-          box-sizing: border-box;
-          padding: 12px 14px;
-          border: 1px solid #E5D6C5;
-          border-radius: 9px;
-          background: #FFFCF7;
-          color: #4A342A;
-          font-size: 13px;
-          outline: none;
-          transition: border-color 0.25s, box-shadow 0.25s;
-        }
-
-        .bg-register-content form > input::placeholder {
-          color: #A09284;
-        }
-
-        .bg-register-content form > input:focus {
-          border-color: #C6A66B;
-          box-shadow: 0 0 0 3px #C6A66B20;
-        }
-
-        .bg-role-section {
-          margin: 12px 0 8px;
-        }
-
-        .bg-role-heading {
-          font: 400 20px Georgia, serif;
-          color: #4A342A;
-          margin: 0 0 5px;
-        }
-
-        .bg-role-subtitle {
-          font-size: 12px;
-          color: #958477;
-          margin: 0 0 12px;
-        }
-
-        .bg-role-grid {
-          display: grid;
-          grid-template-columns: repeat(3, 1fr);
-          gap: 9px;
-        }
-
-        .bg-role-card {
+        .elora-role-card {
           position: relative;
-          min-width: 0;
-          min-height: 112px;
-          padding: 13px 5px;
-          border: 1px solid #E5D6C5;
-          border-radius: 12px;
-          background: #FFFCF7;
-          color: #4A342A;
+          padding: 14px 8px;
+          border-radius: 14px;
+          border: 1px solid var(--border);
+          background: var(--up-surface-soft);
+          color: var(--brown);
           display: flex;
           flex-direction: column;
           align-items: center;
-          justify-content: center;
-          gap: 7px;
+          gap: 5px;
           cursor: pointer;
           transition: all 0.25s ease;
         }
 
-        .bg-role-card:hover {
-          border-color: #C6A66B;
-          transform: translateY(-3px);
-          box-shadow: 0 5px 14px #4A342A12;
+        .elora-role-card svg {
+          color: var(--primary);
         }
 
-        .bg-role-card.selected {
-          border: 1.5px solid #B08B50;
-          background: #F7EFE3;
-          box-shadow: 0 4px 13px #B08B5020;
+        .elora-role-card strong {
+          font-size: 13px;
         }
 
-        .bg-role-icon {
-          font-size: 25px;
-          line-height: 1;
-          color: #A47B48;
-        }
-
-        .bg-role-card strong {
-          font-size: 12px;
-          font-weight: 600;
+        .elora-role-card small {
+          color: var(--muted);
+          font-size: 11px;
           text-align: center;
         }
 
-        .bg-role-card small {
-          font-size: 10px;
-          line-height: 1.3;
-          color: #8B796C;
-          text-align: center;
+        .elora-role-card.selected {
+          border: 2px solid var(--primary);
+          background: var(--champagne);
         }
 
-        .bg-role-check {
+        .elora-role-check {
           position: absolute;
           top: 6px;
-          right: 7px;
-          width: 17px;
-          height: 17px;
+          right: 6px;
+          width: 18px;
+          height: 18px;
           border-radius: 50%;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          background: #795548;
+          background: var(--primary);
           color: #FFFDF9;
-          font-size: 11px;
+          display: grid;
+          place-items: center;
         }
 
-        .bg-specialization-field {
+        .elora-spec-field {
           display: flex;
           flex-direction: column;
-          gap: 7px;
-          margin: 5px 0 8px;
+          gap: 6px;
+          margin-top: 4px;
         }
 
-        .bg-specialization-field label {
-          color: #6D5140;
-          font-size: 12px;
+        .elora-spec-field label {
+          font-size: 12.5px;
           font-weight: 600;
+          color: var(--brown);
         }
 
-        .bg-specialization-field select {
+        .elora-spec-field select {
           width: 100%;
-          box-sizing: border-box;
           padding: 12px 14px;
-          border: 1px solid #E5D6C5;
-          border-radius: 9px;
-          background: #FFFCF7;
-          color: #4A342A;
-          font-size: 13px;
+          border-radius: 10px;
+          border: 1px solid var(--border);
+          background: var(--up-input-bg);
+          color: var(--text);
+          font-size: 13.5px;
           outline: none;
         }
 
-        .bg-specialization-field select:focus {
-          border-color: #C6A66B;
-          box-shadow: 0 0 0 3px #C6A66B20;
+        .elora-spec-help {
+          color: var(--status-danger-text);
+          font-size: 11.5px;
         }
 
-        .bg-specialization-field select:disabled {
-          opacity: 0.65;
-          cursor: wait;
-        }
-
-        .bg-specialization-help {
-          color: #A05B45;
-          font-size: 11px;
-        }
-
-        .bg-reg-terms {
-          display: flex;
-          align-items: flex-start;
-          gap: 8px;
-          font-size: 12px;
-          line-height: 1.6;
-          color: #78675B;
-          margin: 5px 0;
-        }
-
-        .bg-reg-terms input {
-          margin-top: 4px;
-          accent-color: #795548;
-          flex-shrink: 0;
-        }
-
-        .bg-reg-terms a,
-        .bg-reg-switch a {
-          color: #795548;
-          text-decoration: none;
-          font-weight: 600;
-        }
-
-        .bg-reg-terms a:hover,
-        .bg-reg-switch a:hover {
-          color: #B08B50;
-          text-decoration: underline;
-        }
-
-        .bg-reg-submit {
-          padding: 13px;
-          border: 1px solid #795548;
-          border-radius: 30px;
-          background: #795548;
-          color: #FFFDF9;
-          font: 17px Georgia, serif;
-          cursor: pointer;
-          transition: background 0.25s, border-color 0.25s;
-        }
-
-        .bg-reg-submit:hover {
-          background: #4A342A;
-          border-color: #4A342A;
-        }
-
-        .bg-reg-submit:disabled {
-          opacity: 0.6;
-          cursor: not-allowed;
-        }
-
-        .bg-reg-submit span {
-          margin-left: 8px;
-          color: #E8D1A5;
-        }
-
-        .bg-reg-message {
-          color: #795548;
-          font-size: 12px;
-          margin: 3px 0;
-        }
-
-        .bg-reg-or {
+        .elora-reg-terms {
           display: flex;
           align-items: center;
-          gap: 15px;
-          color: #958477;
-          margin: 17px 0 12px;
-          font-size: 12px;
-        }
-
-        .bg-reg-or::before,
-        .bg-reg-or::after {
-          content: "";
-          height: 1px;
-          background: #E5D6C5;
-          flex: 1;
-        }
-
-        .bg-reg-google {
-          width: 100%;
-          padding: 11px;
-          border: 1px solid #E0D1C0;
-          border-radius: 9px;
-          background: #FFFDF9;
+          gap: 8px;
+          font-size: 12.5px;
+          color: var(--muted);
+          margin: 4px 0;
           cursor: pointer;
-          font-size: 13px;
-          color: #4A342A;
-          transition: background 0.25s, border-color 0.25s;
         }
 
-        .bg-reg-google:hover {
-          background: #F8F1E8;
-          border-color: #C6A66B;
+        .elora-reg-terms input {
+          accent-color: var(--primary);
         }
 
-        .bg-reg-google b {
-          color: #4285F4;
-          margin-right: 10px;
-          font-size: 18px;
+        .elora-reg-submit {
+          width: 100%;
+          margin-top: 4px;
         }
 
-        .bg-reg-switch {
-          margin-top: 22px;
+        .elora-reg-message {
+          color: var(--status-danger-text);
+          font-size: 12.5px;
+          margin: 4px 0 0;
+        }
+
+        .elora-reg-switch {
+          margin: 22px 0 0;
           text-align: center;
-          color: #78675B;
-          font-size: 12px;
+          color: var(--muted);
+          font-size: 13.5px;
         }
 
-        @media (max-width: 700px) {
-          .bg-register-page {
-            padding: 18px 12px;
-          }
+        .elora-reg-switch a {
+          color: var(--primary);
+          font-weight: 700;
+          text-decoration: none;
+        }
 
-          .bg-register-card {
+        @media (max-width: 820px) {
+          .elora-reg-card {
             grid-template-columns: 1fr;
           }
 
-          .bg-register-image {
+          .elora-reg-visual {
             min-height: 220px;
-            padding: 25px;
+            padding: 28px 20px;
           }
 
-          .bg-register-image h3,
-          .bg-reg-note {
+          .elora-reg-visual h3,
+          .elora-reg-note {
             display: none;
           }
 
-          .bg-reg-line {
-            margin: 12px;
-          }
-
-          .bg-register-content {
-            padding: 32px 24px;
-          }
-
-          .bg-register-content h2 {
-            font-size: 32px;
+          .elora-reg-divider {
+            margin: 14px 0 0;
           }
         }
 
-        @media (max-width: 380px) {
-          .bg-register-content {
-            padding: 28px 18px;
-          }
-
-          .bg-register-image h1 {
-            font-size: 32px;
-          }
-
-          .bg-reg-tagline {
-            font-size: 9px;
-            letter-spacing: 1.5px;
-          }
-
-          .bg-role-grid {
-            gap: 5px;
-          }
-
-          .bg-role-card {
-            padding: 11px 3px;
-          }
-
-          .bg-role-card strong {
-            font-size: 11px;
-          }
-
-          .bg-role-card small {
-            font-size: 9px;
+        @media (max-width: 480px) {
+          .elora-role-grid {
+            grid-template-columns: 1fr;
           }
         }
       `}</style>

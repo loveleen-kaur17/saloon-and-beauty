@@ -1,7 +1,14 @@
-
 import { useEffect, useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import { toast } from "react-toastify";
+import {
+  ArrowLeft,
+  ArrowRight,
+  Clock,
+  Heart,
+  ShieldCheck,
+  Sparkles,
+} from "lucide-react";
 import { SingleService } from "../../services/AdminService";
 
 export default function ServiceDetails() {
@@ -14,10 +21,9 @@ export default function ServiceDetails() {
     const fetchService = async () => {
       try {
         setLoading(true);
-
         const res = await SingleService({ _id: id });
 
-        if (res.data.success || res.data.status) {
+        if (res.data?.success || res.data?.status) {
           setService(res.data.data);
         } else {
           toast.error("Service not found");
@@ -35,922 +41,496 @@ export default function ServiceDetails() {
 
   if (loading) {
     return (
-      <div className="elora-detail-loading">
-        <div className="elora-loader"></div>
+      <div className="elora-sd-state">
+        <div className="elora-sd-spinner" />
         <p>Preparing your beauty experience...</p>
+        <style>{`
+          .elora-sd-state {
+            min-height: 68vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 14px;
+            background: var(--up-bg);
+            color: var(--muted);
+          }
+          .elora-sd-spinner {
+            width: 36px;
+            height: 36px;
+            border: 2px solid var(--border);
+            border-top-color: var(--primary);
+            border-radius: 50%;
+            animation: sdSpin 0.8s linear infinite;
+          }
+          @keyframes sdSpin { to { transform: rotate(360deg); } }
+        `}</style>
       </div>
     );
   }
 
   if (!service) {
     return (
-      <div className="elora-detail-empty">
+      <div className="elora-sd-empty">
         <h2>Service Not Found</h2>
-        <Link to="/services">Back to Services</Link>
+        <p>The service you are looking for is unavailable.</p>
+        <Link to="/services" className="up-btn up-btn-primary">
+          <ArrowLeft size={16} />
+          <span>Back to Services</span>
+        </Link>
+        <style>{`
+          .elora-sd-empty {
+            min-height: 68vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            padding: 40px 20px;
+            text-align: center;
+            background: var(--up-bg);
+            color: var(--brown);
+          }
+          .elora-sd-empty h2 {
+            font-family: var(--font-serif);
+            font-size: 32px;
+            margin: 0;
+          }
+          .elora-sd-empty p {
+            color: var(--muted);
+            margin: 0 0 8px;
+          }
+        `}</style>
       </div>
     );
   }
 
+  const categoryLabel =
+    typeof service.category === "object"
+      ? service.category?.categoryName
+      : service.category;
+
   return (
     <>
-      <style>{`
-
-/* =========================================
-   ELORA SERVICE DETAILS
-   LUXURY EDITORIAL DESIGN
-========================================= */
-
-.elora-detail {
-  --cream: #F8F3EB;
-  --ivory: #FBF8F2;
-  --champagne: #EDE1D1;
-  --sand: #E7D8C6;
-  --gold: #B89462;
-  --gold-light: #D9BD91;
-  --mocha: #574438;
-  --brown: #786351;
-  --muted: #88796B;
-  --line: #DCCDB9;
-
-  width: 100%;
-  min-height: 80vh;
-  overflow: hidden;
-  background: var(--cream);
-  color: var(--mocha);
-  font-family: Georgia, "Times New Roman", serif;
-}
-
-.elora-detail *,
-.elora-detail *::before,
-.elora-detail *::after {
-  box-sizing: border-box;
-}
-
-.elora-detail a {
-  text-decoration: none;
-}
-
-/* =========================================
-   MAIN WRAPPER
-========================================= */
-
-.elora-detail-inner {
-  max-width: 1450px;
-  margin: auto;
-  padding: 20px 7% 65px;
-}
-
-/* =========================================
-   BREADCRUMB
-========================================= */
-
-.elora-breadcrumb {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 27px;
-
-  font: 10px Arial, sans-serif;
-  letter-spacing: 1.5px;
-  color: var(--muted);
-  text-transform: uppercase;
-}
-
-.elora-breadcrumb a {
-  color: var(--gold);
-  transition: color .3s ease;
-}
-
-.elora-breadcrumb a:hover {
-  color: var(--mocha);
-}
-
-.elora-breadcrumb span:last-child {
-  color: var(--mocha);
-}
-
-/* =========================================
-   EDITORIAL MAIN GRID
-========================================= */
-
-.editorial-layout {
-  display: grid;
-  grid-template-columns: 1.04fr .96fr;
-  align-items: center;
-  gap: 85px;
-}
-
-/* =========================================
-   IMAGE COMPOSITION
-========================================= */
-
-.editorial-visual {
-  position: relative;
-  width: 100%;
-  height: 540px;
-  padding: 0 25px 20px 0;
-}
-
-/* Outer frame */
-
-.visual-outline {
-  position: absolute;
-  inset: 13px 12px 5px 12px;
-  border: 1px solid var(--gold);
-  transform: translate(12px, 12px);
-}
-
-/* Main image */
-
-.visual-photo {
-  position: relative;
-  width: 100%;
-  height: 100%;
-  overflow: hidden;
-  z-index: 1;
-
-  background: var(--champagne);
-  border-radius: 150px 150px 3px 3px;
-}
-
-.visual-photo img {
-  width: 100%;
-  height: 100%;
-  display: block;
-  object-fit: cover;
-  object-position: center 15%;
-}
-
-.editorial-visual:hover .visual-photo img {
-  transform: scale(1.055);
-}
-
-/* Image overlay */
-
-.photo-shade {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(
-    to top,
-    rgba(45, 31, 23, .40),
-    transparent 40%
-  );
-  pointer-events: none;
-}
-
-/* Top image label */
-
-.photo-top-label {
-  position: absolute;
-  top: 25px;
-  left: 25px;
-  z-index: 2;
-
-  color: white;
-  font: 9px Arial, sans-serif;
-  letter-spacing: 2.5px;
-}
-
-/* Bottom image text */
-
-.photo-bottom-text {
-  position: absolute;
-  bottom: 32px;
-  left: 30px;
-  z-index: 2;
-
-  color: #fff;
-  font: 9px Arial, sans-serif;
-  letter-spacing: 3px;
-}
-
-/* Round ELORA seal */
-
-.elora-seal {
-  position: absolute;
-  top: 35px;
-  right: -25px;
-  z-index: 3;
-
-  width: 88px;
-  height: 88px;
-  border-radius: 50%;
-
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-
-  background: var(--ivory);
-  border: 1px solid var(--gold);
-
-  box-shadow: 0 8px 25px rgba(87,68,56,.10);
-}
-
-.elora-seal span {
-  color: var(--gold);
-  font-size: 24px;
-  line-height: 1;
-}
-
-.elora-seal small {
-  margin-top: 5px;
-  font: 8px Arial, sans-serif;
-  letter-spacing: 1.5px;
-  color: var(--mocha);
-}
-
-/* Floating caption */
-
-.floating-caption {
-  position: absolute;
-  right: -28px;
-  bottom: 55px;
-  z-index: 3;
-
-  width: 195px;
-  padding: 18px 20px;
-
-  background: var(--ivory);
-  border-left: 2px solid var(--gold);
-
-  box-shadow: 0 12px 35px rgba(87,68,56,.12);
-}
-
-.floating-caption strong {
-  display: block;
-  font: 400 16px Georgia, serif;
-  color: var(--mocha);
-  margin-bottom: 6px;
-}
-
-.floating-caption p {
-  margin: 0;
-  font: 11px/1.6 Arial, sans-serif;
-  color: var(--muted);
-}
-
-/* Vertical text */
-
-.visual-vertical-text {
-  position: absolute;
-  left: -23px;
-  bottom: 70px;
-  z-index: 2;
-
-  writing-mode: vertical-rl;
-  transform: rotate(180deg);
-
-  font: 9px Arial, sans-serif;
-  letter-spacing: 3px;
-  color: var(--gold);
-}
-
-/* =========================================
-   RIGHT CONTENT
-========================================= */
-
-.editorial-info {
-  padding: 15px 0;
-  max-width: 490px;
-}
-
-/* Overline */
-
-.info-overline {
-  display: inline-flex;
-  align-items: center;
-  gap: 12px;
-
-  font: 600 10px Arial, sans-serif;
-  letter-spacing: 2.8px;
-  color: var(--gold);
-  text-transform: uppercase;
-}
-
-.info-overline::before {
-  content: "";
-  width: 30px;
-  height: 1px;
-  background: var(--gold);
-}
-
-/* Service title */
-
-.editorial-info h1 {
-  font-family: Georgia, "Times New Roman", serif;
-  font-size: clamp(42px, 4.5vw, 58px);
-  line-height: 1.12;
-  font-weight: 400;
-  letter-spacing: -1px;
-
-  color: var(--mocha);
-  margin: 23px 0 20px;
-
-  overflow-wrap: anywhere;
-}
-
-.editorial-info h1 em {
-  color: var(--gold);
-  font-weight: 400;
-  font-style: italic;
-}
-
-/* Description */
-
-.info-description {
-  max-width: 440px;
-  font: 14px/1.9 Arial, sans-serif;
-  color: var(--muted);
-  margin: 0;
-}
-
-/* =========================================
-   DETAILS ROW
-========================================= */
-
-.info-details {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 25px;
-
-  margin-top: 34px;
-  padding: 22px 0;
-
-  border-top: 1px solid var(--line);
-  border-bottom: 1px solid var(--line);
-}
-
-.info-detail-item {
-  display: flex;
-  align-items: flex-start;
-  gap: 13px;
-}
-
-.detail-icon {
-  width: 34px;
-  height: 34px;
-  flex-shrink: 0;
-
-  display: flex;
-  align-items: center;
-  justify-content: center;
-
-  border: 1px solid rgba(184,148,98,.5);
-  border-radius: 50%;
-
-  color: var(--gold);
-  font-size: 15px;
-}
-
-.info-detail-item strong {
-  display: block;
-  font: 600 10px Arial, sans-serif;
-  letter-spacing: 1.5px;
-  color: var(--mocha);
-  margin: 2px 0 6px;
-}
-
-.info-detail-item p {
-  margin: 0;
-  font: 12px/1.7 Arial, sans-serif;
-  color: var(--muted);
-}
-
-/* =========================================
-   PRICE
-========================================= */
-
-.info-price {
-  margin-top: 27px;
-}
-
-.info-price small {
-  display: block;
-  font: 600 9px Arial, sans-serif;
-  letter-spacing: 2.5px;
-  color: var(--gold);
-  margin-bottom: 8px;
-  text-transform: uppercase;
-}
-
-.info-price h2 {
-  margin: 0;
-  font: 400 38px Georgia, serif;
-  color: var(--mocha);
-}
-
-.info-price h2 span {
-  font: 12px Arial, sans-serif;
-  color: var(--muted);
-}
-
-/* =========================================
-   BUTTONS
-========================================= */
-
-.info-actions {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 25px;
-  margin-top: 29px;
-}
-
-.editorial-book-btn {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 22px;
-
-  padding: 16px 24px;
-
-  background: var(--mocha);
-  border: 1px solid var(--mocha);
-
-  color: var(--cream);
-
-  font: 600 10px Arial, sans-serif;
-  letter-spacing: 2px;
-  text-transform: uppercase;
-
-  transition: all .35s ease;
-}
-
-.editorial-book-btn span {
-  font-size: 16px;
-  transition: transform .3s ease;
-}
-
-.editorial-book-btn:hover {
-  background: transparent;
-  color: var(--mocha);
-}
-
-.editorial-book-btn:hover span {
-  transform: translate(4px, -3px);
-}
-
-.editorial-back {
-  display: inline-flex;
-  align-items: center;
-  gap: 9px;
-
-  color: var(--muted);
-  font: 10px Arial, sans-serif;
-  letter-spacing: 1px;
-  text-transform: uppercase;
-
-  transition: color .3s ease;
-}
-
-.editorial-back:hover {
-  color: var(--gold);
-}
-
-/* =========================================
-   BOTTOM FOOTER
-========================================= */
-
-.editorial-footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 15px;
-
-  margin-top: 55px;
-  padding-top: 18px;
-
-  border-top: 1px solid var(--line);
-
-  color: var(--muted);
-  font: 9px Arial, sans-serif;
-  letter-spacing: 2px;
-}
-
-/* =========================================
-   LOADING
-========================================= */
-
-.elora-detail-loading,
-.elora-detail-empty {
-  min-height: 65vh;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
-  gap: 15px;
-
-  background: var(--cream);
-  color: var(--mocha);
-  font-family: Georgia, serif;
-}
-
-.elora-detail-loading p {
-  font: 12px Arial, sans-serif;
-  letter-spacing: 1px;
-  color: var(--muted);
-}
-
-.elora-loader {
-  width: 35px;
-  height: 35px;
-  border: 2px solid var(--champagne);
-  border-top-color: var(--gold);
-  border-radius: 50%;
-  animation: eloraSpin .8s linear infinite;
-}
-
-@keyframes eloraSpin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-.elora-detail-empty h2 {
-  font-size: 32px;
-  font-weight: 400;
-}
-
-.elora-detail-empty a {
-  color: var(--gold);
-  font: 12px Arial, sans-serif;
-}
-
-/* =========================================
-   TABLET
-========================================= */
-
-@media (max-width: 1000px) {
-
-  .elora-detail-inner {
-    padding: 25px 5% 55px;
-  }
-
-  .editorial-layout {
-    gap: 45px;
-  }
-
-  .editorial-visual {
-    height: 480px;
-  }
-
-  .editorial-info h1 {
-    font-size: 45px;
-  }
-
-  .floating-caption {
-    right: -15px;
-  }
-
-}
-
-/* =========================================
-   MOBILE
-========================================= */
-
-@media (max-width: 700px) {
-
-  .elora-detail-inner {
-    padding: 18px 6% 45px;
-  }
-
-  .elora-breadcrumb {
-    margin-bottom: 23px;
-    font-size: 9px;
-  }
-
-  .editorial-layout {
-    grid-template-columns: 1fr;
-    gap: 38px;
-  }
-
-  .editorial-visual {
-    height: 410px;
-    margin: 0 10px 0 8px;
-    padding-right: 15px;
-  }
-
-  .visual-photo {
-    border-radius: 120px 120px 3px 3px;
-  }
-
-  .visual-outline {
-    inset: 10px 5px 0 5px;
-    transform: translate(9px, 10px);
-  }
-
-  .elora-seal {
-    width: 75px;
-    height: 75px;
-    right: -10px;
-    top: 25px;
-  }
-
-  .elora-seal span {
-    font-size: 20px;
-  }
-
-  .floating-caption {
-    width: 165px;
-    right: -8px;
-    bottom: 35px;
-    padding: 14px 16px;
-  }
-
-  .floating-caption strong {
-    font-size: 14px;
-  }
-
-  .floating-caption p {
-    font-size: 10px;
-  }
-
-  .visual-vertical-text {
-    left: -17px;
-    font-size: 8px;
-  }
-
-  .editorial-info {
-    max-width: 100%;
-    padding: 0;
-  }
-
-  .editorial-info h1 {
-    font-size: 35px;
-    line-height: 1.2;
-    margin: 17px 0 14px;
-  }
-
-  .info-overline {
-    font-size: 9px;
-  }
-
-  .info-description {
-    font-size: 13px;
-    line-height: 1.8;
-  }
-
-  .info-details {
-    margin-top: 25px;
-    gap: 15px;
-    padding: 18px 0;
-  }
-
-  .info-detail-item {
-    gap: 9px;
-  }
-
-  .detail-icon {
-    width: 30px;
-    height: 30px;
-    font-size: 13px;
-  }
-
-  .info-detail-item strong {
-    font-size: 9px;
-  }
-
-  .info-detail-item p {
-    font-size: 11px;
-  }
-
-  .info-price {
-    margin-top: 23px;
-  }
-
-  .info-price h2 {
-    font-size: 31px;
-  }
-
-  .info-actions {
-    gap: 18px;
-    margin-top: 24px;
-  }
-
-  .editorial-book-btn {
-    padding: 14px 17px;
-    font-size: 9px;
-  }
-
-  .editorial-back {
-    font-size: 9px;
-  }
-
-  .editorial-footer {
-    margin-top: 38px;
-    font-size: 8px;
-    letter-spacing: 1px;
-  }
-
-}
-
-
-
-/* =========================================
-   SMALL MOBILE
-========================================= */
-
-@media (max-width: 380px) {
-
-  .editorial-visual {
-    height: 340px;
-  }
-
-  .editorial-info h1 {
-    font-size: 32px;
-  }
-
-  .info-details {
-    grid-template-columns: 1fr;
-    gap: 17px;
-  }
-
-  .info-actions {
-    align-items: flex-start;
-    flex-direction: column;
-  }
-
-  .floating-caption {
-    width: 150px;
-  }
-
-}
-
-/* =========================================
-   REDUCED MOTION
-========================================= */
-
-@media (prefers-reduced-motion: reduce) {
-  .elora-detail *,
-  .elora-detail *::before,
-  .elora-detail *::after {
-    animation-duration: .01ms !important;
-    transition-duration: .01ms !important;
-  }
-}
-
-      `}</style>
-
-      <main className="elora-detail">
-        <div className="elora-detail-inner">
-
+      <main className="elora-sd-page">
+        <div className="up-container">
           {/* BREADCRUMB */}
-
-          <div className="elora-breadcrumb">
+          <nav className="elora-sd-breadcrumb" aria-label="Breadcrumb">
             <Link to="/">Home</Link>
             <span>/</span>
             <Link to="/services">Services</Link>
             <span>/</span>
             <span>{service.serviceName}</span>
-          </div>
+          </nav>
 
-          {/* MAIN EDITORIAL CONTENT */}
-
-          <section className="editorial-layout">
-
-            {/* IMAGE SECTION */}
-
-            <div className="editorial-visual">
-
-              <div className="visual-outline"></div>
-
-              <div className="visual-photo">
-
+          {/* MAIN LAYOUT */}
+          <section className="elora-sd-layout">
+            {/* LEFT VISUAL */}
+            <div className="elora-sd-visual">
+              <div className="elora-sd-outline" aria-hidden="true" />
+              <div className="elora-sd-photo">
                 <img
-                  src={
-                    service.image ||
-                    "https://images.unsplash.com/photo-1560066984-138dadb4c035?auto=format&fit=crop&w=1000&q=85"
-                  }
+                  src={service.image || "/images/bridalmakeup.jpg"}
                   alt={service.serviceName}
+                  onError={(e) => {
+                    e.currentTarget.onerror = null;
+                    e.currentTarget.src = "/images/bridalmakeup.jpg";
+                  }}
                 />
-
-                <div className="photo-shade"></div>
-
-                <span className="photo-top-label">
-                  ELORA BEAUTY ACADEMY
-                </span>
-
-                <span className="photo-bottom-text">
-                  BEAUTY · CARE · CONFIDENCE
-                </span>
-
+                <div className="elora-sd-shade" />
+                {categoryLabel && (
+                  <span className="elora-sd-top-pill">{categoryLabel}</span>
+                )}
               </div>
 
-              <div className="elora-seal">
-                <span>✳</span>
+              <div className="elora-sd-seal" aria-hidden="true">
+                <Sparkles size={18} />
                 <small>ELORA</small>
               </div>
 
-              <div className="floating-caption">
+              <div className="elora-sd-caption">
                 <strong>Beauty, Refined.</strong>
                 <p>A little care makes a beautiful difference.</p>
               </div>
-
-              <span className="visual-vertical-text">
-                THE ELORA EXPERIENCE
-              </span>
-
             </div>
 
-            {/* SERVICE INFORMATION */}
-
-            <div className="editorial-info">
-
-              <span className="info-overline">
-                DISCOVER YOUR EXPERIENCE
+            {/* RIGHT INFO */}
+            <div className="elora-sd-info">
+              <span className="up-eyebrow">
+                <span className="up-eyebrow-line" />
+                Discover Your Experience
               </span>
 
-              <h1>
+              <h1 className="up-heading elora-sd-title">
                 {service.serviceName}
               </h1>
 
-              <p className="info-description">
-                {service.description}
-              </p>
+              <p className="elora-sd-desc">{service.description}</p>
 
-              {/* DETAILS */}
-
-              <div className="info-details">
-
-                <div className="info-detail-item">
-
-                  <div className="detail-icon">
-                    ✧
-                  </div>
-
+              {/* HIGHLIGHTS */}
+              <div className="elora-sd-details-grid">
+                <div className="elora-sd-detail-box">
+                  <span className="elora-sd-icon">
+                    <Sparkles size={17} />
+                  </span>
                   <div>
-                    <strong>EXPERIENCE</strong>
+                    <strong>Experience</strong>
                     <p>Professional Beauty Care</p>
                   </div>
-
                 </div>
 
-                <div className="info-detail-item">
-
-                  <div className="detail-icon">
-                    ♡
+                {service.duration ? (
+                  <div className="elora-sd-detail-box">
+                    <span className="elora-sd-icon">
+                      <Clock size={17} />
+                    </span>
+                    <div>
+                      <strong>Duration</strong>
+                      <p>{service.duration}</p>
+                    </div>
                   </div>
+                ) : (
+                  <div className="elora-sd-detail-box">
+                    <span className="elora-sd-icon">
+                      <Heart size={17} />
+                    </span>
+                    <div>
+                      <strong>Our Promise</strong>
+                      <p>Care in Every Detail</p>
+                    </div>
+                  </div>
+                )}
 
+                <div className="elora-sd-detail-box">
+                  <span className="elora-sd-icon">
+                    <ShieldCheck size={17} />
+                  </span>
                   <div>
-                    <strong>OUR PROMISE</strong>
-                    <p>Care in Every Detail</p>
+                    <strong>Standards</strong>
+                    <p>Hygienic Luxury Studio</p>
                   </div>
-
                 </div>
 
+                {categoryLabel && (
+                  <div className="elora-sd-detail-box">
+                    <span className="elora-sd-icon">
+                      <Heart size={17} />
+                    </span>
+                    <div>
+                      <strong>Category</strong>
+                      <p>{categoryLabel}</p>
+                    </div>
+                  </div>
+                )}
               </div>
 
-              {/* PRICE */}
-
-              <div className="info-price">
-
-                <small>Service Investment</small>
-
-                <h2>
-                  ₹{service.price}
-                  <span> / session</span>
-                </h2>
-
+              {/* PRICE CARD */}
+              <div className="elora-sd-price-box">
+                <div>
+                  <small>Service Investment</small>
+                  <h2>
+                    ₹{Number(service.price || 0).toLocaleString("en-IN")}
+                    <span> / session</span>
+                  </h2>
+                </div>
               </div>
 
               {/* ACTIONS */}
-
-              <div className="info-actions">
-
+              <div className="elora-sd-actions">
                 <Link
                   to={`/bookappointment/${service._id}`}
                   state={{ service }}
-                  className="editorial-book-btn"
+                  className="up-btn up-btn-primary"
                 >
-                  BOOK YOUR APPOINTMENT
-                  <span>↗</span>
+                  <span>Book Your Appointment</span>
+                  <ArrowRight size={16} />
                 </Link>
 
-                <Link
-                  to="/services"
-                  className="editorial-back"
-                >
-                  ← Back to Services
+                <Link to="/services" className="up-btn up-btn-outline">
+                  <ArrowLeft size={16} />
+                  <span>Back to Services</span>
                 </Link>
-
               </div>
-
             </div>
-
           </section>
-
-          {/* FOOTER */}
-
-          <div className="editorial-footer">
-            <span>ELORA BEAUTY ACADEMY</span>
-            <span>BEAUTY · CARE · CONFIDENCE</span>
-            <span>MADE WITH ELEGANCE</span>
-          </div>
-
         </div>
       </main>
+
+      <style>{`
+        .elora-sd-page {
+          background: var(--up-bg);
+          padding: clamp(28px, 4vw, 52px) 0 clamp(56px, 6vw, 88px);
+          min-height: 75vh;
+        }
+
+        .elora-sd-breadcrumb {
+          display: flex;
+          align-items: center;
+          flex-wrap: wrap;
+          gap: 10px;
+          margin-bottom: 28px;
+          font-size: 12.5px;
+          color: var(--muted);
+        }
+
+        .elora-sd-breadcrumb a {
+          color: var(--primary);
+          text-decoration: none;
+          font-weight: 600;
+        }
+
+        .elora-sd-breadcrumb a:hover {
+          color: var(--brown);
+        }
+
+        .elora-sd-layout {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          align-items: center;
+          gap: clamp(32px, 5vw, 72px);
+        }
+
+        .elora-sd-visual {
+          position: relative;
+          height: 510px;
+          padding-right: 20px;
+        }
+
+        .elora-sd-outline {
+          position: absolute;
+          inset: 14px 4px 4px 16px;
+          border: 1px solid var(--gold);
+          border-radius: 170px 170px 20px 20px;
+          pointer-events: none;
+        }
+
+        .elora-sd-photo {
+          position: relative;
+          width: 100%;
+          height: 100%;
+          border-radius: 170px 170px 20px 20px;
+          overflow: hidden;
+          background: var(--champagne);
+          border: 6px solid var(--ivory);
+          box-shadow: var(--up-card-shadow);
+        }
+
+        .elora-sd-photo img {
+          width: 100%;
+          height: 100%;
+          object-fit: cover;
+          display: block;
+          transition: transform 0.75s ease;
+        }
+
+        .elora-sd-visual:hover .elora-sd-photo img {
+          transform: scale(1.05);
+        }
+
+        .elora-sd-shade {
+          position: absolute;
+          inset: 0;
+          background: linear-gradient(to top, rgba(43, 23, 13, 0.42), transparent 45%);
+          pointer-events: none;
+        }
+
+        .elora-sd-top-pill {
+          position: absolute;
+          top: 24px;
+          left: 24px;
+          padding: 7px 15px;
+          border-radius: 999px;
+          background: var(--up-surface-glass);
+          border: 1px solid var(--border);
+          color: var(--brown);
+          font-size: 11.5px;
+          font-weight: 700;
+          letter-spacing: 0.6px;
+        }
+
+        .elora-sd-seal {
+          position: absolute;
+          top: 32px;
+          right: -6px;
+          z-index: 3;
+          width: 82px;
+          height: 82px;
+          border-radius: 50%;
+          background: var(--up-surface);
+          border: 1px solid var(--gold);
+          box-shadow: var(--up-card-shadow);
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          justify-content: center;
+          gap: 4px;
+          color: var(--primary);
+        }
+
+        .elora-sd-seal small {
+          font-size: 9px;
+          font-weight: 700;
+          letter-spacing: 1.5px;
+          color: var(--brown);
+        }
+
+        .elora-sd-caption {
+          position: absolute;
+          right: -8px;
+          bottom: 42px;
+          z-index: 3;
+          width: 210px;
+          padding: 16px 18px;
+          background: var(--up-surface);
+          border: 1px solid var(--border);
+          border-left: 3px solid var(--gold);
+          border-radius: 12px;
+          box-shadow: var(--up-card-shadow);
+        }
+
+        .elora-sd-caption strong {
+          display: block;
+          font-family: var(--font-serif);
+          color: var(--brown);
+          font-size: 16px;
+          margin-bottom: 4px;
+        }
+
+        .elora-sd-caption p {
+          margin: 0;
+          color: var(--muted);
+          font-size: 12px;
+          line-height: 1.5;
+        }
+
+        .elora-sd-title {
+          font-size: clamp(34px, 4.2vw, 52px);
+        }
+
+        .elora-sd-desc {
+          color: var(--muted);
+          font-size: 15.5px;
+          line-height: 1.85;
+          margin: 0 0 26px;
+        }
+
+        .elora-sd-details-grid {
+          display: grid;
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          gap: 14px;
+          padding: 20px 0;
+          border-top: 1px solid var(--border);
+          border-bottom: 1px solid var(--border);
+          margin-bottom: 24px;
+        }
+
+        .elora-sd-detail-box {
+          display: flex;
+          align-items: flex-start;
+          gap: 12px;
+          padding: 12px;
+          border-radius: 14px;
+          background: var(--up-surface);
+          border: 1px solid var(--border);
+        }
+
+        .elora-sd-icon {
+          width: 36px;
+          height: 36px;
+          border-radius: 50%;
+          background: var(--up-surface-soft);
+          color: var(--primary);
+          display: grid;
+          place-items: center;
+          flex-shrink: 0;
+        }
+
+        .elora-sd-detail-box strong {
+          display: block;
+          font-size: 11px;
+          letter-spacing: 1px;
+          text-transform: uppercase;
+          color: var(--primary);
+          margin-bottom: 3px;
+        }
+
+        .elora-sd-detail-box p {
+          margin: 0;
+          font-size: 13.5px;
+          color: var(--brown);
+          font-weight: 500;
+        }
+
+        .elora-sd-price-box {
+          padding: 18px 22px;
+          border-radius: 16px;
+          background: var(--up-surface-soft);
+          border: 1px solid var(--border);
+          margin-bottom: 24px;
+        }
+
+        .elora-sd-price-box small {
+          display: block;
+          color: var(--primary);
+          font-size: 11px;
+          font-weight: 700;
+          letter-spacing: 1.6px;
+          text-transform: uppercase;
+          margin-bottom: 4px;
+        }
+
+        .elora-sd-price-box h2 {
+          margin: 0;
+          font-family: var(--font-serif);
+          color: var(--brown);
+          font-size: 34px;
+          font-weight: 700;
+        }
+
+        .elora-sd-price-box h2 span {
+          font-family: var(--font-sans);
+          font-size: 13px;
+          font-weight: 500;
+          color: var(--muted);
+        }
+
+        .elora-sd-actions {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 14px;
+        }
+
+        @media (max-width: 900px) {
+          .elora-sd-layout {
+            grid-template-columns: 1fr;
+          }
+
+          .elora-sd-visual {
+            height: 410px;
+            max-width: 480px;
+            width: 100%;
+            margin: 0 auto;
+          }
+        }
+
+        @media (max-width: 560px) {
+          .elora-sd-visual {
+            height: 350px;
+            padding-right: 10px;
+          }
+
+          .elora-sd-caption {
+            right: 0;
+            bottom: 20px;
+            width: 175px;
+            padding: 12px 14px;
+          }
+
+          .elora-sd-details-grid {
+            grid-template-columns: 1fr;
+          }
+        }
+      `}</style>
     </>
   );
 }

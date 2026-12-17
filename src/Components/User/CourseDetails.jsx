@@ -1,14 +1,17 @@
-
 import { useEffect, useState } from "react";
-import { useParams, Link } from "react-router-dom"
+import { useParams, Link } from "react-router-dom";
+import {
+  ArrowLeft,
+  ArrowRight,
+  Award,
+  Clock,
+  GraduationCap,
+  IndianRupee,
+  UserCheck,
+} from "lucide-react";
 import { Singlecourse } from "../../services/AdminService";
 
-
-
-
-
 export default function CourseDetails() {
-
   const { id } = useParams();
 
   const [course, setCourse] = useState(null);
@@ -18,277 +21,365 @@ export default function CourseDetails() {
     fetchcourse();
   }, [id]);
 
-  const fetchcourse = async() => {
+  const fetchcourse = async () => {
     try {
       setLoading(true);
       setCourse(null);
 
-      const res = await Singlecourse ({_id: id });
-
-      console.log("Courses:", res.data);
-
-      
-    if (res.data.success) {
-      setCourse(res.data.data);
-    } else {
+      const res = await Singlecourse({ _id: id });
+      if (res.data?.success) {
+        setCourse(res.data.data);
+      } else {
+        setCourse(null);
+      }
+    } catch (error) {
+      console.log("course Error:", error.message);
       setCourse(null);
+    } finally {
+      setLoading(false);
     }
-
-  } catch (error) {
-    console.log("course Error:", error.message);
-    setCourse(null);
-
-  } finally {
-    setLoading(false);
-  }
-};
+  };
 
   if (loading) {
-  return (
-    <div className="course-loader">
-      <div className="course-spinner"></div>
-      <p>Preparing Your Experience...</p>
-    </div>
-  );
-}
+    return (
+      <div className="elora-cd-state">
+        <div className="elora-cd-spinner" />
+        <p>Preparing your course details...</p>
+        <style>{`
+          .elora-cd-state {
+            min-height: 68vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 14px;
+            background: var(--up-bg);
+            color: var(--muted);
+          }
+          .elora-cd-spinner {
+            width: 36px;
+            height: 36px;
+            border: 2px solid var(--border);
+            border-top-color: var(--primary);
+            border-radius: 50%;
+            animation: cdSpin 0.8s linear infinite;
+          }
+          @keyframes cdSpin { to { transform: rotate(360deg); } }
+        `}</style>
+      </div>
+    );
+  }
 
-if (!course) {
-  return (
-    <div className="course-details-message" style={{ minHeight: "65vh", display: "grid", placeItems: "center", padding: "60px 20px", background: "#F8F3EB", color: "#574438" }}>
-      <div>
-        <h2 style={{ fontFamily: "var(--font-serif)", fontWeight: 500, marginBottom: "14px" }}>Course Not Found</h2>
-        <Link to="/beauty" style={{ color: "#B89462", fontWeight: 600, textDecoration: "none" }}>
-          ← Return to Beauty Academy
+  if (!course) {
+    return (
+      <div className="elora-cd-empty">
+        <h2>Course Not Found</h2>
+        <p>The academy program you requested could not be found.</p>
+        <Link to="/beauty" className="up-btn up-btn-primary">
+          <ArrowLeft size={16} />
+          <span>Return to Beauty Academy</span>
         </Link>
+        <style>{`
+          .elora-cd-empty {
+            min-height: 68vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            padding: 40px 20px;
+            text-align: center;
+            background: var(--up-bg);
+            color: var(--brown);
+          }
+          .elora-cd-empty h2 {
+            font-family: var(--font-serif);
+            font-size: 32px;
+            margin: 0;
+          }
+          .elora-cd-empty p {
+            color: var(--muted);
+            margin: 0 0 8px;
+          }
+        `}</style>
       </div>
-    </div>
-  );
-}
-       
+    );
+  }
 
- 
+  const categoryLabel =
+    typeof course.category === "object"
+      ? course.category?.categoryName
+      : course.category;
+
+  const trainerName =
+    typeof course.trainerId === "object"
+      ? course.trainerId?.name || course.trainerId?.fullName
+      : "";
 
   return (
-    <div className="course-details">
+    <>
+      <main className="elora-cd-page">
+        <div className="up-container">
+          <nav className="elora-cd-breadcrumb" aria-label="Breadcrumb">
+            <Link to="/">Home</Link>
+            <span>/</span>
+            <Link to="/beauty">Beauty Academy</Link>
+            <span>/</span>
+            <span>{course.courseName}</span>
+          </nav>
 
-      <div className="course-details-container">
-
-        <div className="course-details-image">
-          <img
-            src={course.image}
-            alt={course.courseName}
-          />
-        </div>
-
-        <div className="course-details-content">
-
-          <span className="course-details-label">
-            ELORA BEAUTY ACADEMY
-          </span>
-
-          <h1>{course.courseName}</h1>
-
-          <p className="course-details-description">
-            {course.description}
-          </p>
-
-          <div className="course-details-info">
-
-            <div>
-              <small>Course Duration</small>
-              <h3>{course.duration}</h3>
+          <div className="up-card elora-cd-card">
+            <div className="elora-cd-media">
+              <img
+                src={course.image || "/images/makartistry.jpg"}
+                alt={course.courseName}
+                onError={(e) => {
+                  e.currentTarget.onerror = null;
+                  e.currentTarget.src = "/images/makartistry.jpg";
+                }}
+              />
+              {categoryLabel && (
+                <span className="elora-cd-badge">{categoryLabel}</span>
+              )}
             </div>
 
-            <div>
-              <small>Course Fee</small>
-              <h3>₹{course.fee}</h3>
-            </div>
+            <div className="elora-cd-content">
+              <span className="up-eyebrow">
+                <span className="up-eyebrow-line" />
+                Elora Beauty Academy
+              </span>
 
-            <div>
-              <small>Certification</small>
-              <h3>
-                {course.certification ? "Available" : "Not Available"}
-              </h3>
-            </div>
+              <h1 className="up-heading elora-cd-title">{course.courseName}</h1>
 
+              <p className="elora-cd-desc">{course.description}</p>
+
+              <div className="elora-cd-info-grid">
+                <div className="elora-cd-info-box">
+                  <span className="elora-cd-info-icon">
+                    <Clock size={17} />
+                  </span>
+                  <div>
+                    <small>Course Duration</small>
+                    <strong>{course.duration || "—"}</strong>
+                  </div>
+                </div>
+
+                <div className="elora-cd-info-box">
+                  <span className="elora-cd-info-icon">
+                    <IndianRupee size={17} />
+                  </span>
+                  <div>
+                    <small>Course Fee</small>
+                    <strong>
+                      {course.fee != null
+                        ? `₹${Number(course.fee).toLocaleString("en-IN")}`
+                        : "Contact Us"}
+                    </strong>
+                  </div>
+                </div>
+
+                <div className="elora-cd-info-box">
+                  <span className="elora-cd-info-icon">
+                    <Award size={17} />
+                  </span>
+                  <div>
+                    <small>Certification</small>
+                    <strong>
+                      {course.certification ? "Available" : "Not Available"}
+                    </strong>
+                  </div>
+                </div>
+
+                {trainerName ? (
+                  <div className="elora-cd-info-box">
+                    <span className="elora-cd-info-icon">
+                      <UserCheck size={17} />
+                    </span>
+                    <div>
+                      <small>Lead Trainer</small>
+                      <strong>{trainerName}</strong>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="elora-cd-info-box">
+                    <span className="elora-cd-info-icon">
+                      <GraduationCap size={17} />
+                    </span>
+                    <div>
+                      <small>Learning Mode</small>
+                      <strong>Hands-On Studio</strong>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              <div className="elora-cd-actions">
+                <Link
+                  to={`/enrollstudent/${course._id}`}
+                  className="up-btn up-btn-primary elora-cd-enroll"
+                >
+                  <span>Enroll Now</span>
+                  <ArrowRight size={16} />
+                </Link>
+
+                <Link to="/beauty" className="up-btn up-btn-outline">
+                  <ArrowLeft size={16} />
+                  <span>Back to All Courses</span>
+                </Link>
+              </div>
+            </div>
           </div>
-
-          <Link
-  to={`/enrollstudent/${course._id}`}
-  className="course-enroll-button"
->
-  Enroll Now <span>→</span>
-</Link>
-
-          <Link to="/beauty" className="course-back-link">
-            ← Back to All Courses
-          </Link>
-
         </div>
-
-      </div>
+      </main>
 
       <style>{`
-        .course-details {
-          --gold: #B89462;
-          --brown: #574438;
-          --muted: #817060;
-
-          min-height: 80vh;
-          padding: 70px 6%;
-          background: linear-gradient(135deg, #F8F3EB, #F4E9D8);
-          font-family: var(--font-sans);
-          color: var(--brown);
+        .elora-cd-page {
+          background: var(--up-bg);
+          padding: clamp(28px, 4vw, 52px) 0 clamp(56px, 6vw, 88px);
+          min-height: 75vh;
         }
 
-        .course-details-container {
-          max-width: 1150px;
-          margin: auto;
-          display: grid;
-          grid-template-columns: 1fr 1fr;
-          gap: 45px;
+        .elora-cd-breadcrumb {
+          display: flex;
           align-items: center;
-          background: #FFFAF3;
-          padding: 25px;
-          border: 1px solid white;
-          border-radius: 20px;
-          box-shadow: 0 10px 35px rgba(87,68,56,.08);
+          flex-wrap: wrap;
+          gap: 10px;
+          margin-bottom: 24px;
+          font-size: 12.5px;
+          color: var(--muted);
         }
 
-        .course-details-image {
-          height: 430px;
+        .elora-cd-breadcrumb a {
+          color: var(--primary);
+          text-decoration: none;
+          font-weight: 600;
+        }
+
+        .elora-cd-card {
+          display: grid;
+          grid-template-columns: 0.95fr 1.05fr;
+          gap: clamp(24px, 4vw, 44px);
+          padding: clamp(18px, 3vw, 30px);
+          align-items: center;
+        }
+
+        .elora-cd-card:hover {
+          transform: none;
+        }
+
+        .elora-cd-media {
+          position: relative;
+          height: 460px;
+          border-radius: 16px;
           overflow: hidden;
-          border-radius: 15px;
+          background: var(--champagne);
         }
 
-        .course-details-image img {
+        .elora-cd-media img {
           width: 100%;
           height: 100%;
           object-fit: cover;
+          display: block;
         }
 
-        .course-details-content {
-          padding: 15px;
-        }
-
-        .course-details-label {
-          color: #A17A48;
+        .elora-cd-badge {
+          position: absolute;
+          top: 16px;
+          left: 16px;
+          padding: 6px 14px;
+          border-radius: 999px;
+          background: var(--up-surface-glass);
+          border: 1px solid var(--border);
+          color: var(--brown);
           font-size: 12px;
           font-weight: 600;
-          letter-spacing: 3px;
         }
 
-        .course-details-content h1 {
-          font-family: var(--font-serif);
-          font-size: clamp(32px, 4vw, 48px);
-          font-weight: 500;
-          margin: 18px 0;
-          line-height: 1.2;
+        .elora-cd-title {
+          font-size: clamp(30px, 3.6vw, 46px);
         }
 
-        .course-details-description {
+        .elora-cd-desc {
           color: var(--muted);
           font-size: 15px;
-          line-height: 1.9;
+          line-height: 1.85;
+          margin: 0 0 24px;
         }
 
-        .course-details-info {
+        .elora-cd-info-grid {
           display: grid;
           grid-template-columns: repeat(2, minmax(0, 1fr));
-          gap: 15px;
-          margin: 28px 0;
+          gap: 14px;
+          margin-bottom: 26px;
         }
 
-        .course-details-info > div {
-          padding: 16px;
-          border: 1px solid #EADFD2;
-          border-radius: 10px;
-          background: #F8F3EB;
-        }
-
-        .course-details-info small {
-          color: var(--muted);
-          font-size: 12px;
-        }
-
-        .course-details-info h3 {
-          font-family: Georgia, serif;
-          font-size: 19px;
-          font-weight: 500;
-          margin: 9px 0 0;
-        }
-
-        .course-enroll-button {
+        .elora-cd-info-box {
           display: flex;
-          align-items: center;
-          justify-content: center;
-          gap: 15px;
-          width: 100%;
-          min-height: 50px;
-          background: var(--gold);
-          color: white;
-          text-decoration: none;
-          border-radius: 5px;
-          font-size: 15px;
-          font-weight: 600;
-          transition: .3s;
+          align-items: flex-start;
+          gap: 12px;
+          padding: 14px;
+          border-radius: 14px;
+          background: var(--up-surface-soft);
+          border: 1px solid var(--border);
         }
 
-        .course-enroll-button:hover {
-          background: #967348;
-          color: white;
-          transform: translateY(-2px);
+        .elora-cd-info-icon {
+          width: 36px;
+          height: 36px;
+          border-radius: 50%;
+          background: var(--up-surface);
+          color: var(--primary);
+          display: grid;
+          place-items: center;
+          flex-shrink: 0;
         }
 
-        .course-enroll-button span {
-          font-size: 20px;
+        .elora-cd-info-box small {
+          display: block;
+          font-size: 11px;
+          color: var(--muted);
+          text-transform: uppercase;
+          letter-spacing: 0.7px;
+          margin-bottom: 3px;
         }
 
-        .course-back-link {
-          display: inline-block;
-          margin-top: 22px;
+        .elora-cd-info-box strong {
           color: var(--brown);
-          text-decoration: none;
-          font-size: 14px;
+          font-family: var(--font-serif);
+          font-size: 17px;
         }
 
-        .course-back-link:hover {
-          color: var(--gold);
+        .elora-cd-actions {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 12px;
         }
 
-        .course-details-message {
-          padding: 100px 20px;
-          text-align: center;
-          background: #F8F3EB;
-          color: var(--brown);
+        .elora-cd-enroll {
+          flex: 1;
+          min-width: 190px;
         }
 
-        @media(max-width: 800px) {
-          .course-details-container {
+        @media (max-width: 880px) {
+          .elora-cd-card {
             grid-template-columns: 1fr;
-            gap: 20px;
           }
 
-          .course-details-image {
-            height: 300px;
+          .elora-cd-media {
+            height: 320px;
           }
         }
 
-        @media(max-width: 550px) {
-          .course-details {
-            padding: 40px 5%;
+        @media (max-width: 520px) {
+          .elora-cd-info-grid {
+            grid-template-columns: 1fr;
           }
 
-          .course-details-image {
-            height: 230px;
-          }
-
-          .course-details-container {
-            padding: 15px;
+          .elora-cd-media {
+            height: 250px;
           }
         }
       `}</style>
-
-    </div>
+    </>
   );
 }

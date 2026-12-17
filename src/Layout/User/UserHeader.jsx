@@ -1,76 +1,80 @@
-
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
-  Link,
-  useLocation,
-  useNavigate
-} from "react-router-dom";
-import { User } from "lucide-react";
+  ArrowRight,
+  ChevronDown,
+  LogOut,
+  Mail,
+  MapPin,
+  Menu,
+  Moon,
+  Phone,
+  Sun,
+  User,
+  X,
+} from "lucide-react";
+
+const FacebookIcon = ({ size = 14 }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z" />
+  </svg>
+);
+
+const InstagramIcon = ({ size = 14 }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <rect width="20" height="20" x="2" y="2" rx="5" ry="5" />
+    <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
+    <line x1="17.5" x2="17.51" y1="6.5" y2="6.5" />
+  </svg>
+);
 
 import { getmyprofile } from "../../services/AuthService";
+import { AllCourse, AllServices } from "../../services/AdminService";
 
 export default function UserHeader() {
   const navigate = useNavigate();
   const location = useLocation();
+  const headerRef = useRef(null);
 
   const [menuOpen, setMenuOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
+  const [activeDropdown, setActiveDropdown] = useState(null);
+  const [mobileDropdown, setMobileDropdown] = useState(null);
   const [profile, setProfile] = useState(null);
   const [scrolled, setScrolled] = useState(false);
 
-  // LIGHT / DARK THEME
+  const [navServices, setNavServices] = useState([]);
+  const [navCourses, setNavCourses] = useState([]);
+
+  // LIGHT / DARK THEME (preserves existing localStorage & CustomEvent mechanism)
   const [theme, setTheme] = useState(
-  () => localStorage.getItem("site-theme") || "light"
-);
-
-useEffect(() => {
-  const handleThemeChange = (event) => {
-    setTheme(event.detail);
-  };
-
-  window.addEventListener("themeChanged", handleThemeChange);
-
-  return () => {
-    window.removeEventListener("themeChanged", handleThemeChange);
-  };
-}, []);
-
-const toggleTheme = () => {
-  const newTheme = theme === "light" ? "dark" : "light";
-
-  localStorage.setItem("site-theme", newTheme);
-  document.documentElement.setAttribute("data-theme", newTheme);
-
-  setTheme(newTheme);
-  window.dispatchEvent(
-    new CustomEvent("themeChanged", { detail: newTheme })
+    () => localStorage.getItem("site-theme") || "light"
   );
-};
+
+  useEffect(() => {
+    const handleThemeChange = (event) => {
+      setTheme(event.detail);
+    };
+
+    window.addEventListener("themeChanged", handleThemeChange);
+    return () => {
+      window.removeEventListener("themeChanged", handleThemeChange);
+    };
+  }, []);
+
+  const toggleTheme = () => {
+    const newTheme = theme === "light" ? "dark" : "light";
+    localStorage.setItem("site-theme", newTheme);
+    document.documentElement.setAttribute("data-theme", newTheme);
+    setTheme(newTheme);
+    window.dispatchEvent(
+      new CustomEvent("themeChanged", { detail: newTheme })
+    );
+  };
 
   const [isLoggedIn, setIsLoggedIn] = useState(
     () => !!localStorage.getItem("token")
   );
-
-  // ACADEMY PAGE
-  const isAcademyPage = location.pathname === "/beauty";
-
-  // ACADEMY NAVIGATION
-  const academyNavItems = [
-    { name: "Academy Home", path: "/beauty" },
-    { name: "Explore Courses", path: "/beauty#courses" },
-    { name: "Our Educators", path: "/beauty#trainers" },
-    { name: "Student Showcase", path: "/beauty#student-gallery" },
-    { name: "Contact", path: "/contact" }
-  ];
-
-  // NORMAL NAVIGATION
-  const normalNavItems = [
-    { name: "Home", path: "/" },
-    { name: "About", path: "/about" },
-    { name: "Services", path: "/services" },
-    { name: "Academy", path: "/beauty" },
-    { name: "Contact", path: "/contact" }
-  ];
 
   // LOGIN STATUS
   useEffect(() => {
@@ -79,7 +83,6 @@ const toggleTheme = () => {
     };
 
     updateLoginStatus();
-
     window.addEventListener("authChanged", updateLoginStatus);
     window.addEventListener("storage", updateLoginStatus);
 
@@ -91,18 +94,16 @@ const toggleTheme = () => {
 
   // FETCH PROFILE
   useEffect(() => {
+    let mounted = true;
     const fetchProfile = async () => {
       try {
         const token = localStorage.getItem("token");
-
         if (!token) {
-          setProfile(null);
+          if (mounted) setProfile(null);
           return;
         }
-
         const response = await getmyprofile();
-
-        if (response.data.success) {
+        if (mounted && response.data?.success) {
           setProfile(response.data.data);
         }
       } catch (error) {
@@ -115,27 +116,82 @@ const toggleTheme = () => {
     } else {
       setProfile(null);
     }
+
+    return () => {
+      mounted = false;
+    };
   }, [isLoggedIn, location.pathname]);
 
-  // CLOSE MENUS ON ROUTE CHANGE
+  // FETCH REAL SERVICES & COURSES FOR DROPDOWNS
+  useEffect(() => {
+    let mounted = true;
+
+    const loadDropdownData = async () => {
+      try {
+        const [srvRes, crsRes] = await Promise.allSettled([
+          AllServices(),
+          AllCourse({}),
+        ]);
+
+        if (!mounted) return;
+
+        if (
+          srvRes.status === "fulfilled" &&
+          (srvRes.value?.data?.success || srvRes.value?.data?.status)
+        ) {
+          const list = Array.isArray(srvRes.value.data.data)
+            ? srvRes.value.data.data.filter((s) => s.isDelete !== true)
+            : [];
+          setNavServices(list);
+        }
+
+        if (
+          crsRes.status === "fulfilled" &&
+          (crsRes.value?.data?.success || crsRes.value?.data?.status)
+        ) {
+          const list = Array.isArray(crsRes.value.data.data)
+            ? crsRes.value.data.data.filter((c) => c.isDelete !== true)
+            : [];
+          setNavCourses(list);
+        }
+      } catch (err) {
+        console.log("Nav dropdown fetch error:", err);
+      }
+    };
+
+    loadDropdownData();
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  // CLOSE MENUS ON ROUTE CHANGE OR OUTSIDE CLICK
   useEffect(() => {
     setMenuOpen(false);
     setProfileOpen(false);
+    setActiveDropdown(null);
+    setMobileDropdown(null);
   }, [location.pathname, location.hash]);
+
+  useEffect(() => {
+    const handleOutside = (e) => {
+      if (headerRef.current && !headerRef.current.contains(e.target)) {
+        setProfileOpen(false);
+        setActiveDropdown(null);
+      }
+    };
+    document.addEventListener("mousedown", handleOutside);
+    return () => document.removeEventListener("mousedown", handleOutside);
+  }, []);
 
   // HEADER SCROLL EFFECT
   useEffect(() => {
     const handleScroll = () => {
-      setScrolled(window.scrollY > 35);
+      setScrolled(window.scrollY > 24);
     };
-
     window.addEventListener("scroll", handleScroll, { passive: true });
-
     handleScroll();
-
-    return () => {
-      window.removeEventListener("scroll", handleScroll);
-    };
+    return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
   // LOGOUT
@@ -150,15 +206,14 @@ const toggleTheme = () => {
     setIsLoggedIn(false);
 
     window.dispatchEvent(new Event("authChanged"));
-
     navigate("/login");
   };
 
   const closeMenu = () => {
     setMenuOpen(false);
+    setActiveDropdown(null);
   };
 
-  // USER ROLE
   const userType = Number(
     profile?.userType || localStorage.getItem("userType")
   );
@@ -167,401 +222,838 @@ const toggleTheme = () => {
   const profileMenus = {
     1: [
       { name: "My Profile", path: "/admin/profile" },
-      { name: "Admin Dashboard", path: "/admin" }
+      { name: "Admin Dashboard", path: "/admin" },
     ],
-
     2: [
       { name: "My Profile", path: "/userprofile" },
-      { name: "Book Appointment", path: "/services" }
+      { name: "Book Appointment", path: "/bookappointment" },
+      { name: "Explore Services", path: "/services" },
     ],
-
     3: [
       { name: "My Profile", path: "/student/profile" },
       { name: "Student Dashboard", path: "/student/dashboard" },
       { name: "My Courses", path: "/student/courses" },
-      { name: "My Trainer", path: "/student/trainer" }
+      { name: "My Trainer", path: "/student/trainer" },
     ],
-
     4: [
       { name: "My Profile", path: "/beautician/profile" },
       { name: "Beautician Dashboard", path: "/beautician" },
       { name: "My Appointments", path: "/beautician/appointments" },
-      { name: "My Clients", path: "/beautician/clients" }
-    ]
+      { name: "My Clients", path: "/beautician/clients" },
+    ],
   };
 
-  // PROFILE BUTTON
-  const ProfileButton = () => (
-    <button
-      className="elora-profile-btn"
-      onClick={() => setProfileOpen(!profileOpen)}
-      type="button"
-      title="Profile"
-      aria-label="Open profile menu"
-      aria-expanded={profileOpen}
-    >
-      {profile?.profileImage ? (
-        <img
-          src={profile.profileImage}
-          alt="Profile"
-          className="elora-profile-image"
-        />
-      ) : (
-        <span className="elora-profile-icon" style={{ display: "inline-flex", alignItems: "center", justifyContent: "center" }}>
-          <User size={18} strokeWidth={1.8} />
-        </span>
-      )}
-    </button>
-  );
+  const isServicesActive =
+    location.pathname === "/services" ||
+    location.pathname.startsWith("/servicedetail") ||
+    location.pathname.startsWith("/bookappointment");
 
-  // PROFILE DROPDOWN
-  const ProfileDropdown = ({ mobile = false }) => (
-    profileOpen && (
-      <div className="elora-profile-menu">
-
-        {profile && (
-          <div className="elora-profile-info">
-            <strong>{profile.name}</strong>
-            <span>{profile.email}</span>
-          </div>
-        )}
-
-        {profileMenus[userType]?.map((item) => (
-          <Link
-            key={item.path}
-            to={item.path}
-            onClick={() => {
-              setProfileOpen(false);
-              if (mobile) closeMenu();
-            }}
-          >
-            {item.name}
-          </Link>
-        ))}
-
-        <button onClick={handleLogout} type="button">
-          Logout <span>↗</span>
-        </button>
-
-      </div>
-    )
-  );
-
-  // ACADEMY NAVIGATION ACTIVE STATE
-  const getAcademyActive = (item) => {
-    if (item.path === "/contact") {
-      return location.pathname === "/contact" ? "active" : "";
-    }
-
-    const [path, hash] = item.path.split("#");
-
-    if (location.pathname !== path) return "";
-
-    if (!hash) {
-      return !location.hash ? "active" : "";
-    }
-
-    return location.hash === `#${hash}` ? "active" : "";
-  };
+  const isAcademyActive =
+    location.pathname === "/beauty" ||
+    location.pathname.startsWith("/coursedetails") ||
+    location.pathname.startsWith("/enrollstudent");
 
   return (
     <>
-      <header
-        className={`
-          elora-header
-          ${isAcademyPage ? "academy-header" : ""}
-          ${scrolled ? "header-scrolled" : ""}
-        `}
-      >
+      <div className="elora-nav-wrapper" ref={headerRef}>
+        {/* TOP INFORMATION BAR */}
+        <div className="elora-topbar">
+          <div className="elora-topbar-inner">
+            <div className="elora-topbar-left">
+              <span className="elora-top-item">
+                <MapPin size={13} />
+                <span>Elora Beauty Salon &amp; Academy</span>
+              </span>
+              <span className="elora-top-sep" aria-hidden="true">|</span>
+              <a href="tel:9115761290" className="elora-top-item">
+                <Phone size={13} />
+                <span>9115761290, 9056672498</span>
+              </a>
+              <span className="elora-top-sep elora-hide-sm" aria-hidden="true">|</span>
+              <a
+                href="mailto:kaur17loveleen@gmail.com"
+                className="elora-top-item elora-hide-sm"
+              >
+                <Mail size={13} />
+                <span>kaur17loveleen@gmail.com</span>
+              </a>
+            </div>
 
-        {/* =====================================
-            ACADEMY TOP ANNOUNCEMENT BAR
-        ===================================== */}
-
-        {isAcademyPage && (
-          <div className="academy-announcement">
-
-            <span className="announcement-star">✧</span>
-
-            <span>
-              ELORA BEAUTY ACADEMY
-            </span>
-
-            <span className="announcement-divider">—</span>
-
-            <span>
-              WHERE BEAUTY MEETS ARTISTRY
-            </span>
-
-            <span className="announcement-star">✧</span>
-
+            <div className="elora-topbar-right">
+              <span className="elora-follow-label">Follow Us:</span>
+              <a
+                href="https://www.facebook.com/"
+                target="_blank"
+                rel="noreferrer"
+                aria-label="Elora Facebook"
+                className="elora-social-dot"
+              >
+                <FacebookIcon size={13} />
+              </a>
+              <a
+                href="https://www.instagram.com/"
+                target="_blank"
+                rel="noreferrer"
+                aria-label="Elora Instagram"
+                className="elora-social-dot"
+              >
+                <InstagramIcon size={13} />
+              </a>
+            </div>
           </div>
-        )}
+        </div>
 
-        {/* =====================================
-            MAIN HEADER
-        ===================================== */}
+        {/* MAIN STICKY NAVBAR */}
+        <header className={`elora-header ${scrolled ? "is-scrolled" : ""}`}>
+          <div className="elora-main-header">
+            {/* LOGO */}
+            <Link to="/" className="elora-logo" onClick={closeMenu}>
+              <img src="/images/Logo.png" alt="Elora Beauty Academy" />
+            </Link>
 
-        <div className="elora-main-header">
+            {/* DESKTOP NAVIGATION */}
+            <nav className="elora-nav" aria-label="Main navigation">
+              <Link
+                to="/"
+                className={`elora-nav-link ${
+                  location.pathname === "/" ? "active" : ""
+                }`}
+              >
+                Home
+              </Link>
 
-          {/* LOGO */}
+              <Link
+                to="/about"
+                className={`elora-nav-link ${
+                  location.pathname === "/about" ? "active" : ""
+                }`}
+              >
+                About
+              </Link>
 
-          <Link
-            to="/"
-            className="elora-logo"
-            onClick={closeMenu}
-          >
-            <img
-              src="/images/Logo.png"
-              alt="Elora Beauty Academy"
-            />
-          </Link>
+              {/* SERVICES DROPDOWN */}
+              <div
+                className={`elora-dropdown ${
+                  activeDropdown === "services" ? "open" : ""
+                }`}
+                onMouseEnter={() => setActiveDropdown("services")}
+                onMouseLeave={() => setActiveDropdown(null)}
+              >
+                <button
+                  type="button"
+                  className={`elora-nav-link elora-dropdown-trigger ${
+                    isServicesActive ? "active" : ""
+                  }`}
+                  aria-expanded={activeDropdown === "services"}
+                  onClick={() =>
+                    setActiveDropdown((prev) =>
+                      prev === "services" ? null : "services"
+                    )
+                  }
+                >
+                  <span>Services</span>
+                  <ChevronDown size={15} className="elora-chevron" />
+                </button>
 
-          {/* MOBILE TOGGLE */}
-
-          <button
-            className="elora-toggle"
-            onClick={() => setMenuOpen(!menuOpen)}
-            aria-label="Toggle navigation"
-            aria-expanded={menuOpen}
-            type="button"
-          >
-            {menuOpen ? "✕" : "☰"}
-          </button>
-
-          {/* NAVIGATION */}
-
-          <nav
-            className={`elora-nav ${menuOpen ? "show-menu" : ""}`}
-          >
-
-            {isAcademyPage ? (
-              <>
-                {academyNavItems.map((item) => (
+                <div className="elora-dropdown-menu">
                   <Link
-                    key={item.path}
-                    to={item.path}
-                    className={getAcademyActive(item)}
+                    to="/services"
+                    className="elora-dropdown-featured"
                     onClick={closeMenu}
                   >
-                    {item.name}
+                    <strong>All Salon Services</strong>
+                    <span>Browse our full treatment collection</span>
                   </Link>
-                ))}
 
-                {/* MOBILE BACK TO SERVICES */}
+                  {navServices.length > 0 && (
+                    <div className="elora-dropdown-list">
+                      {navServices.slice(0, 6).map((srv) => (
+                        <Link
+                          key={srv._id}
+                          to={`/servicedetail/${srv._id}`}
+                          onClick={closeMenu}
+                        >
+                          <span>{srv.serviceName}</span>
+                          {srv.price != null && srv.price !== "" && (
+                            <small>₹{srv.price}</small>
+                          )}
+                        </Link>
+                      ))}
+                    </div>
+                  )}
 
-                <Link
-                  to="/services"
-                  className="academy-mobile-back"
-                  onClick={closeMenu}
-                >
-                  ← Back to Salon Services
-                </Link>
-              </>
-            ) : (
-              normalNavItems.map((item) => (
-                <Link
-                  key={item.path}
-                  to={item.path}
-                  className={
-                    location.pathname === item.path ? "active" : ""
+                  <Link
+                    to="/bookappointment"
+                    className="elora-dropdown-footer-link"
+                    onClick={closeMenu}
+                  >
+                    Book an Appointment <ArrowRight size={14} />
+                  </Link>
+                </div>
+              </div>
+
+              {/* BEAUTY ACADEMY DROPDOWN */}
+              <div
+                className={`elora-dropdown ${
+                  activeDropdown === "academy" ? "open" : ""
+                }`}
+                onMouseEnter={() => setActiveDropdown("academy")}
+                onMouseLeave={() => setActiveDropdown(null)}
+              >
+                <button
+                  type="button"
+                  className={`elora-nav-link elora-dropdown-trigger ${
+                    isAcademyActive ? "active" : ""
+                  }`}
+                  aria-expanded={activeDropdown === "academy"}
+                  onClick={() =>
+                    setActiveDropdown((prev) =>
+                      prev === "academy" ? null : "academy"
+                    )
                   }
-                  onClick={closeMenu}
                 >
-                  {item.name}
-                </Link>
-              ))
-            )}
+                  <span>Beauty Academy</span>
+                  <ChevronDown size={15} className="elora-chevron" />
+                </button>
 
-            {/* MOBILE ACTIONS */}
+                <div className="elora-dropdown-menu">
+                  <Link
+                    to="/beauty"
+                    className="elora-dropdown-featured"
+                    onClick={closeMenu}
+                  >
+                    <strong>Elora Beauty Academy</strong>
+                    <span>Professional training &amp; certification</span>
+                  </Link>
 
-            <div className="elora-mobile-actions">
+                  <div className="elora-dropdown-list">
+                    <Link to="/beauty#courses" onClick={closeMenu}>
+                      <span>Explore All Courses</span>
+                    </Link>
+                    <Link to="/beauty#experts" onClick={closeMenu}>
+                      <span>Our Expert Trainers</span>
+                    </Link>
+                    <Link to="/beauty#student-gallery" onClick={closeMenu}>
+                      <span>Student Showcase</span>
+                    </Link>
+                    {navCourses.slice(0, 4).map((crs) => (
+                      <Link
+                        key={crs._id}
+                        to={`/coursedetails/${crs._id}`}
+                        onClick={closeMenu}
+                      >
+                        <span>{crs.courseName}</span>
+                        {crs.duration && <small>{crs.duration}</small>}
+                      </Link>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              <Link
+                to="/contact"
+                className={`elora-nav-link ${
+                  location.pathname === "/contact" ? "active" : ""
+                }`}
+              >
+                Contact
+              </Link>
+            </nav>
+
+            {/* DESKTOP RIGHT ACTIONS */}
+            <div className="elora-actions">
+              <Link to="/bookappointment" className="elora-book-cta">
+                <span>Book Appointment</span>
+                <ArrowRight size={15} />
+              </Link>
 
               <button
                 type="button"
                 className="elora-theme-toggle"
                 onClick={toggleTheme}
-                aria-label={theme === "light" ? "Enable dark mode" : "Enable light mode"}
+                aria-label={
+                  theme === "light" ? "Enable dark mode" : "Enable light mode"
+                }
                 title={theme === "light" ? "Dark mode" : "Light mode"}
               >
-                {theme === "light" ? "☾" : "☀"}
-                <span>{theme === "light" ? "Dark Mode" : "Light Mode"}</span>
+                {theme === "light" ? <Moon size={17} /> : <Sun size={17} />}
               </button>
 
               {isLoggedIn ? (
-                <div className="elora-mobile-profile">
-                  <ProfileButton />
-                  <ProfileDropdown mobile={true} />
+                <div className="elora-profile-wrapper">
+                  <button
+                    className="elora-profile-btn"
+                    onClick={() => setProfileOpen((prev) => !prev)}
+                    type="button"
+                    title="Account Menu"
+                    aria-label="Open profile menu"
+                    aria-expanded={profileOpen}
+                  >
+                    {profile?.profileImage ? (
+                      <img
+                        src={profile.profileImage}
+                        alt={profile.name || "Profile"}
+                        className="elora-profile-image"
+                      />
+                    ) : (
+                      <User size={18} strokeWidth={1.9} />
+                    )}
+                  </button>
+
+                  {profileOpen && (
+                    <div className="elora-profile-menu">
+                      {profile && (
+                        <div className="elora-profile-info">
+                          <strong>{profile.name}</strong>
+                          <span>{profile.email}</span>
+                        </div>
+                      )}
+
+                      {profileMenus[userType]?.map((item) => (
+                        <Link
+                          key={item.path}
+                          to={item.path}
+                          onClick={() => setProfileOpen(false)}
+                        >
+                          {item.name}
+                        </Link>
+                      ))}
+
+                      <button
+                        onClick={handleLogout}
+                        type="button"
+                        className="elora-logout-btn"
+                      >
+                        <span>Logout</span>
+                        <LogOut size={14} />
+                      </button>
+                    </div>
+                  )}
                 </div>
               ) : (
-                <>
-                  <Link
-                    to="/login"
-                    className="elora-login"
-                    onClick={closeMenu}
+                <div className="elora-profile-wrapper">
+                  <button
+                    className="elora-profile-btn"
+                    onClick={() => setProfileOpen((prev) => !prev)}
+                    type="button"
+                    title="Account"
+                    aria-label="Open account options"
+                    aria-expanded={profileOpen}
                   >
-                    Login
-                  </Link>
+                    <User size={18} strokeWidth={1.9} />
+                  </button>
 
-                  <Link
-                    to="/register"
-                    className="elora-book-btn"
-                    onClick={closeMenu}
-                  >
-                    Register
-                  </Link>
-                </>
+                  {profileOpen && (
+                    <div className="elora-profile-menu">
+                      <div className="elora-profile-info">
+                        <strong>Welcome to Elora</strong>
+                        <span>Sign in or create an account</span>
+                      </div>
+                      <Link to="/login" onClick={() => setProfileOpen(false)}>
+                        Customer / Student Login
+                      </Link>
+                      <Link to="/register" onClick={() => setProfileOpen(false)}>
+                        Create Account
+                      </Link>
+                    </div>
+                  )}
+                </div>
               )}
-
             </div>
 
-          </nav>
+            {/* MOBILE CONTROLS */}
+            <div className="elora-mobile-controls">
+              <button
+                type="button"
+                className="elora-theme-toggle"
+                onClick={toggleTheme}
+                aria-label={
+                  theme === "light" ? "Enable dark mode" : "Enable light mode"
+                }
+              >
+                {theme === "light" ? <Moon size={17} /> : <Sun size={17} />}
+              </button>
 
-          {/* DESKTOP ACTIONS */}
+              <button
+                className="elora-toggle"
+                onClick={() => setMenuOpen((prev) => !prev)}
+                aria-label="Toggle navigation"
+                aria-expanded={menuOpen}
+                type="button"
+              >
+                {menuOpen ? <X size={21} /> : <Menu size={21} />}
+              </button>
+            </div>
+          </div>
 
-          <div className="elora-actions">
+          {/* MOBILE DRAWER */}
+          {menuOpen && (
+            <div className="elora-mobile-drawer">
+              <Link
+                to="/"
+                className={location.pathname === "/" ? "active" : ""}
+                onClick={closeMenu}
+              >
+                Home
+              </Link>
+              <Link
+                to="/about"
+                className={location.pathname === "/about" ? "active" : ""}
+                onClick={closeMenu}
+              >
+                About
+              </Link>
 
-            <button
-              type="button"
-              className="elora-theme-toggle desktop-theme-toggle"
-              onClick={toggleTheme}
-              aria-label={theme === "light" ? "Enable dark mode" : "Enable light mode"}
-              title={theme === "light" ? "Dark mode" : "Light mode"}
-            >
-              {theme === "light" ? "☾" : "☀"}
-            </button>
-
-            {isLoggedIn ? (
-              <div className="elora-profile-wrapper">
-                <ProfileButton />
-                <ProfileDropdown />
+              {/* Mobile Services Accordion */}
+              <div className="elora-mobile-group">
+                <button
+                  type="button"
+                  className="elora-mobile-accordion"
+                  onClick={() =>
+                    setMobileDropdown((p) =>
+                      p === "services" ? null : "services"
+                    )
+                  }
+                >
+                  <span>Services</span>
+                  <ChevronDown
+                    size={16}
+                    style={{
+                      transform:
+                        mobileDropdown === "services" ? "rotate(180deg)" : "none",
+                      transition: "transform 0.25s ease",
+                    }}
+                  />
+                </button>
+                {mobileDropdown === "services" && (
+                  <div className="elora-mobile-sublinks">
+                    <Link to="/services" onClick={closeMenu}>
+                      All Salon Services
+                    </Link>
+                    {navServices.slice(0, 5).map((srv) => (
+                      <Link
+                        key={srv._id}
+                        to={`/servicedetail/${srv._id}`}
+                        onClick={closeMenu}
+                      >
+                        {srv.serviceName}
+                      </Link>
+                    ))}
+                  </div>
+                )}
               </div>
-            ) : (
-              <>
-                <Link to="/login" className="elora-login">
-                  Login
-                </Link>
 
-                <Link to="/register" className="elora-book-btn">
-                  Register
-                </Link>
-              </>
-            )}
+              {/* Mobile Academy Accordion */}
+              <div className="elora-mobile-group">
+                <button
+                  type="button"
+                  className="elora-mobile-accordion"
+                  onClick={() =>
+                    setMobileDropdown((p) =>
+                      p === "academy" ? null : "academy"
+                    )
+                  }
+                >
+                  <span>Beauty Academy</span>
+                  <ChevronDown
+                    size={16}
+                    style={{
+                      transform:
+                        mobileDropdown === "academy" ? "rotate(180deg)" : "none",
+                      transition: "transform 0.25s ease",
+                    }}
+                  />
+                </button>
+                {mobileDropdown === "academy" && (
+                  <div className="elora-mobile-sublinks">
+                    <Link to="/beauty" onClick={closeMenu}>
+                      Academy Overview
+                    </Link>
+                    <Link to="/beauty#courses" onClick={closeMenu}>
+                      Explore Courses
+                    </Link>
+                    <Link to="/beauty#experts" onClick={closeMenu}>
+                      Our Trainers
+                    </Link>
+                    {navCourses.slice(0, 4).map((crs) => (
+                      <Link
+                        key={crs._id}
+                        to={`/coursedetails/${crs._id}`}
+                        onClick={closeMenu}
+                      >
+                        {crs.courseName}
+                      </Link>
+                    ))}
+                  </div>
+                )}
+              </div>
 
-          </div>
+              <Link
+                to="/contact"
+                className={location.pathname === "/contact" ? "active" : ""}
+                onClick={closeMenu}
+              >
+                Contact
+              </Link>
 
-        </div>
+              <Link
+                to="/bookappointment"
+                className="elora-mobile-cta"
+                onClick={closeMenu}
+              >
+                <span>Book Appointment</span>
+                <ArrowRight size={15} />
+              </Link>
 
-        {/* =====================================
-            ACADEMY THIRD NAVIGATION LAYER
-        ===================================== */}
-
-        {isAcademyPage && (
-          <div className="academy-bottom-bar">
-
-            <Link
-              to="/services"
-              className="academy-back-link"
-              onClick={closeMenu}
-            >
-              <span className="academy-back-arrow">←</span>
-              <span>Back to Salon Services</span>
-            </Link>
-
-            <div className="academy-bottom-caption">
-              A JOURNEY INTO BEAUTY
+              <div className="elora-mobile-account">
+                {isLoggedIn ? (
+                  <>
+                    {profile && (
+                      <div className="elora-mobile-user">
+                        <strong>{profile.name}</strong>
+                        <span>{profile.email}</span>
+                      </div>
+                    )}
+                    <div className="elora-mobile-account-links">
+                      {profileMenus[userType]?.map((item) => (
+                        <Link
+                          key={item.path}
+                          to={item.path}
+                          onClick={closeMenu}
+                        >
+                          {item.name}
+                        </Link>
+                      ))}
+                    </div>
+                    <button
+                      type="button"
+                      className="elora-logout-btn"
+                      onClick={handleLogout}
+                    >
+                      <span>Logout</span>
+                      <LogOut size={14} />
+                    </button>
+                  </>
+                ) : (
+                  <div className="elora-mobile-auth">
+                    <Link
+                      to="/login"
+                      className="up-btn up-btn-outline"
+                      onClick={closeMenu}
+                    >
+                      Login
+                    </Link>
+                    <Link
+                      to="/register"
+                      className="up-btn up-btn-gold"
+                      onClick={closeMenu}
+                    >
+                      Register
+                    </Link>
+                  </div>
+                )}
+              </div>
             </div>
-
-            <div className="academy-bottom-right">
-              <span className="academy-bottom-dot"></span>
-              PROFESSIONAL BEAUTY EDUCATION
-            </div>
-
-          </div>
-        )}
-
-      </header>
+          )}
+        </header>
+      </div>
 
       <style>{`
-
-        /* =========================================
-           COMMON HEADER
-        ========================================= */
-
-        .elora-header,
-        .elora-header * {
-          box-sizing: border-box;
-        }
-
-        body {
-          padding-top: 80px;
-        }
-
-        .elora-header {
-          width: 100%;
-          position: fixed;
+        .elora-nav-wrapper {
+          position: sticky;
           top: 0;
-          left: 0;
-          right: 0;
-          z-index: 9999;
-          background: #FFFAF3;
-          border-bottom: 1px solid #EADCC9;
-          box-shadow: 0 3px 15px rgba(74,48,30,.07);
-          transition: box-shadow .35s ease;
+          z-index: 999;
+          width: 100%;
+        }
+
+        /* TOP BAR */
+        .elora-topbar {
+          background: linear-gradient(90deg, #472615 0%, #6B3D20 50%, #472615 100%);
+          color: #F7E8D4;
+          font-family: var(--font-sans);
+          font-size: 12px;
+          border-bottom: 1px solid rgba(214, 163, 84, 0.28);
+        }
+
+        html[data-theme="dark"] .elora-topbar {
+          background: linear-gradient(90deg, #1E130C 0%, #2E1D13 50%, #1E130C 100%);
+          border-bottom-color: rgba(214, 163, 84, 0.22);
+        }
+
+        .elora-topbar-inner {
+          max-width: 1340px;
+          margin: 0 auto;
+          padding: 7px clamp(16px, 5vw, 56px);
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 14px;
+        }
+
+        .elora-topbar-left {
+          display: flex;
+          align-items: center;
+          flex-wrap: wrap;
+          gap: 12px;
+        }
+
+        .elora-top-item {
+          display: inline-flex;
+          align-items: center;
+          gap: 6px;
+          color: #F5E5D0;
+          text-decoration: none;
+          transition: color 0.25s ease;
+        }
+
+        .elora-top-item svg {
+          color: #E3B56B;
+          flex-shrink: 0;
+        }
+
+        a.elora-top-item:hover {
+          color: #E3B56B;
+        }
+
+        .elora-top-sep {
+          color: rgba(227, 181, 107, 0.45);
+        }
+
+        .elora-topbar-right {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          flex-shrink: 0;
+        }
+
+        .elora-follow-label {
+          color: #E8D2B5;
+          font-size: 11.5px;
+          margin-right: 2px;
+        }
+
+        .elora-social-dot {
+          width: 24px;
+          height: 24px;
+          border-radius: 50%;
+          background: rgba(255, 248, 239, 0.14);
+          border: 1px solid rgba(227, 181, 107, 0.35);
+          color: #FFF4E4;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          text-decoration: none;
+          transition: all 0.3s ease;
+        }
+
+        .elora-social-dot:hover {
+          background: #D6A354;
+          color: #2E190D;
+          transform: translateY(-1px);
+        }
+
+        /* MAIN HEADER */
+        .elora-header {
+          background: var(--up-surface-glass);
+          backdrop-filter: blur(14px);
+          -webkit-backdrop-filter: blur(14px);
+          border-bottom: 1px solid var(--border);
+          transition: all 0.35s ease;
+        }
+
+        .elora-header.is-scrolled {
+          box-shadow: 0 10px 30px var(--shadow);
         }
 
         .elora-main-header {
-          min-height: 78px;
-          padding: 8px 5%;
+          max-width: 1340px;
+          margin: 0 auto;
+          padding: 10px clamp(16px, 5vw, 56px);
           display: flex;
           align-items: center;
           justify-content: space-between;
           gap: 20px;
+          min-height: 74px;
         }
 
         .elora-logo {
-          display: flex;
+          display: inline-flex;
           align-items: center;
           flex-shrink: 0;
           text-decoration: none;
         }
 
         .elora-logo img {
-          width: 230px;
-          height: 65px;
+          height: 56px;
+          width: auto;
+          max-width: 210px;
           object-fit: contain;
           display: block;
+          transition: transform 0.3s ease;
         }
 
+        html[data-theme="dark"] .elora-logo img {
+          filter: brightness(1.08) drop-shadow(0 0 8px rgba(214, 163, 84, 0.2));
+        }
+
+        .elora-logo:hover img {
+          transform: scale(1.02);
+        }
+
+        /* DESKTOP NAV */
         .elora-nav {
           display: flex;
           align-items: center;
           justify-content: center;
-          gap: 15px;
-          flex: 1;
+          gap: 6px;
         }
 
-        .elora-nav > a {
+        .elora-nav-link {
+          position: relative;
+          display: inline-flex;
+          align-items: center;
+          gap: 5px;
+          padding: 9px 16px;
+          border-radius: 999px;
+          border: none;
+          background: transparent;
+          color: var(--text);
+          font-family: var(--font-sans);
+          font-size: 14.5px;
+          font-weight: 500;
           text-decoration: none;
-          color: #493529;
-          font-family: Georgia, serif;
-          font-size: 16px;
-          padding: 10px 8px;
-          border-bottom: 2px solid transparent;
+          cursor: pointer;
           white-space: nowrap;
-          transition: all .3s ease;
+          transition: all 0.3s ease;
         }
 
-        .elora-nav > a:hover,
-        .elora-nav > a.active {
-          color: #A77B43;
-          border-bottom-color: #C5A16D;
+        .elora-nav-link:hover {
+          color: var(--primary);
+          background: rgba(214, 163, 84, 0.12);
         }
 
-        /* =========================================
-           LOGIN AND REGISTER
-        ========================================= */
+        .elora-nav-link.active {
+          background: linear-gradient(135deg, #B87932, #8B531F);
+          color: #FFFDF9;
+          box-shadow: 0 6px 16px rgba(184, 121, 50, 0.25);
+        }
 
+        /* DROPDOWN */
+        .elora-dropdown {
+          position: relative;
+        }
+
+        .elora-chevron {
+          transition: transform 0.3s ease;
+        }
+
+        .elora-dropdown.open .elora-chevron {
+          transform: rotate(180deg);
+        }
+
+        .elora-dropdown-menu {
+          position: absolute;
+          top: calc(100% + 10px);
+          left: 50%;
+          transform: translateX(-50%) translateY(8px);
+          min-width: 280px;
+          background: var(--up-surface);
+          border: 1px solid var(--border);
+          border-radius: 16px;
+          box-shadow: 0 18px 45px var(--shadow);
+          padding: 10px;
+          opacity: 0;
+          visibility: hidden;
+          pointer-events: none;
+          transition: all 0.28s ease;
+          z-index: 1000;
+        }
+
+        .elora-dropdown.open .elora-dropdown-menu {
+          opacity: 1;
+          visibility: visible;
+          pointer-events: auto;
+          transform: translateX(-50%) translateY(0);
+        }
+
+        .elora-dropdown-featured {
+          display: flex;
+          flex-direction: column;
+          gap: 3px;
+          padding: 11px 13px;
+          border-radius: 11px;
+          background: var(--up-surface-soft);
+          text-decoration: none;
+          margin-bottom: 8px;
+          transition: all 0.25s ease;
+        }
+
+        .elora-dropdown-featured strong {
+          color: var(--brown);
+          font-family: var(--font-serif);
+          font-size: 15px;
+        }
+
+        .elora-dropdown-featured span {
+          color: var(--muted);
+          font-size: 12px;
+        }
+
+        .elora-dropdown-featured:hover {
+          background: var(--champagne);
+        }
+
+        .elora-dropdown-list {
+          display: flex;
+          flex-direction: column;
+          gap: 2px;
+        }
+
+        .elora-dropdown-list a {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 10px;
+          padding: 9px 12px;
+          border-radius: 9px;
+          color: var(--text);
+          font-size: 13.5px;
+          text-decoration: none;
+          transition: all 0.22s ease;
+        }
+
+        .elora-dropdown-list a small {
+          color: var(--primary);
+          font-weight: 600;
+          font-size: 12px;
+          flex-shrink: 0;
+        }
+
+        .elora-dropdown-list a:hover {
+          background: rgba(214, 163, 84, 0.14);
+          color: var(--primary);
+          padding-left: 16px;
+        }
+
+        .elora-dropdown-footer-link {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          margin-top: 8px;
+          padding: 10px 13px;
+          border-top: 1px solid var(--border);
+          color: var(--primary);
+          font-size: 13px;
+          font-weight: 600;
+          text-decoration: none;
+          transition: color 0.25s ease;
+        }
+
+        .elora-dropdown-footer-link:hover {
+          color: var(--brown);
+        }
+
+        /* RIGHT ACTIONS */
         .elora-actions {
           display: flex;
           align-items: center;
@@ -569,101 +1061,95 @@ const toggleTheme = () => {
           flex-shrink: 0;
         }
 
-        .elora-book-btn,
-        .elora-login {
-          min-height: 42px;
-          padding: 0 20px;
+        .elora-book-cta {
+          display: inline-flex;
+          align-items: center;
+          gap: 8px;
+          padding: 10px 20px;
+          border-radius: 999px;
+          background: var(--up-coffee-grad);
+          color: #FFF8EF;
+          font-size: 13.5px;
+          font-weight: 600;
+          text-decoration: none;
+          box-shadow: 0 8px 20px rgba(59, 33, 20, 0.18);
+          transition: all 0.35s ease;
+          white-space: nowrap;
+        }
+
+        .elora-book-cta:hover {
+          background: var(--up-gold-grad);
+          color: #FFFDF9;
+          transform: translateY(-2px);
+          box-shadow: 0 12px 26px rgba(184, 121, 50, 0.3);
+        }
+
+        html[data-theme="dark"] .elora-book-cta {
+          background: var(--up-gold-grad);
+          color: #1F140D;
+        }
+
+        .elora-theme-toggle,
+        .elora-profile-btn {
+          width: 40px;
+          height: 40px;
+          border-radius: 50%;
+          border: 1px solid var(--border);
+          background: var(--up-surface);
+          color: var(--brown);
           display: inline-flex;
           align-items: center;
           justify-content: center;
-          color: #58371F;
-          background: transparent;
-          border: 1px solid #B89462;
-          border-radius: 30px;
-          font-family: Georgia, serif;
-          font-size: 15px;
-          text-decoration: none;
           cursor: pointer;
-          transition: all .3s ease;
-        }
-
-        .elora-book-btn {
-          background: #58371F;
-          color: #FFFAF3;
-        }
-
-        .elora-book-btn:hover {
-          background: #B89462;
-          border-color: #B89462;
-          color: white;
-        }
-
-        .elora-login:hover {
-          background: #EAD2A6;
-          color: #3E291C;
-        }
-
-        /* =========================================
-           PROFILE
-        ========================================= */
-
-        .elora-profile-wrapper,
-        .elora-mobile-profile {
-          position: relative;
-        }
-
-        .elora-profile-btn {
-          width: 44px;
-          height: 44px;
-          display: flex;
-          align-items: center;
-          justify-content: center;
           padding: 0;
-          border: 1px solid #C5A16D;
-          border-radius: 50%;
-          background: #FFFAF3;
-          color: #58371F;
-          cursor: pointer;
-          transition: .3s ease;
           overflow: hidden;
+          transition: all 0.3s ease;
         }
 
+        .elora-theme-toggle:hover,
         .elora-profile-btn:hover {
-          background: #EAD2A6;
-          transform: translateY(-2px);
+          border-color: var(--gold);
+          background: var(--champagne);
+          color: var(--primary-dark);
+          transform: translateY(-1px);
+        }
+
+        html[data-theme="dark"] .elora-theme-toggle:hover,
+        html[data-theme="dark"] .elora-profile-btn:hover {
+          color: var(--gold);
         }
 
         .elora-profile-image {
           width: 100%;
           height: 100%;
-          border-radius: 50%;
           object-fit: cover;
         }
 
-        .elora-profile-icon {
-          font-size: 23px;
+        .elora-profile-wrapper {
+          position: relative;
         }
 
         .elora-profile-menu {
           position: absolute;
-          top: 125%;
+          top: calc(100% + 12px);
           right: 0;
           width: 245px;
-          background: #FFFAF3;
-          border: 1px solid #E8D9C6;
-          border-radius: 12px;
-          box-shadow: 0 12px 35px rgba(74,48,30,.16);
+          background: var(--up-surface);
+          border: 1px solid var(--border);
+          border-radius: 16px;
+          box-shadow: 0 18px 45px var(--shadow);
           padding: 10px;
           display: flex;
           flex-direction: column;
-          z-index: 10000;
-          animation: profileDrop .25s ease both;
+          gap: 3px;
+          z-index: 1000;
+          animation: profileDropIn 0.22s ease;
         }
 
-        @keyframes profileDrop {
+        @keyframes profileDropIn {
           from {
             opacity: 0;
-            transform: translateY(-9px);
+            transform: translateY(-8px);
           }
           to {
             opacity: 1;
@@ -671,702 +1157,249 @@ const toggleTheme = () => {
           }
         }
 
-        .elora-profile-menu a {
-          padding: 11px 12px;
-          color: #493529;
-          text-decoration: none;
-          border-radius: 7px;
-          font-family: Georgia, serif;
-          font-size: 14px;
-          transition: .2s;
-        }
-
-        .elora-profile-menu a:hover {
-          background: #EAD2A6;
-          color: #58371F;
-        }
-
         .elora-profile-info {
+          padding: 10px 12px 12px;
+          margin-bottom: 4px;
+          border-bottom: 1px solid var(--border);
           display: flex;
           flex-direction: column;
-          gap: 5px;
-          padding: 11px;
-          margin-bottom: 6px;
-          border-bottom: 1px solid #E8D9C6;
-          overflow-wrap: anywhere;
+          gap: 3px;
         }
 
         .elora-profile-info strong {
-          color: #58371F;
+          color: var(--brown);
+          font-family: var(--font-serif);
+          font-size: 15px;
         }
 
         .elora-profile-info span {
+          color: var(--muted);
           font-size: 12px;
-          color: #806B58;
+          overflow-wrap: anywhere;
         }
 
-        .elora-profile-menu button {
-          padding: 11px;
-          border: none;
-          background: #58371F;
-          color: white;
-          border-radius: 7px;
-          cursor: pointer;
+        .elora-profile-menu a {
+          padding: 9px 12px;
+          border-radius: 9px;
+          color: var(--text);
+          text-decoration: none;
+          font-size: 13.5px;
+          transition: all 0.2s ease;
+        }
+
+        .elora-profile-menu a:hover {
+          background: var(--champagne);
+          color: var(--primary);
+        }
+
+        .elora-logout-btn {
           margin-top: 6px;
-          font-family: Georgia, serif;
-          font-size: 14px;
-          transition: .3s;
-        }
-
-        .elora-profile-menu button span {
-          float: right;
-        }
-
-        .elora-profile-menu button:hover {
-          background: #A77B43;
-        }
-
-        .elora-toggle,
-        .elora-mobile-actions {
-          display: none;
-        }
-
-        /* =========================================
-           ACADEMY TOP ANNOUNCEMENT
-        ========================================= */
-
-        .academy-announcement {
-          min-height: 29px;
-          padding: 6px 15px;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          gap: 13px;
-          background: #574438;
-          color: #F8F3EB;
-          font-family: Georgia, serif;
-          font-size: 10px;
-          letter-spacing: 2px;
-          font-weight: 500;
-          overflow: hidden;
-        }
-
-        .announcement-star {
-          color: #D9BD91;
-          font-size: 14px;
-        }
-
-        .announcement-divider {
-          color: #B89462;
-        }
-
-        /* =========================================
-           ACADEMY MAIN HEADER
-        ========================================= */
-
-        .academy-header {
-          background: #FBF8F2;
-          border-bottom: 1px solid #E6D8C6;
-          box-shadow: 0 5px 25px rgba(87,68,56,.07);
-        }
-
-        .academy-header .elora-main-header {
-          min-height: 78px;
-          padding: 7px 4%;
-          gap: 15px;
-          transition: min-height .35s ease;
-        }
-
-        .academy-header .elora-logo img {
-          width: 220px;
-          height: 65px;
-          transition: width .35s ease, height .35s ease;
-        }
-
-        .academy-header .elora-nav {
-          gap: 12px;
-        }
-
-        .academy-header .elora-nav > a {
-          position: relative;
-          padding: 13px 6px;
+          padding: 10px 12px;
           border: none;
-          color: #574438;
-          font-size: 14px;
-          letter-spacing: .2px;
-        }
-
-        /* EDITORIAL GOLD UNDERLINE */
-
-        .academy-header .elora-nav > a:not(.academy-mobile-back)::after {
-          content: "";
-          position: absolute;
-          bottom: 5px;
-          left: 50%;
-          width: 0;
-          height: 1px;
-          background: #B89462;
-          transition: .35s ease;
-        }
-
-        .academy-header .elora-nav > a:not(.academy-mobile-back):hover::after,
-        .academy-header .elora-nav > a:not(.academy-mobile-back).active::after {
-          width: 75%;
-          left: 12.5%;
-        }
-
-        .academy-header .elora-nav > a:hover,
-        .academy-header .elora-nav > a.active {
-          color: #B89462;
-        }
-
-        /* =========================================
-           ACADEMY BOTTOM BAR
-        ========================================= */
-
-        .academy-bottom-bar {
-          min-height: 35px;
-          padding: 5px 4%;
+          border-radius: 9px;
+          background: var(--up-coffee-grad);
+          color: #FFF8EF;
+          font-size: 13.5px;
+          font-weight: 600;
+          cursor: pointer;
           display: flex;
           align-items: center;
           justify-content: space-between;
-          background: #F3EBDD;
-          border-top: 1px solid rgba(184,148,98,.22);
+          transition: all 0.25s ease;
         }
 
-        .academy-back-link {
-          display: inline-flex;
+        .elora-logout-btn:hover {
+          background: var(--up-gold-grad);
+        }
+
+        /* MOBILE CONTROLS & DRAWER */
+        .elora-mobile-controls {
+          display: none;
           align-items: center;
           gap: 8px;
-          color: #806344;
+        }
+
+        .elora-toggle {
+          width: 40px;
+          height: 40px;
+          border-radius: 10px;
+          border: 1px solid var(--border);
+          background: var(--up-coffee-grad);
+          color: #FFF8EF;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          cursor: pointer;
+        }
+
+        .elora-mobile-drawer {
+          display: none;
+          flex-direction: column;
+          gap: 6px;
+          padding: 14px 20px 22px;
+          background: var(--up-surface);
+          border-top: 1px solid var(--border);
+          box-shadow: 0 18px 40px var(--shadow);
+          max-height: calc(100vh - 110px);
+          overflow-y: auto;
+        }
+
+        .elora-mobile-drawer > a {
+          padding: 11px 14px;
+          border-radius: 10px;
+          color: var(--text);
           text-decoration: none;
-          font-family: Georgia, serif;
-          font-size: 12px;
-          letter-spacing: .2px;
-          transition: color .3s ease;
+          font-size: 15px;
+          font-weight: 500;
         }
 
-        .academy-back-arrow {
-          font-size: 19px;
-          transition: transform .3s ease;
+        .elora-mobile-drawer > a.active {
+          background: var(--up-surface-soft);
+          color: var(--primary);
+          font-weight: 600;
         }
 
-        .academy-back-link:hover {
-          color: #B89462;
-        }
-
-        .academy-back-link:hover .academy-back-arrow {
-          transform: translateX(-5px);
-        }
-
-        .academy-bottom-caption {
-          color: #9A7D59;
-          font-family: Georgia, serif;
-          font-style: italic;
-          font-size: 11px;
-          letter-spacing: 1px;
-        }
-
-        .academy-bottom-right {
+        .elora-mobile-accordion {
+          width: 100%;
+          padding: 11px 14px;
+          border-radius: 10px;
+          border: none;
+          background: transparent;
+          color: var(--text);
+          font-size: 15px;
+          font-weight: 500;
           display: flex;
           align-items: center;
-          gap: 7px;
-          color: #90785D;
-          font-size: 9px;
-          letter-spacing: 1.3px;
+          justify-content: space-between;
+          cursor: pointer;
         }
 
-        .academy-bottom-dot {
-          width: 5px;
-          height: 5px;
-          border-radius: 50%;
-          background: #B89462;
+        .elora-mobile-sublinks {
+          display: flex;
+          flex-direction: column;
+          gap: 2px;
+          padding: 4px 0 8px 18px;
+          border-left: 2px solid var(--border);
+          margin-left: 14px;
         }
 
-        .academy-mobile-back {
-          display: none;
+        .elora-mobile-sublinks a {
+          padding: 8px 12px;
+          color: var(--muted);
+          text-decoration: none;
+          font-size: 14px;
+          border-radius: 8px;
         }
 
-        /* =========================================
-           SCROLL HEADER EFFECT
-        ========================================= */
-
-        .academy-header.header-scrolled {
-          box-shadow: 0 8px 28px rgba(87,68,56,.13);
+        .elora-mobile-sublinks a:hover {
+          color: var(--primary);
+          background: var(--up-surface-soft);
         }
 
-        .academy-header.header-scrolled .elora-main-header {
-          min-height: 67px;
+        .elora-mobile-cta {
+          margin-top: 8px;
+          display: flex !important;
+          align-items: center;
+          justify-content: center;
+          gap: 8px;
+          background: var(--up-coffee-grad) !important;
+          color: #FFF8EF !important;
+          border-radius: 999px !important;
+          font-weight: 600 !important;
         }
 
-        .academy-header.header-scrolled .elora-logo img {
-          width: 205px;
-          height: 58px;
+        .elora-mobile-account {
+          margin-top: 12px;
+          padding-top: 14px;
+          border-top: 1px solid var(--border);
+          display: flex;
+          flex-direction: column;
+          gap: 8px;
         }
 
-        /* =========================================
-           DESKTOP
-        ========================================= */
-
-        @media (min-width: 1200px) {
-          .elora-main-header {
-            min-height: 82px;
-          }
-
-          .elora-logo img {
-            width: 240px;
-            height: 68px;
-          }
-
-          .elora-nav {
-            gap: 18px;
-          }
-
-          .academy-header .elora-nav {
-            gap: 16px;
-          }
+        .elora-mobile-user {
+          display: flex;
+          flex-direction: column;
+          gap: 2px;
+          padding: 0 6px 6px;
         }
 
-        /* =========================================
-           TABLET
-        ========================================= */
+        .elora-mobile-user strong {
+          color: var(--brown);
+          font-size: 14px;
+        }
 
-        @media (min-width: 769px) and (max-width: 1199px) {
-          .elora-main-header {
-            padding: 8px 2%;
-            gap: 10px;
+        .elora-mobile-user span {
+          color: var(--muted);
+          font-size: 12px;
+        }
+
+        .elora-mobile-account-links {
+          display: flex;
+          flex-direction: column;
+          gap: 4px;
+        }
+
+        .elora-mobile-account-links a {
+          padding: 9px 12px;
+          border-radius: 8px;
+          background: var(--up-surface-soft);
+          color: var(--text);
+          text-decoration: none;
+          font-size: 13.5px;
+        }
+
+        .elora-mobile-auth {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          gap: 10px;
+        }
+
+        /* RESPONSIVE */
+        @media (max-width: 1080px) {
+          .elora-nav-link {
+            padding: 8px 11px;
+            font-size: 13.5px;
           }
 
-          .elora-logo img {
-            width: 185px;
-            height: 60px;
-          }
-
-          .elora-nav {
-            gap: 5px;
-          }
-
-          .elora-nav > a {
-            font-size: 14px;
-            padding: 10px 7px;
-          }
-
-          .academy-header .elora-logo img {
-            width: 175px;
-          }
-
-          .academy-header .elora-nav {
-            gap: 4px;
-          }
-
-          .academy-header .elora-nav > a {
-            font-size: 12px;
-            padding: 10px 4px;
-          }
-
-          .academy-bottom-bar {
-            padding-left: 3%;
-            padding-right: 3%;
+          .elora-book-cta {
+            padding: 9px 15px;
+            font-size: 13px;
           }
         }
 
-        /* =========================================
-           MOBILE
-        ========================================= */
-
-        @media (max-width: 768px) {
-          .elora-main-header {
-            min-height: 72px;
-            padding: 7px 20px;
-            justify-content: space-between;
-            gap: 10px;
-          }
-
-          .elora-logo img {
-            width: 175px;
-            height: 58px;
-          }
-
-          .elora-toggle {
-            display: block;
-            background: #58371F;
-            color: white;
-            border: none;
-            border-radius: 5px;
-            padding: 7px 12px;
-            font-size: 22px;
-            cursor: pointer;
-          }
-
+        @media (max-width: 920px) {
+          .elora-nav,
           .elora-actions {
             display: none;
           }
 
-          .elora-nav {
-            display: none;
-            position: absolute;
-            top: 100%;
-            left: 0;
-            width: 100%;
-            flex-direction: column;
-            align-items: stretch;
-            gap: 3px;
-            padding: 15px 20px 20px;
-            background: #FFFAF3;
-            border-top: 1px solid #E8D9C6;
-            box-shadow: 0 10px 18px rgba(74,48,30,.12);
-          }
-
-          .elora-nav.show-menu {
+          .elora-mobile-controls {
             display: flex;
-            animation: mobileNavOpen .3s ease both;
           }
 
-          @keyframes mobileNavOpen {
-            from {
-              opacity: 0;
-              transform: translateY(-8px);
-            }
-            to {
-              opacity: 1;
-              transform: translateY(0);
-            }
-          }
-
-          .elora-nav > a {
-            width: 100%;
-            text-align: center;
-            padding: 12px;
-          }
-
-          .elora-mobile-actions {
+          .elora-mobile-drawer {
             display: flex;
-            flex-direction: column;
-            align-items: center;
-            gap: 10px;
-            width: 100%;
-            padding-top: 12px;
-            border-top: 1px solid #E8D9C6;
-            margin-top: 8px;
-          }
-
-          .elora-mobile-actions .elora-theme-toggle {
-            display: inline-flex;
-            min-width: 145px;
-          }
-
-          html[data-theme="dark"] .elora-nav {
-            background: #202020;
-            border-top-color: #494039;
-          }
-
-          html[data-theme="dark"] .academy-header .elora-nav {
-            background: #202020;
-            border-top-color: #494039;
-          }
-
-          html[data-theme="dark"] .academy-header .elora-nav > a.active {
-            background: #3A3025;
-          }
-
-          html[data-theme="dark"] .academy-mobile-back {
-            color: #D6B47E !important;
-            border-color: #B89462 !important;
-          }
-
-          .elora-mobile-profile {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            width: 100%;
-          }
-
-          .elora-mobile-profile .elora-profile-menu {
-            position: static;
-            width: 85%;
-            margin-top: 10px;
-          }
-
-          .elora-mobile-actions .elora-profile-btn {
-            width: 44px;
-            height: 44px;
-          }
-
-          .elora-mobile-actions > a {
-            max-width: 250px;
-          }
-
-          /* ACADEMY MOBILE */
-
-          .academy-announcement {
-            min-height: 27px;
-            gap: 7px;
-            font-size: 8px;
-            letter-spacing: 1px;
-          }
-
-          .academy-header .elora-main-header {
-            min-height: 68px;
-            padding: 6px 17px;
-          }
-
-          .academy-header .elora-logo img {
-            width: 165px;
-            height: 55px;
-          }
-
-          .academy-header .elora-nav {
-            background: #FBF8F2;
-            border-top: 1px solid #E6D8C6;
-          }
-
-          .academy-header .elora-nav > a {
-            width: 100%;
-            padding: 13px 10px;
-            text-align: center;
-            font-size: 14px;
-          }
-
-          .academy-header .elora-nav > a:not(.academy-mobile-back)::after {
-            display: none;
-          }
-
-          .academy-header .elora-nav > a.active {
-            background: #F0E5D5;
-            border-radius: 6px;
-          }
-
-          .academy-mobile-back {
-            display: block;
-            margin-top: 5px;
-            padding: 12px !important;
-            border: 1px solid #C5A16D !important;
-            border-radius: 30px;
-            color: #92724D !important;
-          }
-
-          .academy-bottom-bar {
-            min-height: 34px;
-            padding: 5px 17px;
-          }
-
-          .academy-bottom-caption {
-            display: none;
-          }
-
-          .academy-bottom-right {
-            font-size: 8px;
-            letter-spacing: .7px;
-          }
-
-          .academy-header.header-scrolled .elora-main-header {
-            min-height: 62px;
-          }
-
-          .academy-header.header-scrolled .elora-logo img {
-            width: 155px;
-            height: 51px;
-          }
-        }
-
-        /* =========================================
-           SMALL MOBILE
-        ========================================= */
-
-        @media (max-width: 480px) {
-          .elora-main-header {
-            min-height: 65px;
-            padding: 6px 14px;
           }
 
           .elora-logo img {
-            width: 145px;
-            height: 50px;
+            height: 48px;
+          }
+        }
+
+        @media (max-width: 640px) {
+          .elora-hide-sm {
+            display: none;
           }
 
-          .academy-header .elora-logo img {
-            width: 145px;
-            height: 50px;
-          }
-
-          .academy-announcement {
-            font-size: 7px;
-            letter-spacing: .6px;
-            gap: 5px;
-          }
-
-          .academy-bottom-right {
-            font-size: 7px;
-          }
-
-          .academy-bottom-bar {
-            padding-left: 12px;
-            padding-right: 12px;
-          }
-
-          .academy-back-link {
+          .elora-topbar-inner {
             font-size: 11px;
           }
-        }
 
-        @media (max-width: 360px) {
-          .elora-main-header {
-            min-height: 60px;
-            padding: 5px 10px;
-          }
-
-          .elora-logo img {
-            width: 125px;
-            height: 45px;
-          }
-
-          .academy-header .elora-logo img {
-            width: 125px;
-            height: 45px;
-          }
-
-          .academy-announcement {
-            font-size: 6px;
-            letter-spacing: .3px;
+          .elora-follow-label {
+            display: none;
           }
         }
-
-        /* =========================================
-           LIGHT / DARK MODE TOGGLE
-        ========================================= */
-
-        .elora-theme-toggle {
-          min-width: 42px;
-          min-height: 42px;
-          padding: 0 12px;
-          display: inline-flex;
-          align-items: center;
-          justify-content: center;
-          gap: 8px;
-          border: 1px solid #B89462;
-          border-radius: 30px;
-          background: transparent;
-          color: #58371F;
-          font-size: 21px;
-          line-height: 1;
-          cursor: pointer;
-          transition: all .3s ease;
-        }
-
-        .elora-theme-toggle:hover {
-          background: #EAD2A6;
-          color: #3E291C;
-        }
-
-        .elora-theme-toggle span {
-          font-family: Georgia, serif;
-          font-size: 13px;
-        }
-
-        .elora-mobile-actions .elora-theme-toggle {
-          display: none;
-        }
-
-        /* Header colors when the global theme is dark */
-        html[data-theme="dark"] .elora-header {
-          background: #202020;
-          border-bottom-color: #494039;
-          box-shadow: 0 3px 15px rgba(0,0,0,.3);
-        }
-
-        html[data-theme="dark"] .elora-nav > a,
-        html[data-theme="dark"] .academy-header .elora-nav > a {
-          color: #E6D8C6;
-        }
-
-        html[data-theme="dark"] .elora-nav > a:hover,
-        html[data-theme="dark"] .elora-nav > a.active,
-        html[data-theme="dark"] .academy-header .elora-nav > a:hover,
-        html[data-theme="dark"] .academy-header .elora-nav > a.active {
-          color: #D6B47E;
-        }
-
-        html[data-theme="dark"] .elora-login {
-          color: #E6D8C6;
-          background: transparent;
-          border-color: #B89462;
-        }
-
-        html[data-theme="dark"] .elora-book-btn,
-        html[data-theme="dark"] .elora-profile-menu button {
-          color: #211B15;
-          background: #D6B47E;
-          border-color: #D6B47E;
-        }
-
-        html[data-theme="dark"] .elora-profile-btn {
-          color: #F5EBDD;
-          background: #303030;
-          border-color: #B89462;
-        }
-
-        html[data-theme="dark"] .elora-profile-menu {
-          background: #292929;
-          border-color: #51483D;
-          box-shadow: 0 12px 35px rgba(0,0,0,.4);
-        }
-
-        html[data-theme="dark"] .elora-profile-menu a,
-        html[data-theme="dark"] .elora-profile-info strong {
-          color: #F0E5D5;
-        }
-
-        html[data-theme="dark"] .elora-profile-menu a:hover {
-          color: #211B15;
-          background: #D6B47E;
-        }
-
-        html[data-theme="dark"] .elora-profile-info {
-          border-bottom-color: #51483D;
-        }
-
-        html[data-theme="dark"] .elora-profile-info span {
-          color: #BEB1A2;
-        }
-
-        html[data-theme="dark"] .academy-header {
-          background: #202020;
-          border-bottom-color: #494039;
-        }
-
-        html[data-theme="dark"] .academy-bottom-bar {
-          background: #302A24;
-          border-top-color: #51483D;
-        }
-
-        html[data-theme="dark"] .academy-back-link,
-        html[data-theme="dark"] .academy-bottom-caption,
-        html[data-theme="dark"] .academy-bottom-right {
-          color: #D6B47E;
-        }
-
-        html[data-theme="dark"] .elora-theme-toggle {
-          color: #EAD2A6;
-          background: #302A24;
-          border-color: #B89462;
-        }
-
-        html[data-theme="dark"] .elora-theme-toggle:hover {
-          color: #211B15;
-          background: #D6B47E;
-        }
-
-        /* REDUCED MOTION ACCESSIBILITY */
-
-        @media (prefers-reduced-motion: reduce) {
-          .elora-header *,
-          .elora-header *::before,
-          .elora-header *::after {
-            animation-duration: .01ms !important;
-            transition-duration: .01ms !important;
-          }
-        }
-
       `}</style>
     </>
   );

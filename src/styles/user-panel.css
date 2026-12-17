@@ -1,0 +1,269 @@
+/* ==========================================================================
+   ELORA BEAUTY ACADEMY — LUXURY USER PANEL DESIGN SYSTEM
+   Warm Champagne Beige · Soft Ivory Cream · Golden Brown · Coffee Brown
+   ========================================================================== */
+
+:root {
+  --primary: #B87932;
+  --primary-dark: #704018;
+  --gold: #D6A354;
+  --champagne: #F5E1C9;
+  --cream: #FFF8EF;
+  --ivory: #FFFCF7;
+  --brown: #3B2114;
+  --text: #4B3021;
+  --muted: #8B735F;
+  --border: #EBD5BB;
+  --shadow: rgba(94, 53, 23, 0.12);
+
+  /* Extended User Panel Surface & Gradient Tokens */
+  --up-bg: #FFF8EF;
+  --up-bg-alt: #FBF1E3;
+  --up-surface: #FFFCF7;
+  --up-surface-soft: #F7E8D6;
+  --up-surface-glass: rgba(255, 252, 247, 0.88);
+  --up-card-shadow: 0 12px 34px rgba(94, 53, 23, 0.08);
+  --up-card-shadow-hover: 0 20px 46px rgba(94, 53, 23, 0.16);
+  --up-gold-grad: linear-gradient(135deg, #D6A354 0%, #B87932 55%, #9B6020 100%);
+  --up-coffee-grad: linear-gradient(135deg, #4D2A17 0%, #3B2114 55%, #2B170D 100%);
+  --up-champagne-grad: linear-gradient(180deg, #FFFDF9 0%, #F8EBD9 100%);
+  --up-hero-grad: radial-gradient(circle at 75% 32%, rgba(214, 163, 84, 0.24) 0%, rgba(245, 225, 201, 0.45) 42%, #FFF8EF 78%);
+  --up-input-bg: #FFFEFA;
+  --up-divider: #EBD5BB;
+  --up-footer-bg: #3B2114;
+  --up-footer-text: #F7ECDF;
+  --up-footer-muted: #D8C1A8;
+  --up-transition: all 0.35s ease;
+}
+
+html[data-theme="dark"] {
+  --primary: #D6A354;
+  --primary-dark: #B87932;
+  --gold: #E4BA75;
+  --champagne: #2E231B;
+  --cream: #18130F;
+  --ivory: #211A14;
+  --brown: #F7EBDD;
+  --text: #E9DAC8;
+  --muted: #B6A28F;
+  --border: #3E3025;
+  --shadow: rgba(0, 0, 0, 0.42);
+
+  --up-bg: #18130F;
+  --up-bg-alt: #211A14;
+  --up-surface: #251D17;
+  --up-surface-soft: #2F241C;
+  --up-surface-glass: rgba(30, 23, 18, 0.92);
+  --up-card-shadow: 0 12px 34px rgba(0, 0, 0, 0.35);
+  --up-card-shadow-hover: 0 22px 48px rgba(0, 0, 0, 0.5);
+  --up-gold-grad: linear-gradient(135deg, #E4BA75 0%, #C68B42 55%, #A66E2B 100%);
+  --up-coffee-grad: linear-gradient(135deg, #2D1D13 0%, #20140D 55%, #160D08 100%);
+  --up-champagne-grad: linear-gradient(180deg, #251D17 0%, #1C1510 100%);
+  --up-hero-grad: radial-gradient(circle at 75% 32%, rgba(214, 163, 84, 0.14) 0%, rgba(59, 33, 20, 0.36) 44%, #18130F 80%);
+  --up-input-bg: #1D1611;
+  --up-divider: #3E3025;
+  --up-footer-bg: #140E0A;
+  --up-footer-text: #F5E9DB;
+  --up-footer-muted: #C2AB93;
+}
+
+/* Smooth anchor scrolling */
+html {
+  scroll-behavior: smooth;
+}
+
+.elora-user-shell {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background-color: var(--up-bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+  transition: background-color 0.35s ease, color 0.35s ease;
+}
+
+.elora-user-main {
+  flex: 1 0 auto;
+  width: 100%;
+}
+
+/* Shared Section Utilities */
+.up-container {
+  width: 100%;
+  max-width: 1340px;
+  margin: 0 auto;
+  padding-inline: clamp(18px, 5vw, 56px);
+}
+
+.up-section {
+  padding-block: clamp(56px, 7vw, 96px);
+  position: relative;
+}
+
+.up-section-alt {
+  background: var(--up-bg-alt);
+}
+
+.up-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--primary);
+  font-family: var(--font-sans);
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 2.6px;
+  text-transform: uppercase;
+}
+
+.up-eyebrow-line {
+  width: 28px;
+  height: 1px;
+  background: var(--gold);
+  display: inline-block;
+}
+
+.up-heading {
+  font-family: var(--font-serif);
+  color: var(--brown);
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  margin: 10px 0 14px;
+}
+
+.up-heading em,
+.up-heading span {
+  color: var(--primary);
+  font-style: italic;
+  font-weight: 500;
+}
+
+.up-subtitle {
+  color: var(--muted);
+  font-size: 15.5px;
+  line-height: 1.75;
+  margin: 0;
+}
+
+/* Shared Luxury Buttons */
+.up-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 13px 26px;
+  border-radius: 999px;
+  font-family: var(--font-sans);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.3px;
+  text-decoration: none;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: var(--up-transition);
+  white-space: nowrap;
+}
+
+.up-btn-primary {
+  background: var(--up-coffee-grad);
+  color: #FFF8EF;
+  border-color: rgba(214, 163, 84, 0.35);
+  box-shadow: 0 10px 24px rgba(59, 33, 20, 0.18);
+}
+
+.up-btn-primary:hover {
+  background: var(--up-gold-grad);
+  color: #FFFDF9;
+  transform: translateY(-2px);
+  box-shadow: 0 14px 30px rgba(184, 121, 50, 0.28);
+}
+
+html[data-theme="dark"] .up-btn-primary {
+  background: var(--up-gold-grad);
+  color: #1F140D;
+  border-color: transparent;
+}
+
+html[data-theme="dark"] .up-btn-primary:hover {
+  filter: brightness(1.06);
+  color: #18100A;
+}
+
+.up-btn-gold {
+  background: var(--up-gold-grad);
+  color: #FFFDF9;
+  box-shadow: 0 10px 24px rgba(184, 121, 50, 0.24);
+}
+
+.up-btn-gold:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 14px 32px rgba(184, 121, 50, 0.36);
+  filter: brightness(1.05);
+}
+
+.up-btn-outline {
+  background: var(--up-surface-glass);
+  color: var(--brown);
+  border: 1px solid var(--gold);
+}
+
+.up-btn-outline:hover {
+  background: var(--champagne);
+  border-color: var(--primary);
+  transform: translateY(-2px);
+}
+
+.up-btn-ivory {
+  background: #FFF8EF;
+  color: #3B2114;
+  border: 1px solid rgba(255, 248, 239, 0.6);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.18);
+}
+
+.up-btn-ivory:hover {
+  background: var(--gold);
+  color: #2A160B;
+  border-color: var(--gold);
+  transform: translateY(-2px);
+}
+
+/* Shared Luxury Card */
+.up-card {
+  background: var(--up-surface);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  box-shadow: var(--up-card-shadow);
+  transition: var(--up-transition);
+  overflow: hidden;
+}
+
+.up-card:hover {
+  transform: translateY(-6px);
+  border-color: var(--gold);
+  box-shadow: var(--up-card-shadow-hover);
+}
+
+/* Scroll Reveal Helper */
+.up-reveal {
+  opacity: 0;
+  transform: translateY(22px);
+  transition: opacity 0.7s ease, transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.up-reveal.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .up-reveal {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+}

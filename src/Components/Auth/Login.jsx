@@ -1,8 +1,8 @@
-
 import { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { login, setData } from "../../services/AuthService";
 import { toast } from "react-toastify";
+import { ArrowRight, Sparkles } from "lucide-react";
 
 export default function Login() {
   const [email, setEmail] = useState("");
@@ -22,12 +22,8 @@ export default function Login() {
         password,
       };
 
-      // Login API call - only once
       const res = await login(payload);
 
-      console.log("LOGIN RESPONSE:", res);
-
-      // Backend response check
       if (res?.success === true) {
         const user = res.data || {};
 
@@ -38,25 +34,17 @@ export default function Login() {
           email: user.email || res.email || email,
         };
 
-        // Token check
         if (!loginData.token) {
           toast.error("Login token not received");
           return;
         }
 
-        // Save login details
         setData(loginData);
 
-        // Admin
-        
-        // Admin
         if (loginData.userType === 1) {
           toast.success("Admin login successful!");
           nav("/admin", { replace: true });
-        }
-
-        // Customer / User
-        else if (loginData.userType === 2) {
+        } else if (loginData.userType === 2) {
           toast.success("User login successful!");
 
           const redirect = sessionStorage.getItem("bookingRedirect");
@@ -67,35 +55,20 @@ export default function Login() {
           } else {
             nav("/", { replace: true });
           }
-        }
-
-        // Student
-        else if (loginData.userType === 3) {
+        } else if (loginData.userType === 3) {
           toast.success("Student login successful!");
           nav("/", { replace: true });
-        }
-
-        // Beautician
-        else if (loginData.userType === 4) {
+        } else if (loginData.userType === 4) {
           toast.success("Beautician login successful!");
           nav("/beautician", { replace: true });
-        }
-
-        // Invalid role
-        else {
+        } else {
           toast.error("Invalid user type");
         }
-
-
-        
-
       } else {
         toast.error(res?.message || "Login failed");
       }
-
     } catch (error) {
       console.log("LOGIN ERROR:", error);
-      console.log("BACKEND ERROR:", error.response?.data);
 
       const errorMessage =
         error.response?.data?.message ||
@@ -107,7 +80,6 @@ export default function Login() {
           ? errorMessage.join(", ")
           : errorMessage
       );
-
     } finally {
       setLoading(false);
     }
@@ -115,305 +87,305 @@ export default function Login() {
 
   return (
     <>
-      <div className="bg-login-page">
-        <div className="bg-login-card">
-
-          {/* Left Image Section */}
-          <div className="bg-login-image">
-            <div className="bg-flower">✿</div>
+      <div className="elora-auth-page">
+        <div className="up-card elora-auth-card">
+          {/* LEFT EDITORIAL PANEL */}
+          <div className="elora-auth-visual">
+            <div className="elora-auth-badge">
+              <Sparkles size={20} />
+            </div>
 
             <h1>
-              Beauty <span>&</span> Glow
+              Elora <span>Beauty</span>
             </h1>
 
-            <p className="bg-tagline">
+            <p className="elora-auth-tagline">
               BEAUTY · CARE · CONFIDENCE
             </p>
 
-            <div className="bg-line"></div>
+            <div className="elora-auth-divider" />
 
             <h3>
-              Glow Today<br />
-              For A Brighter<br />
+              Glow Today
+              <br />
+              For A Brighter
+              <br />
               You Tomorrow
             </h3>
 
-            <p className="bg-selfcare">
+            <p className="elora-auth-quote">
               Self Care Is A Form Of Self Love ♡
             </p>
           </div>
 
-          {/* Login Form */}
-          <div className="bg-login-content">
-
-            <p className="bg-small-title">
-              WELCOME BACK
-            </p>
-
-            <h2>Welcome Back</h2>
-
-            <p className="bg-description">
-              Login to book your appointments, explore services and more.
+          {/* RIGHT FORM */}
+          <div className="elora-auth-content">
+            <span className="up-eyebrow">Welcome Back</span>
+            <h2>Sign In to Elora</h2>
+            <p className="elora-auth-desc">
+              Login to book your appointments, explore services, or access your
+              academy dashboard.
             </p>
 
             <form onSubmit={handleSubmit}>
+              <div className="elora-auth-field">
+                <label htmlFor="login-email">Email Address</label>
+                <input
+                  id="login-email"
+                  type="email"
+                  placeholder="Enter your email address"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  autoComplete="email"
+                  required
+                />
+              </div>
 
-              {/* Email */}
-              <input
-                type="email"
-                placeholder="Email address"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                autoComplete="email"
-                required
-              />
+              <div className="elora-auth-field">
+                <label htmlFor="login-password">Password</label>
+                <input
+                  id="login-password"
+                  type="password"
+                  placeholder="Enter your password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  autoComplete="current-password"
+                  required
+                />
+              </div>
 
-              {/* Password */}
-              <input
-                type="password"
-                placeholder="Password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                autoComplete="current-password"
-                required
-              />
-
-              {/* Login Options */}
-              <div className="bg-login-options">
-
+              <div className="elora-auth-options">
                 <label>
                   <input type="checkbox" />
                   Remember me
                 </label>
-
-                <Link to="/forgot-password">
-                  Forgot password?
-                </Link>
-
               </div>
 
-              {/* Login Button */}
               <button
-                className="bg-submit-btn"
+                className="up-btn up-btn-primary elora-auth-submit"
                 type="submit"
                 disabled={loading}
               >
-                {loading ? "Please Wait..." : "Login"}
-                <span>→</span>
+                <span>{loading ? "Please Wait..." : "Login"}</span>
+                <ArrowRight size={16} />
               </button>
-
             </form>
 
-            {/* Register Link */}
-            <p className="bg-switch">
-              Don't have an account?
-              <Link to="/register"> Register here</Link>
+            <p className="elora-auth-switch">
+              Don&apos;t have an account?{" "}
+              <Link to="/register">Register here</Link>
             </p>
-
           </div>
         </div>
       </div>
 
       <style>{`
-
-        .bg-login-page {
-          min-height: 100vh;
-          padding: 35px 18px;
+        .elora-auth-page {
+          min-height: 82vh;
+          padding: clamp(28px, 4vw, 56px) 18px;
           display: flex;
           justify-content: center;
           align-items: center;
-          background: #f3e9df;
-          font-family: Arial, sans-serif;
-          color: #35281f;
+          background: var(--up-hero-grad);
+          color: var(--text);
         }
 
-        .bg-login-card {
+        .elora-auth-card {
           width: 100%;
-          max-width: 1000px;
+          max-width: 980px;
           display: grid;
-          grid-template-columns: 0.85fr 1.15fr;
-          background: #fffaf4;
-          border-radius: 18px;
+          grid-template-columns: 0.88fr 1.12fr;
           overflow: hidden;
-          box-shadow: 0 15px 45px #513b281c;
         }
 
-        .bg-login-image {
-          min-height: 620px;
-          padding: 50px 30px;
+        .elora-auth-card:hover {
+          transform: none;
+        }
+
+        .elora-auth-visual {
+          min-height: 540px;
+          padding: 46px 32px;
           display: flex;
           flex-direction: column;
           align-items: center;
-          color: #fff8ed;
+          color: #FFF8EF;
           background:
-            linear-gradient(#29271966, #29271970),
-            url("https://images.unsplash.com/photo-1600334129128-685c5582fd35?auto=format&fit=crop&w=900&q=85")
-            center / cover;
+            linear-gradient(160deg, rgba(43, 23, 13, 0.78), rgba(77, 42, 23, 0.72)),
+            url("/images/imghome1.jpg") center / cover;
         }
 
-        .bg-flower {
+        .elora-auth-badge {
+          width: 48px;
+          height: 48px;
+          border-radius: 50%;
+          border: 1px solid rgba(214, 163, 84, 0.55);
+          background: rgba(214, 163, 84, 0.16);
+          color: #E4BA75;
+          display: grid;
+          place-items: center;
+          margin-bottom: 12px;
+        }
+
+        .elora-auth-visual h1 {
+          font-family: var(--font-serif);
           font-size: 38px;
-          color: #e5c795;
-        }
-
-        .bg-login-image h1 {
-          font: 400 38px Georgia, serif;
-          margin: 10px 0;
+          font-weight: 500;
+          margin: 6px 0;
           text-align: center;
         }
 
-        .bg-login-image h1 span {
-          color: #e5c795;
+        .elora-auth-visual h1 span {
+          color: #E4BA75;
+          font-style: italic;
         }
 
-        .bg-tagline {
-          font-size: 10px;
-          letter-spacing: 2px;
-          text-align: center;
+        .elora-auth-tagline {
+          font-size: 10.5px;
+          letter-spacing: 2.2px;
+          color: #EBD8C3;
+          margin: 0;
         }
 
-        .bg-line {
-          width: 60px;
+        .elora-auth-divider {
+          width: 58px;
           height: 1px;
-          background: #e5c795;
-          margin: 25px 0;
+          background: #E4BA75;
+          margin: 26px 0;
         }
 
-        .bg-login-image h3 {
+        .elora-auth-visual h3 {
           align-self: flex-start;
-          font: 400 23px/1.5 Georgia, serif;
-          margin-left: 5%;
+          font-family: var(--font-serif);
+          font-size: 25px;
+          font-weight: 400;
+          line-height: 1.45;
+          margin: 0 0 0 4%;
         }
 
-        .bg-selfcare {
+        .elora-auth-quote {
           margin-top: auto;
           align-self: flex-start;
-          font: italic 21px/1.5 Georgia, serif;
-          color: #f1d9b6;
+          margin-left: 4%;
+          font-family: var(--font-serif);
+          font-style: italic;
+          font-size: 19px;
+          color: #E4BA75;
         }
 
-        .bg-login-content {
-          padding: 65px 45px;
+        .elora-auth-content {
+          padding: clamp(28px, 4vw, 52px);
           align-self: center;
+          background: var(--up-surface);
         }
 
-        .bg-small-title {
-          color: #7b825f;
-          letter-spacing: 2px;
-          font-size: 11px;
+        .elora-auth-content h2 {
+          font-family: var(--font-serif);
+          color: var(--brown);
+          font-size: 34px;
+          font-weight: 600;
+          margin: 10px 0 8px;
         }
 
-        .bg-login-content h2 {
-          font: 400 38px Georgia, serif;
-          margin: 10px 0;
-          color: #30231b;
+        .elora-auth-desc {
+          color: var(--muted);
+          font-size: 14px;
+          line-height: 1.65;
+          margin: 0 0 26px;
         }
 
-        .bg-description {
-          color: #756b62;
-          line-height: 1.6;
-          margin-bottom: 28px;
-        }
-
-        .bg-login-content form {
+        .elora-auth-content form {
           display: flex;
           flex-direction: column;
-          gap: 15px;
+          gap: 16px;
         }
 
-        .bg-login-content form > input {
-          padding: 15px;
-          border: 1px solid #e0d2c4;
-          border-radius: 9px;
-          background: #fffaf5;
-          font-size: 14px;
-          outline: none;
-        }
-
-        .bg-login-content form > input:focus {
-          border-color: #6c7854;
-        }
-
-        .bg-login-options {
+        .elora-auth-field {
           display: flex;
-          justify-content: space-between;
-          align-items: center;
-          gap: 10px;
-          font-size: 12px;
-          margin: 4px 0 12px;
-        }
-
-        .bg-login-options label {
-          display: flex;
-          align-items: center;
+          flex-direction: column;
           gap: 6px;
         }
 
-        .bg-login-options input {
-          accent-color: #6c7854;
+        .elora-auth-field label {
+          font-size: 12.5px;
+          font-weight: 600;
+          color: var(--brown);
         }
 
-        .bg-login-options a,
-        .bg-switch a {
-          color: #596645;
+        .elora-auth-field input {
+          padding: 13px 15px;
+          border-radius: 10px;
+          border: 1px solid var(--border);
+          background: var(--up-input-bg);
+          color: var(--text);
+          font-size: 14px;
+          outline: none;
+          transition: border-color 0.25s ease;
         }
 
-        .bg-submit-btn {
-          padding: 15px;
-          border: none;
-          border-radius: 30px;
-          background: #6c7854;
-          color: white;
-          font: 18px Georgia, serif;
+        .elora-auth-field input:focus {
+          border-color: var(--gold);
+        }
+
+        .elora-auth-options {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          font-size: 13px;
+          color: var(--muted);
+        }
+
+        .elora-auth-options label {
+          display: flex;
+          align-items: center;
+          gap: 7px;
           cursor: pointer;
         }
 
-        .bg-submit-btn:hover {
-          background: #566442;
+        .elora-auth-options input {
+          accent-color: var(--primary);
         }
 
-        .bg-submit-btn:disabled {
-          opacity: 0.6;
-          cursor: not-allowed;
+        .elora-auth-submit {
+          width: 100%;
+          margin-top: 6px;
         }
 
-        .bg-submit-btn span {
-          margin-left: 8px;
-        }
-
-        .bg-switch {
-          margin-top: 35px;
+        .elora-auth-switch {
+          margin: 26px 0 0;
           text-align: center;
-          color: #756b62;
-          font-size: 13px;
+          color: var(--muted);
+          font-size: 13.5px;
         }
 
-        @media (max-width: 700px) {
+        .elora-auth-switch a {
+          color: var(--primary);
+          font-weight: 700;
+          text-decoration: none;
+        }
 
-          .bg-login-card {
+        .elora-auth-switch a:hover {
+          text-decoration: underline;
+        }
+
+        @media (max-width: 760px) {
+          .elora-auth-card {
             grid-template-columns: 1fr;
           }
 
-          .bg-login-image {
-            min-height: 250px;
-            padding: 25px;
+          .elora-auth-visual {
+            min-height: 220px;
+            padding: 28px 20px;
           }
 
-          .bg-login-image h3,
-          .bg-selfcare {
+          .elora-auth-visual h3,
+          .elora-auth-quote {
             display: none;
           }
 
-          .bg-line {
-            margin: 12px;
+          .elora-auth-divider {
+            margin: 14px 0 0;
           }
-
-          .bg-login-content {
-            padding: 35px 24px;
-          }
-
         }
-
       `}</style>
     </>
   );
