@@ -26,6 +26,11 @@ export default function AdminHeader({ onMenuClick }) {
     localStorage.getItem("email") || ""
   );
 
+  const displayName =
+    adminName.trim().toLowerCase() === "admin"
+      ? "Sumiti & Loveleen"
+      : adminName;
+
   useEffect(() => {
     const updateProfile = () => {
       setAdminName(localStorage.getItem("name") || "Administrator");
@@ -41,7 +46,27 @@ export default function AdminHeader({ onMenuClick }) {
     };
   }, []);
 
-  const initial = adminName.trim().charAt(0).toUpperCase() || "A";
+  const initial = displayName.trim().charAt(0).toUpperCase() || "A";
+
+  const handleSearchSubmit = (e) => {
+    e.preventDefault();
+    const q = search.trim().toLowerCase();
+    if (!q) return;
+    const routes = [
+      { keys: ["service", "facial", "hair", "bridal", "makeup"], to: "/admin/services" },
+      { keys: ["course", "academy", "training"], to: "/admin/courses" },
+      { keys: ["categor", "tag"], to: "/admin/categories" },
+      { keys: ["appoint", "booking", "schedule"], to: "/admin/appointments" },
+      { keys: ["beautician", "instructor", "trainer", "staff"], to: "/admin/beauticians" },
+      { keys: ["student"], to: "/admin/students" },
+      { keys: ["user", "customer", "client"], to: "/admin/users" },
+      { keys: ["pay", "bill", "fee", "revenue"], to: "/admin/payments" },
+      { keys: ["enquir", "message", "contact"], to: "/admin/enquiries" },
+      { keys: ["profile", "account", "password"], to: "/admin/profile" },
+    ];
+    const match = routes.find((r) => r.keys.some((k) => q.includes(k)));
+    navigate(match ? match.to : "/admin/appointments");
+  };
 
   const handleLogout = () => {
     localStorage.removeItem("token");
@@ -72,11 +97,11 @@ export default function AdminHeader({ onMenuClick }) {
           </div>
         </div>
 
-        <div className="header-search">
+        <form className="header-search" onSubmit={handleSearchSubmit}>
           <Search size={17} />
           <input
             type="text"
-            placeholder="Search services, users..."
+            placeholder="Jump to services, courses, users..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
@@ -89,7 +114,7 @@ export default function AdminHeader({ onMenuClick }) {
               <X size={15} />
             </button>
           )}
-        </div>
+        </form>
 
         <div className="header-actions">
           <div className="header-popover-wrap">
@@ -138,8 +163,8 @@ export default function AdminHeader({ onMenuClick }) {
               <span className="header-avatar">{initial}</span>
 
               <span className="header-profile-text">
-                <strong>{adminName}</strong>
-                <small>Administrator</small>
+                <strong>{displayName}</strong>
+                <small>Elora Executive</small>
               </span>
 
               <ChevronDown
@@ -153,15 +178,23 @@ export default function AdminHeader({ onMenuClick }) {
                 <div className="profile-popover-top">
                   <span className="profile-large-avatar">{initial}</span>
                   <div>
-                    <strong>{adminName}</strong>
+                    <strong>{displayName}</strong>
                     <small>{adminEmail || "Admin account"}</small>
                   </div>
                 </div>
 
-                <div className="profile-role">
+                <button
+                  type="button"
+                  className="profile-role"
+                  style={{ width: "100%", border: 0, background: "transparent", cursor: "pointer", textAlign: "left" }}
+                  onClick={() => {
+                    setProfileOpen(false);
+                    navigate("/admin/profile");
+                  }}
+                >
                   <UserRound size={15} />
-                  Salon Administrator
-                </div>
+                  My Profile & Settings
+                </button>
 
                 <button
                   type="button"

@@ -53,7 +53,16 @@ export default function CourseDetails() {
 }
 
 if (!course) {
-  return <h2>course Not Found</h2>;
+  return (
+    <div className="course-details-message" style={{ minHeight: "65vh", display: "grid", placeItems: "center", padding: "60px 20px", background: "#F8F3EB", color: "#574438" }}>
+      <div>
+        <h2 style={{ fontFamily: "var(--font-serif)", fontWeight: 500, marginBottom: "14px" }}>Course Not Found</h2>
+        <Link to="/beauty" style={{ color: "#B89462", fontWeight: 600, textDecoration: "none" }}>
+          ← Return to Beauty Academy
+        </Link>
+      </div>
+    </div>
+  );
 }
        
 
@@ -74,7 +83,7 @@ if (!course) {
         <div className="course-details-content">
 
           <span className="course-details-label">
-            BEAUTY & GLOW ACADEMY
+            ELORA BEAUTY ACADEMY
           </span>
 
           <h1>{course.courseName}</h1>
@@ -128,7 +137,7 @@ if (!course) {
           min-height: 80vh;
           padding: 70px 6%;
           background: linear-gradient(135deg, #F8F3EB, #F4E9D8);
-          font-family: Arial, sans-serif;
+          font-family: var(--font-sans);
           color: var(--brown);
         }
 
@@ -170,7 +179,7 @@ if (!course) {
         }
 
         .course-details-content h1 {
-          font-family: Georgia, serif;
+          font-family: var(--font-serif);
           font-size: clamp(32px, 4vw, 48px);
           font-weight: 500;
           margin: 18px 0;

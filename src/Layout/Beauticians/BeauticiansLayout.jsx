@@ -44,8 +44,8 @@ export default function BeauticianLayout() {
         .beautician-layout {
           min-height: 100vh;
           display: flex;
-          background: #f7f3ed;
-          font-family: Arial, sans-serif;
+          background: var(--elora-cream, #f8f3eb);
+          font-family: var(--font-sans);
         }
 
         .beautician-main {
@@ -67,7 +67,7 @@ export default function BeauticianLayout() {
         }
 
         .beautician-title {
-          font: 400 30px Georgia, serif;
+          font: 500 30px var(--font-serif);
           color: #654735;
           margin: 0 0 8px;
         }

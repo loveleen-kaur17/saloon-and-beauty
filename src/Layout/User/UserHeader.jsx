@@ -5,6 +5,7 @@ import {
   useLocation,
   useNavigate
 } from "react-router-dom";
+import { User } from "lucide-react";
 
 import { getmyprofile } from "../../services/AuthService";
 
@@ -14,7 +15,6 @@ export default function UserHeader() {
 
   const [menuOpen, setMenuOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
-  const [coursesOpen, setCoursesOpen] = useState(false);
   const [profile, setProfile] = useState(null);
   const [scrolled, setScrolled] = useState(false);
 
@@ -121,7 +121,6 @@ const toggleTheme = () => {
   useEffect(() => {
     setMenuOpen(false);
     setProfileOpen(false);
-    setCoursesOpen(false);
   }, [location.pathname, location.hash]);
 
   // HEADER SCROLL EFFECT
@@ -157,7 +156,6 @@ const toggleTheme = () => {
 
   const closeMenu = () => {
     setMenuOpen(false);
-    setCoursesOpen(false);
   };
 
   // USER ROLE
@@ -168,27 +166,27 @@ const toggleTheme = () => {
   // ROLE BASED PROFILE MENU
   const profileMenus = {
     1: [
-      { name: "My Profile", path: "/profile" },
+      { name: "My Profile", path: "/admin/profile" },
       { name: "Admin Dashboard", path: "/admin" }
     ],
 
     2: [
       { name: "My Profile", path: "/userprofile" },
-      { name: "My Appointments", path: "/my-appointments" },
-      { name: "My Beautician", path: "/my-beautician" }
+      { name: "Book Appointment", path: "/services" }
     ],
 
     3: [
-      { name: "My Profile", path: "/profile" },
-      { name: "My Courses", path: "/my-courses" },
-      { name: "My Enrollments", path: "/my-enrollments" },
-      { name: "My Trainer", path: "/my-trainer" }
+      { name: "My Profile", path: "/student/profile" },
+      { name: "Student Dashboard", path: "/student/dashboard" },
+      { name: "My Courses", path: "/student/courses" },
+      { name: "My Trainer", path: "/student/trainer" }
     ],
 
     4: [
-      { name: "My Profile", path: "/profile" },
-      { name: "My Appointments", path: "/my-appointments" },
-      { name: "My Students", path: "/my-students" }
+      { name: "My Profile", path: "/beautician/profile" },
+      { name: "Beautician Dashboard", path: "/beautician" },
+      { name: "My Appointments", path: "/beautician/appointments" },
+      { name: "My Clients", path: "/beautician/clients" }
     ]
   };
 
@@ -209,7 +207,9 @@ const toggleTheme = () => {
           className="elora-profile-image"
         />
       ) : (
-        <span className="elora-profile-icon">♙</span>
+        <span className="elora-profile-icon" style={{ display: "inline-flex", alignItems: "center", justifyContent: "center" }}>
+          <User size={18} strokeWidth={1.8} />
+        </span>
       )}
     </button>
   );

@@ -6,26 +6,33 @@ import { ArrowUpRight, Sparkles, Star } from "lucide-react";
 
 function HeroSection() {
   useEffect(() => {
+    const prefersReduced =
+      typeof window !== "undefined" &&
+      window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
+    if (prefersReduced) return undefined;
+
     const ctx = gsap.context(() => {
       gsap.from(".hero-content > *", {
-        y: 35,
+        y: 30,
         opacity: 0,
-        duration: 1,
-        stagger: 0.15,
-        ease: "power3.out"
+        duration: 0.9,
+        stagger: 0.13,
+        ease: "power3.out",
+        clearProps: "transform,opacity"
       });
 
       gsap.from(".hero-image", {
-        scale: 0.9,
+        scale: 0.94,
         opacity: 0,
-        duration: 1.2,
-        stagger: 0.2,
-        ease: "power3.out"
+        duration: 1.05,
+        stagger: 0.16,
+        ease: "power3.out",
+        clearProps: "transform,opacity"
       });
 
       gsap.to(".hero-float", {
-        y: -12,
-        duration: 2.5,
+        y: -10,
+        duration: 2.6,
         repeat: -1,
         yoyo: true,
         ease: "sine.inOut"
@@ -61,6 +68,18 @@ function HeroSection() {
             <div className="hero-buttons">
               <Link to="/services" className="hero-btn primary-btn">
                 Explore Services
+                <ArrowUpRight size={18} />
+              </Link>
+              <Link
+                to="/beauty"
+                className="hero-btn"
+                style={{
+                  border: "1px solid #C6A36D",
+                  color: "#574438",
+                  background: "rgba(255, 250, 243, 0.72)",
+                }}
+              >
+                Beauty Academy
                 <ArrowUpRight size={18} />
               </Link>
             </div>

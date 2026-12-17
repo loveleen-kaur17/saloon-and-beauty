@@ -1,10 +1,14 @@
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import axios from "axios";
+import { useScrollReveal } from "../../utils/scrollReveal";
 
 export default function CustomerReviews() {
   const [reviews, setReviews] = useState([]);
   const [loading, setLoading] = useState(true);
+  const sectionRef = useRef(null);
+
+  useScrollReveal(sectionRef, ".glow-review-card", [reviews.length, loading]);
 
   useEffect(() => {
     const fetchReviews = async () => {
@@ -42,7 +46,7 @@ export default function CustomerReviews() {
           padding: 90px 7%;
           background: #f5eee3;
           color: #49372e;
-          font-family: Arial, sans-serif;
+          font-family: var(--font-sans);
         }
 
         .glow-reviews-heading {
@@ -60,7 +64,7 @@ export default function CustomerReviews() {
 
         .glow-reviews-heading h2 {
           margin: 16px 0;
-          font-family: Georgia, serif;
+          font-family: var(--font-serif);
           font-size: clamp(32px, 4vw, 46px);
           font-weight: normal;
         }
@@ -145,7 +149,7 @@ export default function CustomerReviews() {
         }
       `}</style>
 
-      <section className="glow-reviews" id="reviews">
+      <section className="glow-reviews" id="reviews" ref={sectionRef}>
         <div className="glow-reviews-heading">
           <p className="eyebrow">KIND WORDS</p>
 
@@ -154,8 +158,8 @@ export default function CustomerReviews() {
           </h2>
 
           <p>
-            Discover feedback shared by our customers about
-            their Beauty & Glow experience.
+            Discover feedback shared by our clients about
+            their Elora Beauty Academy experience.
           </p>
         </div>
 
@@ -202,7 +206,7 @@ export default function CustomerReviews() {
                   </div>
 
                   <div className="glow-review-label">
-                    BEAUTY & GLOW CUSTOMER
+                    ELORA BEAUTY CLIENT
                   </div>
                 </article>
               );

@@ -105,7 +105,7 @@ export default function App() {
 
           <Route path="about" element={<AboutSection />} />
 
-          <Route path="profile" element={<AdminProfile />} />
+          <Route path="profile" element={<UserProfile />} />
 
           <Route path="beauty" element={<BeautyAcademy />} />
 
@@ -118,6 +118,11 @@ export default function App() {
           <Route path="contact" element={<ContactUs />} />
 
           <Route path="services" element={<Services />} />
+
+          <Route
+            path="bookappointment"
+            element={<BookAppointment />}
+          />
 
           <Route
             path="bookappointment/:id"
@@ -171,6 +176,8 @@ export default function App() {
           <Route path="students" element={<ManageStudents />} />
 
           <Route path="enquiries" element={<ManageEnquiries />} />
+
+          <Route path="profile" element={<AdminProfile />} />
 
 
           {/* ADD ROUTES */}

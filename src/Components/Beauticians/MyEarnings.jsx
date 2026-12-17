@@ -1,6 +1,8 @@
 
 import { useEffect, useState } from "react";
+import { RefreshCw } from "lucide-react";
 import { getMyAppointments } from "../../services/BeauticianService";
+import Pagination from "../Common/Pagination";
 
 export default function MyEarnings() {
   const [appointments, setAppointments] = useState([]);
@@ -9,6 +11,8 @@ export default function MyEarnings() {
   );
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [page, setPage] = useState(1);
+  const pageSize = 8;
 
   useEffect(() => {
     fetchEarnings();
@@ -46,8 +50,18 @@ export default function MyEarnings() {
 
   const getAmount = (item) => {
     return Number(
-      item.serviceId?.servicePrice ?? item.servicePrice ?? 0
+      item.servicePrice ?? item.serviceId?.price ?? item.serviceId?.servicePrice ?? 0
     ) || 0;
+  };
+
+  const toDateKey = (value) => {
+    if (!value) return "";
+    if (typeof value === "string" && /^\d{4}-\d{2}-\d{2}/.test(value)) {
+      return value.slice(0, 10);
+    }
+    const parsed = new Date(value);
+    if (Number.isNaN(parsed.getTime())) return "";
+    return parsed.toISOString().slice(0, 10);
   };
 
   const totalEarnings = completedAppointments.reduce(
@@ -55,19 +69,25 @@ export default function MyEarnings() {
     0
   );
 
-  const today = new Date().toISOString().split("T")[0];
+  const today = toDateKey(new Date());
 
   const todayEarnings = completedAppointments
-    .filter((item) => {
-      if (!item.date) return false;
-      return new Date(item.date).toISOString().split("T")[0] === today;
-    })
+    .filter((item) => toDateKey(item.date) === today)
     .reduce((total, item) => total + getAmount(item), 0);
 
   const monthlyAppointments = completedAppointments.filter((item) => {
-    if (!item.date) return false;
-    return new Date(item.date).toISOString().slice(0, 7) === selectedMonth;
+    const key = toDateKey(item.date);
+    return key.slice(0, 7) === selectedMonth;
   });
+
+  useEffect(() => {
+    setPage(1);
+  }, [selectedMonth]);
+
+  const sortedMonthly = [...monthlyAppointments].sort(
+    (a, b) => new Date(b.date || 0) - new Date(a.date || 0)
+  );
+  const paginatedMonthly = sortedMonthly.slice((page - 1) * pageSize, page * pageSize);
 
   const monthlyEarnings = monthlyAppointments.reduce(
     (total, item) => total + getAmount(item),
@@ -302,8 +322,8 @@ export default function MyEarnings() {
             </p>
           </div>
 
-          <button className="me-refresh" onClick={fetchEarnings}>
-            Refresh Earnings
+          <button type="button" className="me-refresh" onClick={fetchEarnings} style={{ display: "inline-flex", alignItems: "center", gap: "7px" }}>
+            <RefreshCw size={15} /> Refresh Earnings
           </button>
         </div>
 
@@ -403,13 +423,8 @@ export default function MyEarnings() {
               </thead>
 
               <tbody>
-                {monthlyAppointments.length > 0 ? (
-                  [...monthlyAppointments]
-                    .sort(
-                      (a, b) =>
-                        new Date(b.date) - new Date(a.date)
-                    )
-                    .map((item) => (
+                {paginatedMonthly.length > 0 ? (
+                  paginatedMonthly.map((item) => (
                       <tr key={item._id}>
                         <td>
                           {item.userId?.name || item.name || "Customer"}
@@ -440,6 +455,14 @@ export default function MyEarnings() {
               </tbody>
             </table>
           </div>
+
+          <Pagination
+            totalItems={sortedMonthly.length}
+            pageSize={pageSize}
+            currentPage={page}
+            onPageChange={setPage}
+            label="records"
+          />
 
           <p className="me-note">
             Earnings are calculated using the service price of completed

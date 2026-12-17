@@ -116,6 +116,8 @@ const handleUpdate = async (e) => {
     const res = await updateBeauticianProfile(formData);
 
     if (res.data.success) {
+      localStorage.setItem("name", profile.name);
+      window.dispatchEvent(new Event("authChanged"));
       setMessage("Profile updated successfully!");
       setImage(null);
       await fetchProfile();
@@ -209,11 +211,13 @@ const handleUpdate = async (e) => {
         .mp-page {
           width: 100%;
           color: #574438;
+          font-family: var(--font-sans);
         }
 
         .mp-heading {
-          font-family: Georgia, serif;
-          font-size: 27px;
+          font-family: var(--font-serif);
+          font-weight: 500;
+          font-size: 29px;
           margin: 0 0 8px;
         }
 
@@ -350,8 +354,9 @@ const handleUpdate = async (e) => {
         }
 
         .mp-message {
-          background: #edf6ed;
-          color: #326b3a;
+          background: #f2e8d4;
+          color: #6e4e1e;
+          border: 1px solid rgba(184, 148, 98, 0.3);
           padding: 11px 14px;
           border-radius: 6px;
           font-size: 13px;

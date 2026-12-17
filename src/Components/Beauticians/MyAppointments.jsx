@@ -1,17 +1,24 @@
 
 import { useEffect, useState } from "react";
+import { Eye, RefreshCw, Search, Check, X, CheckCircle2 } from "lucide-react";
 import {
   getMyAppointments,
   updateAppointmentStatus,
 } from "../../services/BeauticianService";
+import Pagination from "../Common/Pagination";
 
 export default function MyAppointments() {
   const [appointments, setAppointments] = useState([]);
   const [loading, setLoading] = useState(true);
   const [updatingId, setUpdatingId] = useState(null);
   const [filter, setFilter] = useState("All");
+  const [search, setSearch] = useState("");
+  const [selectedAppointment, setSelectedAppointment] = useState(null);
+  const [confirmAction, setConfirmAction] = useState(null);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+  const [page, setPage] = useState(1);
+  const pageSize = 8;
 
   useEffect(() => {
     fetchAppointments();
@@ -45,50 +52,56 @@ export default function MyAppointments() {
   };
 
   // Update Appointment Status
-  
+  const handleStatus = async (id, status) => {
+    try {
+      setUpdatingId(id);
+      setMessage("");
+      setError("");
 
-const handleStatus = async (id, status) => {
-  if (status === "Completed") {
-    const confirmComplete = window.confirm(
-      "Are you sure you want to mark this appointment as Completed?"
-    );
+      const res = await updateAppointmentStatus({
+        appointmentId: id,
+        status: status,
+      });
 
-    if (!confirmComplete) {
-      return;
+      if (res.data.success) {
+        setMessage(`Appointment marked as ${status}.`);
+        setConfirmAction(null);
+        if (selectedAppointment?._id === id) {
+          setSelectedAppointment((prev) => ({ ...prev, status }));
+        }
+        await fetchAppointments();
+      } else {
+        setError(res.data.message || "Unable to update appointment.");
+      }
+    } catch (err) {
+      setError(
+        err.response?.data?.message || "Something went wrong!"
+      );
+    } finally {
+      setUpdatingId(null);
     }
-  }
+  };
 
-  try {
-    setUpdatingId(id);
-    setMessage("");
+  // Filter & Search Appointments
+  const filteredAppointments = appointments.filter((item) => {
+    const matchesFilter = filter === "All" || item.status === filter;
+    const q = search.trim().toLowerCase();
+    const matchesSearch =
+      !q ||
+      (item.userId?.name || item.name || "").toLowerCase().includes(q) ||
+      String(item.phone || "").includes(q) ||
+      (item.serviceId?.serviceName || item.serviceName || "").toLowerCase().includes(q);
+    return matchesFilter && matchesSearch;
+  });
 
-    const res = await updateAppointmentStatus({
-      appointmentId: id,
-      status: status,
-    });
+  useEffect(() => {
+    setPage(1);
+  }, [filter, search]);
 
-    if (res.data.success) {
-      setMessage("Appointment status updated successfully!");
-      getAppointments();
-    } else {
-      setMessage(res.data.message || "Unable to update appointment.");
-    }
-  } catch (error) {
-    setMessage(
-      error.response?.data?.message || "Something went wrong!"
-    );
-  } finally {
-    setUpdatingId(null);
-  }
-};
-
-
-
-  // Filter Appointments
-  const filteredAppointments =
-    filter === "All"
-      ? appointments
-      : appointments.filter((item) => item.status === filter);
+  const paginatedAppointments = filteredAppointments.slice(
+    (page - 1) * pageSize,
+    page * pageSize
+  );
 
   const filters = [
     "All",
@@ -105,6 +118,7 @@ const handleStatus = async (id, status) => {
         .myappointment-page {
           width: 100%;
           color: #574438;
+          font-family: var(--font-sans);
         }
 
         .myappointment-header {
@@ -112,16 +126,16 @@ const handleStatus = async (id, status) => {
           justify-content: space-between;
           align-items: center;
           gap: 15px;
-          margin-bottom: 25px;
+          margin-bottom: 22px;
           flex-wrap: wrap;
         }
 
         .myappointment-title {
-          font-family: Georgia, serif;
-          font-size: 27px;
-          font-weight: 600;
+          font-family: var(--font-serif);
+          font-size: 29px;
+          font-weight: 500;
           color: #574438;
-          margin: 0 0 8px;
+          margin: 0 0 6px;
         }
 
         .myappointment-subtitle {
@@ -131,14 +145,18 @@ const handleStatus = async (id, status) => {
         }
 
         .myappointment-refresh {
+          display: inline-flex;
+          align-items: center;
+          gap: 7px;
           background: #574438;
-          color: white;
+          color: #fffaf3;
           border: none;
-          padding: 11px 19px;
-          border-radius: 7px;
+          padding: 10px 18px;
+          border-radius: 9px;
           cursor: pointer;
           font-size: 13px;
-          transition: 0.3s;
+          font-weight: 600;
+          transition: 0.25s;
         }
 
         .myappointment-refresh:hover {
@@ -181,13 +199,47 @@ const handleStatus = async (id, status) => {
         }
 
         .myappointment-success {
-          background: #e8f3e8;
-          color: #35613b;
+          background: #f2e8d4;
+          color: #6e4e1e;
+          border: 1px solid rgba(184, 148, 98, 0.3);
         }
 
         .myappointment-error {
-          background: #fff0ed;
-          color: #a33c32;
+          background: #f7e6e1;
+          color: #8e3b2e;
+          border: 1px solid rgba(142, 59, 46, 0.22);
+        }
+
+        .myappointment-toolbar {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          gap: 14px;
+          flex-wrap: wrap;
+          margin-bottom: 18px;
+        }
+
+        .myappointment-search-box {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          padding: 0 13px;
+          height: 40px;
+          width: 280px;
+          max-width: 100%;
+          border: 1px solid #e4d8ca;
+          border-radius: 999px;
+          background: #fffcf7;
+          color: #a77b43;
+        }
+
+        .myappointment-search-box input {
+          flex: 1;
+          border: 0;
+          outline: 0;
+          background: transparent;
+          color: #49372e;
+          font-size: 13px;
         }
 
         .myappointment-table-card {
@@ -240,24 +292,24 @@ const handleStatus = async (id, status) => {
         }
 
         .myappointment-status.pending {
-          background: #fff0d5;
-          color: #92651d;
+          background: #fcf3dc;
+          color: #8c621c;
         }
 
         .myappointment-status.approved {
-          background: #e5efe5;
-          color: #35613b;
+          background: #f2e8d4;
+          color: #6e4e1e;
         }
 
         .myappointment-status.completed {
-          background: #e5efe5;
-          color: #35613b;
+          background: #e8dccb;
+          color: #49372e;
         }
 
         .myappointment-status.rejected,
         .myappointment-status.cancelled {
-          background: #f8e5e2;
-          color: #a33c32;
+          background: #f7e6e1;
+          color: #8e3b2e;
         }
 
         .myappointment-actions {
@@ -268,13 +320,16 @@ const handleStatus = async (id, status) => {
         }
 
         .myappointment-btn {
+          display: inline-flex;
+          align-items: center;
+          gap: 5px;
           border: none;
-          padding: 8px 11px;
-          border-radius: 5px;
+          padding: 7px 11px;
+          border-radius: 7px;
           cursor: pointer;
-          font-size: 11px;
+          font-size: 11.5px;
           font-weight: 600;
-          transition: 0.3s;
+          transition: 0.2s;
           white-space: nowrap;
         }
 
@@ -283,22 +338,31 @@ const handleStatus = async (id, status) => {
           cursor: not-allowed;
         }
 
+        .myappointment-view {
+          background: #f5e8d8;
+          color: #574438;
+        }
+
+        .myappointment-view:hover {
+          background: #ead5bc;
+        }
+
         .myappointment-approve {
-          background: #e5efe5;
-          color: #35613b;
+          background: #f2e5cf;
+          color: #6b4b1e;
         }
 
         .myappointment-approve:hover {
-          background: #d2e5d2;
+          background: #e5d0ab;
         }
 
         .myappointment-reject {
-          background: #f8e5e2;
-          color: #a33c32;
+          background: #f7e6e1;
+          color: #8e3b2e;
         }
 
         .myappointment-reject:hover {
-          background: #f1d4cf;
+          background: #efd3cb;
         }
 
         .myappointment-complete {
@@ -353,11 +417,12 @@ const handleStatus = async (id, status) => {
           </div>
 
           <button
+            type="button"
             className="myappointment-refresh"
             onClick={fetchAppointments}
             disabled={loading}
           >
-            ↻ Refresh
+            <RefreshCw size={15} /> Refresh
           </button>
         </div>
 
@@ -374,19 +439,32 @@ const handleStatus = async (id, status) => {
           </div>
         )}
 
-        {/* Filters */}
-        <div className="myappointment-filters">
-          {filters.map((status) => (
-            <button
-              key={status}
-              className={`myappointment-filter ${
-                filter === status ? "active" : ""
-              }`}
-              onClick={() => setFilter(status)}
-            >
-              {status}
-            </button>
-          ))}
+        {/* Filters & Search */}
+        <div className="myappointment-toolbar">
+          <div className="myappointment-filters" style={{ marginBottom: 0 }}>
+            {filters.map((status) => (
+              <button
+                type="button"
+                key={status}
+                className={`myappointment-filter ${
+                  filter === status ? "active" : ""
+                }`}
+                onClick={() => setFilter(status)}
+              >
+                {status}
+              </button>
+            ))}
+          </div>
+
+          <div className="myappointment-search-box">
+            <Search size={15} />
+            <input
+              type="text"
+              placeholder="Search client, phone or service..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+          </div>
         </div>
 
         {/* Appointment Table */}
@@ -413,8 +491,8 @@ const handleStatus = async (id, status) => {
                 </thead>
 
                 <tbody>
-                  {filteredAppointments.length > 0 ? (
-                    filteredAppointments.map((item) => (
+                  {paginatedAppointments.length > 0 ? (
+                    paginatedAppointments.map((item) => (
                       <tr key={item._id}>
 
                         <td>
@@ -447,47 +525,53 @@ const handleStatus = async (id, status) => {
 
                         <td>
                           <div className="myappointment-actions">
+                            <button
+                              type="button"
+                              className="myappointment-btn myappointment-view"
+                              onClick={() => setSelectedAppointment(item)}
+                              title="View details"
+                            >
+                              <Eye size={13} /> View
+                            </button>
 
                             {item.status === "Pending" && (
                               <>
                                 <button
+                                  type="button"
                                   className="myappointment-btn myappointment-approve"
                                   disabled={updatingId === item._id}
                                   onClick={() =>
-                                    handleStatus(item, "Approved")
+                                    handleStatus(item._id, "Approved")
                                   }
                                 >
-                                  Approve
+                                  <Check size={13} /> Approve
                                 </button>
 
                                 <button
+                                  type="button"
                                   className="myappointment-btn myappointment-reject"
                                   disabled={updatingId === item._id}
                                   onClick={() =>
-                                    handleStatus(item, "Rejected")
+                                    setConfirmAction({ item, status: "Rejected" })
                                   }
                                 >
-                                  Reject
+                                  <X size={13} /> Reject
                                 </button>
                               </>
                             )}
 
                             {item.status === "Approved" && (
                               <button
+                                type="button"
                                 className="myappointment-btn myappointment-complete"
                                 disabled={updatingId === item._id}
                                 onClick={() =>
-                                  handleStatus(item._id, "Completed")
+                                  setConfirmAction({ item, status: "Completed" })
                                 }
                               >
-                                Complete
+                                <CheckCircle2 size={13} /> Complete
                               </button>
                             )}
-
-                            {["Completed", "Rejected", "Cancelled"].includes(
-                              item.status
-                            ) && <span>—</span>}
-
                           </div>
                         </td>
 
@@ -509,7 +593,122 @@ const handleStatus = async (id, status) => {
             </div>
           )}
 
+          <Pagination
+            totalItems={filteredAppointments.length}
+            pageSize={pageSize}
+            currentPage={page}
+            onPageChange={setPage}
+            label="appointments"
+          />
+
         </div>
+
+        {/* Appointment Detail Modal */}
+        {selectedAppointment && (
+          <div
+            className="elora-modal-backdrop"
+            onClick={() => setSelectedAppointment(null)}
+          >
+            <div
+              className="elora-modal-box"
+              style={{ maxWidth: "460px", padding: "24px" }}
+              onClick={(e) => e.stopPropagation()}
+            >
+              <h3 style={{ margin: "0 0 14px", fontFamily: "var(--font-serif)", fontSize: "22px", color: "#49372e" }}>
+                Appointment Details
+              </h3>
+              <div style={{ display: "flex", flexDirection: "column", gap: "10px", fontSize: "13.5px", color: "#574438" }}>
+                <div><strong>Client:</strong> {selectedAppointment.userId?.name || selectedAppointment.name || "Customer"}</div>
+                <div><strong>Phone:</strong> {selectedAppointment.phone || selectedAppointment.userId?.phone || "N/A"}</div>
+                <div><strong>Email:</strong> {selectedAppointment.userId?.email || "N/A"}</div>
+                <div><strong>Service:</strong> {selectedAppointment.serviceId?.serviceName || selectedAppointment.serviceName || "Service"}</div>
+                <div><strong>Price:</strong> ₹{Number(selectedAppointment.servicePrice ?? selectedAppointment.serviceId?.price ?? 0).toLocaleString("en-IN")}</div>
+                <div><strong>Date & Time:</strong> {selectedAppointment.date || "N/A"} at {selectedAppointment.time || "N/A"}</div>
+                <div><strong>Status:</strong> {selectedAppointment.status || "Pending"}</div>
+              </div>
+              <div style={{ display: "flex", justifyContent: "flex-end", gap: "10px", marginTop: "20px", flexWrap: "wrap" }}>
+                {selectedAppointment.status === "Pending" && (
+                  <>
+                    <button
+                      type="button"
+                      className="myappointment-btn myappointment-approve"
+                      disabled={updatingId === selectedAppointment._id}
+                      onClick={() => handleStatus(selectedAppointment._id, "Approved")}
+                    >
+                      Approve
+                    </button>
+                    <button
+                      type="button"
+                      className="myappointment-btn myappointment-reject"
+                      disabled={updatingId === selectedAppointment._id}
+                      onClick={() => setConfirmAction({ item: selectedAppointment, status: "Rejected" })}
+                    >
+                      Reject
+                    </button>
+                  </>
+                )}
+                {selectedAppointment.status === "Approved" && (
+                  <button
+                    type="button"
+                    className="myappointment-btn myappointment-complete"
+                    disabled={updatingId === selectedAppointment._id}
+                    onClick={() => setConfirmAction({ item: selectedAppointment, status: "Completed" })}
+                  >
+                    Mark Completed
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className="myappointment-refresh"
+                  onClick={() => setSelectedAppointment(null)}
+                >
+                  Close
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Confirm Action Modal */}
+        {confirmAction && (
+          <div
+            className="elora-modal-backdrop"
+            onClick={() => !updatingId && setConfirmAction(null)}
+          >
+            <div
+              className="elora-modal-box"
+              style={{ maxWidth: "390px", padding: "24px", textAlign: "center" }}
+              onClick={(e) => e.stopPropagation()}
+            >
+              <h3 style={{ margin: "0 0 10px", fontFamily: "var(--font-serif)", fontSize: "21px", color: "#49372e" }}>
+                {confirmAction.status === "Completed" ? "Complete Appointment?" : "Reject Appointment?"}
+              </h3>
+              <p style={{ margin: "0 0 20px", fontSize: "13.5px", color: "#817060", lineHeight: 1.6 }}>
+                Confirm marking the booking for{" "}
+                <strong>{confirmAction.item.userId?.name || confirmAction.item.name || "this client"}</strong>{" "}
+                as <strong>{confirmAction.status}</strong>?
+              </p>
+              <div style={{ display: "flex", justifyContent: "center", gap: "10px" }}>
+                <button
+                  type="button"
+                  className="myappointment-btn myappointment-view"
+                  disabled={updatingId === confirmAction.item._id}
+                  onClick={() => setConfirmAction(null)}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  className={`myappointment-btn ${confirmAction.status === "Rejected" ? "myappointment-reject" : "myappointment-complete"}`}
+                  disabled={updatingId === confirmAction.item._id}
+                  onClick={() => handleStatus(confirmAction.item._id, confirmAction.status)}
+                >
+                  {updatingId === confirmAction.item._id ? "Updating..." : `Yes, ${confirmAction.status}`}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     </>
   );

@@ -1,21 +1,38 @@
 
+import { useEffect, useState } from "react";
+import { Menu } from "lucide-react";
+
 export default function BeauticianHeader({ setSidebarOpen }) {
-  const name = localStorage.getItem("name") || "Beautician";
+  const [name, setName] = useState(localStorage.getItem("name") || "Beautician");
+
+  useEffect(() => {
+    const syncName = () => {
+      setName(localStorage.getItem("name") || "Beautician");
+    };
+    window.addEventListener("authChanged", syncName);
+    window.addEventListener("storage", syncName);
+    return () => {
+      window.removeEventListener("authChanged", syncName);
+      window.removeEventListener("storage", syncName);
+    };
+  }, []);
 
   return (
     <>
       <header className="beautician-header">
         <div className="beautician-header-left">
           <button
+            type="button"
             className="beautician-menu-btn"
             onClick={() => setSidebarOpen(true)}
+            aria-label="Open sidebar navigation"
           >
-            ☰
+            <Menu size={20} />
           </button>
 
           <div>
-            <h3>Welcome Back!</h3>
-            <p>Manage your appointments and daily work.</p>
+            <h3>Welcome Back, {name}</h3>
+            <p>Elora Beauty Academy · Specialist Portal</p>
           </div>
         </div>
 

@@ -1,6 +1,15 @@
 
 import { NavLink, useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
+import {
+  LayoutDashboard,
+  CalendarCheck,
+  Clock,
+  Users,
+  Wallet,
+  UserRound,
+  LogOut,
+} from "lucide-react";
 
 export default function BeauticianSidebar({
   sidebarOpen,
@@ -27,38 +36,38 @@ export default function BeauticianSidebar({
     <>
       <aside className={`beautician-sidebar ${sidebarOpen ? "open" : ""}`}>
         <div className="beautician-logo">
-          <h2>Beauty <span>&</span> Glow</h2>
+          <h2>Elora <span>Academy</span></h2>
           <p>BEAUTICIAN PANEL</p>
         </div>
 
         <nav className="beautician-nav">
-          <NavLink to="/beautician" onClick={closeSidebar}>
-            <span>▦</span> Dashboard
+          <NavLink to="/beautician" end onClick={closeSidebar}>
+            <LayoutDashboard size={18} /> Dashboard
           </NavLink>
 
           <NavLink to="/beautician/appointments" onClick={closeSidebar}>
-            <span>▣</span> My Appointments
+            <CalendarCheck size={18} /> My Appointments
           </NavLink>
 
           <NavLink to="/beautician/schedule" onClick={closeSidebar}>
-            <span>◷</span> My Schedule
+            <Clock size={18} /> My Schedule
           </NavLink>
 
           <NavLink to="/beautician/clients" onClick={closeSidebar}>
-            <span>♙</span> My Clients
+            <Users size={18} /> My Clients
           </NavLink>
 
           <NavLink to="/beautician/earnings" onClick={closeSidebar}>
-            <span>₹</span> My Earnings
+            <Wallet size={18} /> My Earnings
           </NavLink>
 
           <NavLink to="/beautician/profile" onClick={closeSidebar}>
-            <span>◎</span> My Profile
+            <UserRound size={18} /> My Profile
           </NavLink>
         </nav>
 
-        <button className="beautician-logout" onClick={logout}>
-          ↪ Logout
+        <button type="button" className="beautician-logout" onClick={logout} style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "8px" }}>
+          <LogOut size={16} /> Logout
         </button>
       </aside>
 

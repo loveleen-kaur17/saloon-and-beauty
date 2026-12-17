@@ -262,24 +262,24 @@ export default function MySchedule() {
         }
 
         .ms-pending {
-          background: #fff4dc;
-          color: #a47726;
+          background: #fcf3dc;
+          color: #8c621c;
         }
 
         .ms-approved {
-          background: #e9f2e9;
-          color: #47734b;
+          background: #f2e8d4;
+          color: #6e4e1e;
         }
 
         .ms-completed {
-          background: #e8eff7;
-          color: #476b91;
+          background: #e8dccb;
+          color: #49372e;
         }
 
         .ms-rejected,
         .ms-cancelled {
-          background: #fcebe8;
-          color: #b45a4d;
+          background: #f7e6e1;
+          color: #8e3b2e;
         }
 
         .ms-empty {

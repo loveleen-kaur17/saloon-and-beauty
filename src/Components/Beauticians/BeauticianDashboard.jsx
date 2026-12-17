@@ -1,5 +1,7 @@
 
 import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { Calendar, Sparkles, Clock, CheckCircle2, RefreshCw } from "lucide-react";
 import {
   getBeauticianDashboard,
   getMyAppointments,
@@ -51,30 +53,36 @@ export default function BeauticianDashboard() {
     }
   };
 
+  const navigate = useNavigate();
+
   const cards = [
     {
       title: "Today's Appointments",
       value: dashboard.todayAppointments || 0,
       description: "Appointments scheduled today",
-      icon: "📅",
+      icon: <Calendar size={18} />,
+      to: "/beautician/schedule",
     },
     {
       title: "Total Appointments",
       value: dashboard.total || 0,
       description: "All assigned appointments",
-      icon: "✦",
+      icon: <Sparkles size={18} />,
+      to: "/beautician/appointments",
     },
     {
       title: "Pending Appointments",
       value: dashboard.pending || 0,
       description: "Waiting for your response",
-      icon: "◷",
+      icon: <Clock size={18} />,
+      to: "/beautician/appointments",
     },
     {
       title: "Completed Services",
       value: dashboard.completed || 0,
       description: "Successfully completed",
-      icon: "✓",
+      icon: <CheckCircle2 size={18} />,
+      to: "/beautician/earnings",
     },
   ];
 
@@ -210,9 +218,10 @@ export default function BeauticianDashboard() {
         }
 
         .beautician-recent-card h3 {
-          font-size: 18px;
+          font-size: 20px;
           color: #574438;
-          font-family: Georgia, serif;
+          font-family: var(--font-serif);
+          font-weight: 500;
           margin: 0 0 22px;
         }
 
@@ -260,24 +269,24 @@ export default function BeauticianDashboard() {
         }
 
         .beautician-status.pending {
-          background: #fff0d5;
-          color: #92651d;
+          background: #fcf3dc;
+          color: #8c621c;
         }
 
         .beautician-status.approved {
-          background: #e5efe5;
-          color: #35613b;
+          background: #f2e8d4;
+          color: #6e4e1e;
         }
 
         .beautician-status.completed {
-          background: #e5efe5;
-          color: #35613b;
+          background: #e8dccb;
+          color: #49372e;
         }
 
         .beautician-status.rejected,
         .beautician-status.cancelled {
-          background: #f8e5e2;
-          color: #a33c32;
+          background: #f7e6e1;
+          color: #8e3b2e;
         }
 
         .beautician-empty {
@@ -340,10 +349,12 @@ export default function BeauticianDashboard() {
           </div>
 
           <button
+            type="button"
             className="beautician-refresh-btn"
             onClick={fetchDashboard}
+            style={{ display: "inline-flex", alignItems: "center", gap: "7px" }}
           >
-            ↻ Refresh
+            <RefreshCw size={15} /> Refresh
           </button>
         </div>
 
@@ -355,7 +366,13 @@ export default function BeauticianDashboard() {
 
         <div className="beautician-dashboard-grid">
           {cards.map((card, index) => (
-            <div className="beautician-dashboard-card" key={index}>
+            <button
+              type="button"
+              className="beautician-dashboard-card"
+              key={index}
+              onClick={() => navigate(card.to)}
+              style={{ textAlign: "left", cursor: "pointer", width: "100%" }}
+            >
               <div className="beautician-card-top">
                 <h3>{card.title}</h3>
                 <div className="beautician-card-icon">
@@ -365,7 +382,7 @@ export default function BeauticianDashboard() {
 
               <h2>{card.value}</h2>
               <p>{card.description}</p>
-            </div>
+            </button>
           ))}
         </div>
 

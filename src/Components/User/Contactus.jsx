@@ -1,5 +1,15 @@
 
+import { useRef } from "react";
+import { toast } from "react-toastify";
+import { useScrollReveal } from "../../utils/scrollReveal";
+
 export default function ContactUs() {
+  const sectionRef = useRef(null);
+  useScrollReveal(sectionRef, ".bg-contact-container", []);
+
+  const savedName = localStorage.getItem("name") || "";
+  const savedEmail = localStorage.getItem("email") || "";
+
   return (
     <>
       <style>{`
@@ -14,7 +24,7 @@ export default function ContactUs() {
           padding: 85px 7%;
           background: var(--c-cream);
           color: var(--c-mocha);
-          font-family: Arial, sans-serif;
+          font-family: var(--font-sans);
           overflow: hidden;
         }
 
@@ -49,7 +59,7 @@ export default function ContactUs() {
 
         .bg-contact-heading h1 {
           margin: 0 0 15px;
-          font-family: Georgia, "Times New Roman", serif;
+          font-family: var(--font-serif);
           font-size: clamp(38px, 4vw, 51px);
           line-height: 1.2;
           font-weight: 600;
@@ -383,7 +393,7 @@ export default function ContactUs() {
         }
       `}</style>
 
-      <section className="bg-contact" id="contact">
+      <section className="bg-contact" id="contact" ref={sectionRef}>
 
         <div className="bg-contact-heading">
           <div className="bg-contact-eyebrow">
@@ -419,8 +429,8 @@ export default function ContactUs() {
               <div className="bg-contact-icon">⌖</div>
               <div>
                 <h3>Visit Our Salon</h3>
-                <p>Beauty & Glow Salon & Academy</p>
-                <p>Enter your salon address here</p>
+                <p>Elora Beauty Salon & Academy</p>
+                <p>Luxury Beauty Studio & Training Center</p>
               </div>
             </div>
 
@@ -462,7 +472,8 @@ export default function ContactUs() {
               className="bg-contact-form"
               onSubmit={(event) => {
                 event.preventDefault();
-                alert("Thank you for contacting Beauty & Glow!");
+                toast.success("Thank you for contacting Elora Beauty Academy! Our team will respond shortly.");
+                event.currentTarget.reset();
               }}
             >
 
@@ -474,6 +485,7 @@ export default function ContactUs() {
                     type="text"
                     id="contact-name"
                     name="name"
+                    defaultValue={savedName}
                     placeholder="Your full name"
                     required
                   />
@@ -485,6 +497,7 @@ export default function ContactUs() {
                     type="email"
                     id="contact-email"
                     name="email"
+                    defaultValue={savedEmail}
                     placeholder="Your email address"
                     required
                   />

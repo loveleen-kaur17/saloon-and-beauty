@@ -25,68 +25,6 @@ export default function AboutSection() {
     return () => observer.disconnect();
   }, []);
 
-  const videos = [
-    {
-      number: "01",
-      title: "The Art of Beauty",
-      description: "Discover the details behind professional beauty treatments.",
-      src: "/videos/about-treatment.mp4",
-      poster:
-        "https://images.unsplash.com/photo-1570172619644-dfd03ed5d881?auto=format&fit=crop&w=900&q=85",
-    },
-    {
-      number: "02",
-      title: "Learn With Elora",
-      description: "A glimpse into practical beauty learning and training.",
-      src: "/videos/about-training.mp4",
-      poster:
-        "https://images.unsplash.com/photo-1522335789203-aabd1fc54bc9?auto=format&fit=crop&w=900&q=85",
-    },
-    {
-      number: "03",
-      title: "Inside Elora",
-      description: "Explore the atmosphere and creativity of our academy.",
-      src: "/videos/about-academy.mp4",
-      poster:
-        "https://images.unsplash.com/photo-1600948836101-f9ffda59d250?auto=format&fit=crop&w=900&q=85",
-    },
-  ];
-
-  const courses = [
-    {
-      number: "01",
-      title: "Makeup Artistry",
-      description:
-        "Explore makeup techniques, colour combinations and creative looks.",
-      image:
-        "https://images.unsplash.com/photo-1487412720507-e7ab37603c6f?auto=format&fit=crop&w=700&q=85",
-    },
-    {
-      number: "02",
-      title: "Skin Care",
-      description:
-        "Understand skincare routines, facial treatments and skin care techniques.",
-      image:
-        "https://images.unsplash.com/photo-1570172619644-dfd03ed5d881?auto=format&fit=crop&w=700&q=85",
-    },
-    {
-      number: "03",
-      title: "Hair Styling",
-      description:
-        "Learn hairstyling basics, styling methods and creative hair looks.",
-      image:
-        "https://images.unsplash.com/photo-1521590832167-7bcbfaa6381f?auto=format&fit=crop&w=700&q=85",
-    },
-    {
-      number: "04",
-      title: "Beauty Essentials",
-      description:
-        "Learn about beauty tools, products, hygiene and professional care.",
-      image:
-        "https://images.unsplash.com/photo-1512496015851-a90fb38ba796?auto=format&fit=crop&w=700&q=85",
-    },
-  ];
-
   return (
     <>
       <style>{`
@@ -2019,7 +1957,7 @@ export default function AboutSection() {
       <article className="about-video-card about-reveal about-delay-2">
         <div className="about-video-media">
           <video autoPlay muted loop playsInline preload="metadata">
-            <source src="public/videos/makeup.mp4" type="video/mp4" />
+            <source src="/videos/makeup.mp4" type="video/mp4" />
           </video>
         </div>
 

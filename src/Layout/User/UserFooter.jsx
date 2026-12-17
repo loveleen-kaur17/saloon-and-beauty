@@ -9,7 +9,7 @@ export default function UserFooter() {
           background: #49372e;
           color: #fbf8f1;
           padding: 65px 7% 20px;
-          font-family: Arial, sans-serif;
+          font-family: var(--font-sans);
         }
 
         .glow-footer-main {
@@ -137,11 +137,11 @@ export default function UserFooter() {
           {/* Brand */}
           <div>
             <Link to="/" className="glow-footer-logo">
-              Beauty <span>& Glow</span>
+              Elora <span>Beauty Academy</span>
             </Link>
 
             <p className="glow-footer-tagline">
-              BEAUTY SALON & ACADEMY
+              LUXURY SALON & ACADEMY
             </p>
 
             <p className="glow-footer-description">
@@ -168,7 +168,7 @@ export default function UserFooter() {
             <Link to="/register">Create Account</Link>
             <Link to="/services">Book an Appointment</Link>
             <Link to="/beauty">Explore Courses</Link>
-            <Link to="/reviews">Customer Reviews</Link>
+            <Link to="/review">Customer Reviews</Link>
           </div>
 
           {/* Contact */}
@@ -176,9 +176,9 @@ export default function UserFooter() {
             <h3>Get in Touch</h3>
 
             <p>
-              <strong>Address</strong>
+              <strong>Studio</strong>
               <br />
-              Add your salon address here
+              Elora Beauty Salon & Academy Studio
             </p>
 
             <p>
@@ -197,7 +197,7 @@ export default function UserFooter() {
 
         <div className="glow-footer-bottom">
           <p>
-            © {new Date().getFullYear()} Beauty & Glow.
+            © {new Date().getFullYear()} Elora Beauty Academy.
             All rights reserved.
           </p>
 
