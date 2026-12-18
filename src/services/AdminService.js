@@ -27,6 +27,11 @@ import {
   ADD_CATEGORY,
   TOGGLE_CATEGORY_STATUS,
   DELETE_CATEGORY,
+  CREATE_PAYMENT_ORDER,
+  VERIFY_PAYMENT,
+  ENROLLMENT_ADD,
+  BASE_URL,
+  GET_ALL_PAYMENTS,
 } from "../endpoints";
 
 // ================= TOKEN CONFIG =================
@@ -232,3 +237,39 @@ export function AddBeautician(data) {
     getToken()
   );
 }
+
+// ================= ENROLLMENT APIs =================
+
+export function AddEnrollment(data) {
+  return axios.post(
+    CUSTOMER_BASE_URL + ENROLLMENT_ADD,
+    data
+  );
+}
+
+// ================= PAYMENT APIs =================
+export function CreatePaymentOrder(data) {
+  return axios.post(
+    BASE_URL + CREATE_PAYMENT_ORDER,
+    data,
+    getToken()
+  );
+}
+
+export function VerifyPayment(data) {
+  return axios.post(
+    BASE_URL + VERIFY_PAYMENT,
+    data,
+    getToken()
+  );
+}
+
+
+export function GetAllPayments() {
+  return axios.get(
+    BASE_URL + GET_ALL_PAYMENTS,
+    getToken()
+  );
+}
+
+

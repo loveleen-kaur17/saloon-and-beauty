@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { toast } from "react-toastify";
 import {
@@ -10,318 +11,281 @@ import {
   Sun,
   Moon,
   X,
+  CalendarDays,
+  UserRound,
+  GraduationCap,
+  CreditCard,
+  ShieldCheck,
+  MapPin,
+  Phone,
+  Mail,
+  BookOpen,
 } from "lucide-react";
 
 import { getmyprofile, login } from "../../services/AuthService";
-import { GetAllInstructors, AllCourse } from "../../services/AdminService";
+import {
+  GetAllInstructors,
+  AllCourse,
+  AddEnrollment,
+  CreatePaymentOrder,
+  VerifyPayment,
+} from "../../services/AdminService";
 
-const steps = ["Trainer", "Course", "Details", "Schedule", "Review"];
-
-const emptyForm = {
-  studentName: "",
-  email: "",
-  phone: "",
-  age: "",
-  dateOfBirth: "",
-  qualification: "",
-  address: "",
-  batch: "",
-  preferredDate: "",
-};
-
-const getArray = (res, keys = []) => {
-  const data = res?.data;
-  if (Array.isArray(data)) return data;
-  for (const key of keys) {
-    if (Array.isArray(data?.[key])) return data[key];
-    if (Array.isArray(data?.data?.[key])) return data.data[key];
-  }
-  if (Array.isArray(data?.data)) return data.data;
+const getArray = (response) => {
+  if (Array.isArray(response?.data?.data)) return response.data.data;
+  if (Array.isArray(response?.data?.result)) return response.data.result;
+  if (Array.isArray(response?.data)) return response.data;
   return [];
 };
 
-const trainerName = (item) =>
-  item?.name || item?.fullName || item?.username || "Beauty Expert";
+const trainerName = (trainer) =>
+  trainer?.name ||
+  trainer?.fullName ||
+  trainer?.username ||
+  "Beauty Expert";
 
-const trainerImage = (item) =>
-  item?.image ||
-  item?.profileImage ||
-  item?.profilePhoto ||
-  item?.photo ||
-  "";
+const trainerImage = (trainer) =>
+  trainer?.profileImage ||
+  trainer?.image ||
+  trainer?.photo ||
+  "https://images.unsplash.com/photo-1580489944761-15a19d654956?w=500";
 
-const courseImage = (item) => item?.image || item?.courseImage || "";
+const courseImage = (course) =>
+  course?.image ||
+  course?.courseImage ||
+  "https://images.unsplash.com/photo-1522335789203-aabd1fc54bc9?w=700";
+
+const loadRazorpayScript = () =>
+  new Promise((resolve) => {
+    if (window.Razorpay) {
+      resolve(true);
+      return;
+    }
+
+    const script = document.createElement("script");
+    script.src = "https://checkout.razorpay.com/v1/checkout.js";
+
+    script.onload = () => resolve(true);
+    script.onerror = () => resolve(false);
+
+    document.body.appendChild(script);
+  });
 
 export default function StudentEnrollment() {
   const navigate = useNavigate();
-  const { id: routeCourseId } = useParams();
+  const { id } = useParams();
 
   const [step, setStep] = useState(1);
-  const [instructors, setInstructors] = useState([]);
+  const [trainers, setTrainers] = useState([]);
   const [courses, setCourses] = useState([]);
 
   const [loading, setLoading] = useState(true);
-  const [profileLoading, setProfileLoading] = useState(false);
-  const [loggedIn, setLoggedIn] = useState(!!localStorage.getItem("token"));
+  const [processing, setProcessing] = useState(false);
 
-  const [student, setStudent] = useState(null);
   const [selectedTrainer, setSelectedTrainer] = useState(null);
   const [selectedCourse, setSelectedCourse] = useState(null);
+  const [paymentType, setPaymentType] = useState("Full");
 
-  const [formData, setFormData] = useState(emptyForm);
+  const [showTrainer, setShowTrainer] = useState(null);
+  const [paymentCompleted, setPaymentCompleted] = useState(false);
+  const [paymentInfo, setPaymentInfo] = useState(null);
 
-  const [loginData, setLoginData] = useState({
+  const [formData, setFormData] = useState({
+    studentName: "",
     email: "",
-    password: "",
+    phone: "",
+    age: "",
+    dateOfBirth: "",
+    qualification: "",
+    address: "",
+    batch: "",
+    preferredDate: "",
   });
 
-  const [loginMode, setLoginMode] = useState(false);
-  const [showPassword, setShowPassword] = useState(false);
-  const [showProfile, setShowProfile] = useState(false);
-  const [submitted, setSubmitted] = useState(false);
-
-  const fillProfile = (profile) => {
-    const user =
-      profile?.data?.user ||
-      profile?.user ||
-      profile?.data ||
-      profile;
-
-    setStudent(user);
-
-    setFormData((prev) => ({
-      ...prev,
-      studentName:
-        user?.name ||
-        user?.fullName ||
-        user?.studentName ||
-        localStorage.getItem("name") ||
-        "",
-      email:
-        user?.email ||
-        user?.emailAddress ||
-        localStorage.getItem("email") ||
-        "",
-      phone:
-        user?.phone ||
-        user?.phoneNumber ||
-        user?.mobile ||
-        "",
-      age: user?.age || "",
-      dateOfBirth: user?.dateOfBirth
-        ? String(user.dateOfBirth).slice(0, 10)
-        : "",
-      qualification: user?.qualification || user?.education || "",
-      address: user?.address || "",
-    }));
-  };
-
-  const fetchProfile = async () => {
-    const token = localStorage.getItem("token");
-
-    if (!token) {
-      setLoggedIn(false);
-      setStudent(null);
-      return false;
-    }
-
-    setProfileLoading(true);
-
-    try {
-      const res = await getmyprofile();
-
-      if (res?.data?.status === false || res?.data?.success === false) {
-        throw new Error("Profile could not be loaded");
-      }
-
-      fillProfile(res.data);
-      setLoggedIn(true);
-      return true;
-    } catch (error) {
-      console.log("Profile error:", error);
-      setLoggedIn(false);
-      setStudent(null);
-      return false;
-    } finally {
-      setProfileLoading(false);
-    }
-  };
+  const steps = [
+    "Trainer",
+    "Course",
+    "Details",
+    "Schedule",
+    "Payment",
+  ];
 
   useEffect(() => {
-    const loadData = async () => {
-      try {
-        const [trainerRes, courseRes] = await Promise.all([
-          GetAllInstructors(),
-          AllCourse(),
-        ]);
+    fetchInitialData();
+  }, []);
 
-        const loadedTrainers = getArray(trainerRes, ["instructors", "users"]);
-        const loadedCourses = getArray(courseRes, ["courses"]);
+  const fetchInitialData = async () => {
+    try {
+      setLoading(true);
 
-        setInstructors(loadedTrainers);
-        setCourses(loadedCourses);
+      const [trainerRes, courseRes] = await Promise.all([
+        GetAllInstructors(),
+        AllCourse(),
+      ]);
 
-        if (routeCourseId) {
-          const matchedCourse = loadedCourses.find(
-            (c) => String(c._id) === String(routeCourseId)
+      const trainerList = getArray(trainerRes).filter(
+        (item) => item.status !== false && item.isDelete !== true
+      );
+
+      const courseList = getArray(courseRes).filter(
+        (item) => item.status !== false && item.isDelete !== true
+      );
+
+      setTrainers(trainerList);
+      setCourses(courseList);
+
+      if (id) {
+        const course = courseList.find(
+          (item) => String(item._id) === String(id)
+        );
+
+        if (course) {
+          setSelectedCourse(course);
+
+          const trainer = trainerList.find(
+            (item) =>
+              String(item._id) === String(course.trainerId?._id || course.trainerId)
           );
-          if (matchedCourse) {
-            setSelectedCourse(matchedCourse);
-            const tId =
-              matchedCourse.trainerId?._id ||
-              matchedCourse.trainerId ||
-              matchedCourse.instructorId?._id ||
-              matchedCourse.instructorId;
-            if (tId) {
-              const matchedTrainer = loadedTrainers.find(
-                (t) => String(t._id) === String(tId)
-              );
-              if (matchedTrainer) setSelectedTrainer(matchedTrainer);
-            }
-          }
+
+          if (trainer) setSelectedTrainer(trainer);
+          setStep(trainer ? 3 : 2);
         }
-      } catch (error) {
-        console.log(error);
-        toast.error("Unable to load trainers and courses");
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    loadData();
-  }, [routeCourseId]);
-
-  useEffect(() => {
-    if (localStorage.getItem("token")) {
-      fetchProfile();
-    }
-  }, []);
-
-  useEffect(() => {
-    const handleAuth = () => {
-      const token = localStorage.getItem("token");
-      setLoggedIn(!!token);
-      if (token) {
-        fetchProfile();
-      } else {
-        setStudent(null);
-        setFormData(emptyForm);
-      }
-    };
-
-    window.addEventListener("authChanged", handleAuth);
-    window.addEventListener("storage", handleAuth);
-
-    return () => {
-      window.removeEventListener("authChanged", handleAuth);
-      window.removeEventListener("storage", handleAuth);
-    };
-  }, []);
-
-  const handleLogin = async (e) => {
-    e.preventDefault();
-
-    if (!loginData.email || !loginData.password) {
-      return toast.error("Please enter email and password");
-    }
-
-    try {
-      const result = await login(loginData);
-
-      if (result?.status === false || result?.success === false) {
-        return toast.error(result?.message || "Login failed");
-      }
-
-      const token = result?.token || result?.data?.token;
-      if (!token) {
-        return toast.error("Login token not received");
-      }
-
-      localStorage.setItem("token", token);
-      localStorage.setItem(
-        "email",
-        result?.email || result?.data?.email || loginData.email
-      );
-      localStorage.setItem(
-        "name",
-        result?.name || result?.data?.name || ""
-      );
-
-      const userType = result?.userType ?? result?.data?.userType;
-      if (userType !== undefined) {
-        localStorage.setItem("userType", userType);
-      }
-
-      window.dispatchEvent(new Event("authChanged"));
-
-      const success = await fetchProfile();
-      if (success) {
-        setLoginMode(false);
-        toast.success("Login successful! Welcome to Elora.");
-      } else {
-        toast.error("Login successful, but profile could not be loaded.");
       }
     } catch (error) {
-      console.log(error);
-      toast.error(
-        error?.response?.data?.message || "Invalid login details"
-      );
+      console.error(error);
+      toast.error("Unable to load enrollment details");
+    } finally {
+      setLoading(false);
     }
   };
 
-  const availableCourses = courses.filter((course) => {
-    if (!selectedTrainer) return true;
-    const id =
-      course.trainerId?._id ||
-      course.trainerId ||
-      course.instructorId?._id ||
-      course.instructorId;
-    if (!id) return true;
-    return String(id) === String(selectedTrainer._id);
-  });
+  useEffect(() => {
+    fillProfile();
+  }, []);
+
+  const fillProfile = async () => {
+    try {
+      const token = localStorage.getItem("token");
+      if (!token) return;
+
+      const response = await getmyprofile();
+      const user = response?.data?.data || response?.data?.user || response?.data;
+
+      if (!user) return;
+
+      setFormData((prev) => ({
+        ...prev,
+        studentName: user.name || user.fullName || prev.studentName,
+        email: user.email || prev.email,
+        phone: user.phone || user.phoneNumber || prev.phone,
+        age: user.age || prev.age,
+        dateOfBirth: user.dateOfBirth || user.dob
+          ? String(user.dateOfBirth || user.dob).slice(0, 10)
+          : prev.dateOfBirth,
+        qualification: user.qualification || prev.qualification,
+        address: user.address || prev.address,
+      }));
+    } catch (error) {
+      console.log("Profile not loaded:", error);
+    }
+  };
 
   const updateField = (e) => {
+    const { name, value } = e.target;
+
     setFormData((prev) => ({
       ...prev,
-      [e.target.name]: e.target.value,
+      [name]: value,
     }));
   };
 
-  const nextStep = () => {
+  const totalAmount = Number(selectedCourse?.fee || 0);
+
+  const paidAmount = useMemo(() => {
+    if (paymentType === "Advance") {
+      return Math.round(totalAmount * 0.2);
+    }
+
+    return totalAmount;
+  }, [paymentType, totalAmount]);
+
+  const remainingAmount = totalAmount - paidAmount;
+
+  const validateStep = () => {
     if (step === 1 && !selectedTrainer) {
-      return toast.error("Please select a trainer");
+      toast.error("Please select a trainer");
+      return false;
     }
 
     if (step === 2 && !selectedCourse) {
-      return toast.error("Please select a course");
+      toast.error("Please select a course");
+      return false;
     }
 
     if (step === 3) {
+      const {
+        studentName,
+        email,
+        phone,
+        age,
+        dateOfBirth,
+        qualification,
+        address,
+      } = formData;
+
       if (
-        !formData.studentName.trim() ||
-        !formData.email.trim() ||
-        !formData.phone.trim() ||
-        !formData.qualification.trim() ||
-        !formData.address.trim()
+        !studentName.trim() ||
+        !email.trim() ||
+        !phone.trim() ||
+        !age ||
+        !dateOfBirth ||
+        !qualification.trim() ||
+        !address.trim()
       ) {
-        return toast.error("Please complete all required details");
+        toast.error("Please fill all student details");
+        return false;
       }
 
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) {
-        return toast.error("Enter a valid email");
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        toast.error("Please enter a valid email");
+        return false;
       }
 
-      if (!/^[6-9]\d{9}$/.test(formData.phone)) {
-        return toast.error("Enter a valid 10-digit phone number");
+      if (!/^[6-9]\d{9}$/.test(phone)) {
+        toast.error("Enter a valid 10 digit phone number");
+        return false;
+      }
+
+      if (Number(age) < 10 || Number(age) > 100) {
+        toast.error("Please enter a valid age");
+        return false;
       }
     }
 
     if (step === 4) {
       if (!formData.batch || !formData.preferredDate) {
-        return toast.error("Select batch and joining date");
+        toast.error("Please select batch and preferred date");
+        return false;
+      }
+
+      const selectedDate = new Date(
+        `${formData.preferredDate}T00:00:00`
+      );
+
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+
+      if (selectedDate < today) {
+        toast.error("Preferred date cannot be in the past");
+        return false;
       }
     }
 
+    return true;
+  };
+
+  const nextStep = () => {
+    if (!validateStep()) return;
     setStep((prev) => Math.min(prev + 1, 5));
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
@@ -331,1504 +295,1668 @@ export default function StudentEnrollment() {
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
-  const completeEnrollment = () => {
-    console.log("Enrollment details:", {
-      trainer: selectedTrainer,
-      course: selectedCourse,
-      student: formData,
-    });
+  const completeEnrollment = async () => {
+    if (processing) return;
 
-    setSubmitted(true);
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    if (!selectedCourse || !selectedTrainer) {
+      toast.error("Please select trainer and course");
+      return;
+    }
+
+    if (!validateStep()) return;
+
+    if (!totalAmount || totalAmount <= 0) {
+      toast.error("Invalid course fee");
+      return;
+    }
+
+    setProcessing(true);
+
+    try {
+      // STEP 1: Save enrollment in MongoDB
+
+      const enrollmentPayload = {
+        name: formData.studentName.trim(),
+        email: formData.email.trim(),
+        phone: formData.phone.trim(),
+        age: Number(formData.age),
+        dob: formData.dateOfBirth,
+        qualification: formData.qualification.trim(),
+        address: formData.address.trim(),
+        batch: formData.batch,
+        preferredDate: formData.preferredDate,
+        courseId: selectedCourse._id,
+      };
+
+      const enrollmentResponse = await AddEnrollment(enrollmentPayload);
+
+      if (
+        enrollmentResponse?.data?.status !== true &&
+        enrollmentResponse?.data?.success !== true
+      ) {
+        throw new Error(
+          enrollmentResponse?.data?.message || "Enrollment could not be saved"
+        );
+      }
+
+      const enrollment =
+        enrollmentResponse?.data?.data ||
+        enrollmentResponse?.data?.result;
+
+      const enrollmentId = enrollment?._id;
+
+      if (!enrollmentId) {
+        throw new Error("Enrollment ID not received from server");
+      }
+
+      // STEP 2: Load Razorpay Checkout
+
+      const scriptLoaded = await loadRazorpayScript();
+
+      if (!scriptLoaded) {
+        throw new Error("Razorpay checkout could not be loaded");
+      }
+
+      // STEP 3: Create Razorpay order
+
+      const orderResponse = await CreatePaymentOrder({
+        paymentFor: "Course",
+        courseId: selectedCourse._id,
+        enrollmentId,
+        paymentType,
+      });
+
+      if (orderResponse?.data?.status !== true) {
+        throw new Error(
+          orderResponse?.data?.message || "Unable to create payment order"
+        );
+      }
+
+      const order = orderResponse.data.data;
+
+      if (!order?.key || !order?.orderId || !order?.paymentId) {
+        throw new Error("Invalid payment order details received");
+      }
+
+      // STEP 4: Open Razorpay Checkout
+
+      const options = {
+        key: order.key,
+        amount: order.amount,
+        currency: order.currency || "INR",
+        name: "Elora Beauty Academy",
+        description: selectedCourse.courseName,
+        order_id: order.orderId,
+
+        prefill: {
+          name: formData.studentName,
+          email: formData.email,
+          contact: formData.phone,
+        },
+
+        theme: {
+          color: "#B89462",
+        },
+
+        handler: async function (response) {
+          try {
+            // STEP 5: Verify payment on backend
+
+            const verifyResponse = await VerifyPayment({
+              razorpay_order_id: response.razorpay_order_id,
+              razorpay_payment_id: response.razorpay_payment_id,
+              razorpay_signature: response.razorpay_signature,
+              paymentId: order.paymentId,
+            });
+
+            if (verifyResponse?.data?.status !== true) {
+              throw new Error(
+                verifyResponse?.data?.message || "Payment verification failed"
+              );
+            }
+
+            setPaymentInfo({
+              paidAmount: order.paidAmount,
+              remainingAmount: order.remainingAmount,
+              paymentType,
+              paymentId: response.razorpay_payment_id,
+            });
+
+            setPaymentCompleted(true);
+            toast.success("Payment verified successfully!");
+            window.scrollTo({ top: 0, behavior: "smooth" });
+          } catch (error) {
+            console.error(error);
+            toast.error(
+              error?.response?.data?.message ||
+              error.message ||
+              "Payment verification failed"
+            );
+          } finally {
+            setProcessing(false);
+          }
+        },
+
+        modal: {
+          ondismiss: function () {
+            setProcessing(false);
+            toast.info("Payment window closed. You can try again.");
+          },
+        },
+      };
+
+      const razorpay = new window.Razorpay(options);
+      razorpay.open();
+
+    } catch (error) {
+      console.error("Enrollment/payment error:", error);
+
+      toast.error(
+        error?.response?.data?.message ||
+        error.message ||
+        "Something went wrong"
+      );
+
+      setProcessing(false);
+    }
   };
 
-  const initials = (name = "") =>
-    name
-      .split(" ")
-      .map((word) => word[0])
-      .join("")
-      .slice(0, 2)
-      .toUpperCase();
-
-  // LOGIN SCREEN
-  if (!loggedIn) {
+  if (loading) {
     return (
-      <main className="elora-enroll-page">
-        <div className="up-container">
-          <div className="up-card enroll-login-card">
-            <span className="up-eyebrow">
-              <Sparkles size={14} />
-              Your Beauty Journey Begins Here
-            </span>
-
-            <h1 className="up-heading">
-              Welcome to <em>Elora Academy</em>
-            </h1>
-
-            <p className="up-subtitle">
-              Please login to continue your enrollment and start your
-              professional beauty journey.
-            </p>
-
-            {loginMode ? (
-              <form className="enroll-login-form" onSubmit={handleLogin}>
-                <div className="enroll-field">
-                  <label>Email Address</label>
-                  <input
-                    type="email"
-                    value={loginData.email}
-                    onChange={(e) =>
-                      setLoginData({ ...loginData, email: e.target.value })
-                    }
-                    placeholder="Enter your email"
-                    required
-                  />
-                </div>
-
-                <div className="enroll-field">
-                  <label>Password</label>
-                  <div className="enroll-pass-wrap">
-                    <input
-                      type={showPassword ? "text" : "password"}
-                      value={loginData.password}
-                      onChange={(e) =>
-                        setLoginData({
-                          ...loginData,
-                          password: e.target.value,
-                        })
-                      }
-                      placeholder="Enter your password"
-                      required
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowPassword(!showPassword)}
-                    >
-                      {showPassword ? "Hide" : "Show"}
-                    </button>
-                  </div>
-                </div>
-
-                <button
-                  className="up-btn up-btn-primary"
-                  type="submit"
-                  disabled={profileLoading}
-                >
-                  <span>
-                    {profileLoading ? "Please Wait..." : "Login & Continue"}
-                  </span>
-                  <ArrowRight size={16} />
-                </button>
-
-                <button
-                  type="button"
-                  className="enroll-link-btn"
-                  onClick={() => setLoginMode(false)}
-                >
-                  ← Go Back
-                </button>
-              </form>
-            ) : (
-              <div className="enroll-login-intro">
-                <ul className="enroll-feature-list">
-                  <li>
-                    <Check size={15} /> Choose your expert trainer
-                  </li>
-                  <li>
-                    <Check size={15} /> Explore professional courses
-                  </li>
-                  <li>
-                    <Check size={15} /> Complete your enrollment
-                  </li>
-                </ul>
-
-                <button
-                  type="button"
-                  className="up-btn up-btn-primary"
-                  onClick={() => setLoginMode(true)}
-                >
-                  <span>Login to Continue</span>
-                  <ArrowRight size={16} />
-                </button>
-
-                <button
-                  type="button"
-                  className="enroll-link-btn"
-                  onClick={() =>
-                    navigate("/register", {
-                      state: { from: "/student-enrollment" },
-                    })
-                  }
-                >
-                  Don&apos;t have an account? <strong>Register Now</strong>
-                </button>
-              </div>
-            )}
-          </div>
-        </div>
-        <style>{enrollStyles}</style>
-      </main>
+      <div className="enrollment-loading">
+        <div className="enrollment-loader"></div>
+        <p>Preparing your academy experience...</p>
+      </div>
     );
   }
 
-  // LOADING PROFILE
-  if (profileLoading && !student) {
+  if (paymentCompleted) {
     return (
-      <main className="elora-enroll-page">
-        <div className="enroll-state-box">
-          <div className="enroll-spinner" />
-          <h2>Preparing Your Journey</h2>
-          <p>Loading your profile...</p>
-        </div>
-        <style>{enrollStyles}</style>
-      </main>
-    );
-  }
-
-  // SUCCESS SCREEN
-  if (submitted) {
-    return (
-      <main className="elora-enroll-page">
-        <div className="up-container">
-          <div className="up-card enroll-success-card">
-            <div className="enroll-success-badge">
-              <Check size={28} />
-            </div>
-            <span className="up-eyebrow">Elora Beauty Academy</span>
-            <h1 className="up-heading">
-              Welcome to the <em>Elora Family!</em>
-            </h1>
-            <p className="up-subtitle">
-              Your enrollment details have been completed.
-            </p>
-
-            <div className="enroll-success-grid">
-              <div>
-                <span>Student</span>
-                <strong>{formData.studentName}</strong>
-              </div>
-              <div>
-                <span>Course</span>
-                <strong>{selectedCourse?.courseName}</strong>
-              </div>
-              <div>
-                <span>Trainer</span>
-                <strong>{trainerName(selectedTrainer)}</strong>
-              </div>
-              <div>
-                <span>Batch</span>
-                <strong>{formData.batch}</strong>
-              </div>
-            </div>
-
-            <button
-              type="button"
-              className="up-btn up-btn-primary"
-              onClick={() => {
-                setSubmitted(false);
-                setStep(1);
-                setSelectedTrainer(null);
-                setSelectedCourse(null);
-              }}
-            >
-              <span>Back to Enrollment</span>
-            </button>
+      <div className="enrollment-success">
+        <div className="success-card">
+          <div className="success-icon">
+            <Check size={38} />
           </div>
+
+          <span className="success-eyebrow">ELORA BEAUTY ACADEMY</span>
+
+          <h1>You're officially enrolled!</h1>
+
+          <p>
+            Your payment has been successfully verified.
+            Welcome to your beauty learning journey.
+          </p>
+
+          <div className="success-details">
+            <div>
+              <span>Course</span>
+              <strong>{selectedCourse?.courseName}</strong>
+            </div>
+
+            <div>
+              <span>Payment type</span>
+              <strong>{paymentInfo?.paymentType} Payment</strong>
+            </div>
+
+            <div>
+              <span>Paid amount</span>
+              <strong>₹{paymentInfo?.paidAmount}</strong>
+            </div>
+
+            <div>
+              <span>Remaining amount</span>
+              <strong>₹{paymentInfo?.remainingAmount}</strong>
+            </div>
+
+            <div>
+              <span>Preferred date</span>
+              <strong>{formData.preferredDate}</strong>
+            </div>
+
+            <div>
+              <span>Batch</span>
+              <strong>{formData.batch}</strong>
+            </div>
+          </div>
+
+          <button
+            className="enroll-primary"
+            onClick={() => navigate("/")}
+          >
+            Back to Home <ArrowRight size={17} />
+          </button>
         </div>
+
         <style>{enrollStyles}</style>
-      </main>
+      </div>
     );
   }
 
   return (
-    <main className="elora-enroll-page">
-      <div className="up-container">
-        <div className="up-card enroll-shell">
-          {/* HEADER PROGRESS */}
-          <header className="enroll-top">
-            <div className="enroll-greeting">
-              <Sparkles size={15} />
-              <span>
-                Hello, {formData.studentName?.split(" ")[0] || "Student"}
-              </span>
+    <div className="enrollment-page">
+      <div className="enrollment-container">
+
+        <div className="enrollment-heading">
+          <span className="enrollment-eyebrow">
+            <Sparkles size={15} /> YOUR NEXT CHAPTER STARTS HERE
+          </span>
+
+          <h1>Begin your <i>beauty journey.</i></h1>
+
+          <p>
+            A thoughtful learning experience, guided by professionals
+            who believe in your potential.
+          </p>
+        </div>
+
+        {/* Progress */}
+
+        <div className="enrollment-progress">
+          {steps.map((item, index) => (
+            <div
+              className={`progress-step ${
+                step >= index + 1 ? "active" : ""
+              }`}
+              key={item}
+            >
+              <div className="progress-number">
+                {step > index + 1 ? <Check size={15} /> : index + 1}
+              </div>
+
+              <span>{item}</span>
+            </div>
+          ))}
+        </div>
+
+        {/* STEP 1: TRAINER */}
+
+        {step === 1 && (
+          <section className="enrollment-section">
+            <div className="section-heading">
+              <span>01 — MEET YOUR MENTOR</span>
+              <h2>Choose your <i>trainer.</i></h2>
+              <p>Learn from professionals who bring passion and experience.</p>
             </div>
 
-            <div className="enroll-stepper">
-              {steps.map((item, index) => {
-                const number = index + 1;
-                return (
+            {trainers.length === 0 ? (
+              <div className="empty-enrollment">
+                No trainers available at the moment.
+              </div>
+            ) : (
+              <div className="trainer-grid">
+                {trainers.map((trainer) => (
                   <div
-                    key={item}
-                    className={`enroll-step-item ${
-                      step >= number ? "active" : ""
+                    className={`trainer-card ${
+                      selectedTrainer?._id === trainer._id
+                        ? "selected"
+                        : ""
                     }`}
+                    key={trainer._id}
                   >
-                    <div className="enroll-step-circle">
-                      {step > number ? <Check size={13} /> : number}
-                    </div>
-                    <span>{item}</span>
-                  </div>
-                );
-              })}
-            </div>
-          </header>
-
-          {/* MAIN GRID */}
-          <div className="enroll-main">
-            {/* SIDEBAR */}
-            <aside className="enroll-sidebar">
-              <span className="enroll-side-step">Step 0{step}</span>
-
-              {step === 1 && (
-                <>
-                  <h2>
-                    Meet Our <em>Expert Trainers</em>
-                  </h2>
-                  <p>
-                    Learn from industry professionals and discover your
-                    potential with expert guidance.
-                  </p>
-                </>
-              )}
-              {step === 2 && (
-                <>
-                  <h2>
-                    Discover Your <em>Passion</em>
-                  </h2>
-                  <p>
-                    Explore our professional courses and choose the perfect
-                    program for your goals.
-                  </p>
-                </>
-              )}
-              {step === 3 && (
-                <>
-                  <h2>
-                    Your Journey, <em>Your Details</em>
-                  </h2>
-                  <p>
-                    Your profile details have been filled automatically. Review
-                    and update anything if needed.
-                  </p>
-                </>
-              )}
-              {step === 4 && (
-                <>
-                  <h2>
-                    Plan Your <em>Learning Journey</em>
-                  </h2>
-                  <p>
-                    Select a convenient batch and preferred joining date.
-                  </p>
-                </>
-              )}
-              {step === 5 && (
-                <>
-                  <h2>
-                    Almost <em>There!</em>
-                  </h2>
-                  <p>
-                    Review your enrollment information before confirmation.
-                  </p>
-                </>
-              )}
-            </aside>
-
-            {/* CONTENT */}
-            <section className="enroll-content">
-              {step === 1 && (
-                <>
-                  <div className="enroll-content-head">
-                    <span className="up-eyebrow">Choose Your Mentor</span>
-                    <h2>Select Your Trainer</h2>
-                    <p>Meet the experts who will guide your journey.</p>
-                  </div>
-
-                  {loading ? (
-                    <div className="enroll-state-box">Loading trainers...</div>
-                  ) : instructors.length === 0 ? (
-                    <div className="enroll-state-box">
-                      No trainers available right now.
-                    </div>
-                  ) : (
-                    <div className="enroll-grid">
-                      {instructors.map((trainer) => (
-                        <article
-                          key={trainer._id}
-                          className={`enroll-item-card ${
-                            selectedTrainer?._id === trainer._id
-                              ? "selected"
-                              : ""
-                          }`}
-                        >
-                          <button
-                            type="button"
-                            className="enroll-trainer-media"
-                            onClick={() => setSelectedTrainer(trainer)}
-                          >
-                            {trainerImage(trainer) ? (
-                              <img
-                                src={trainerImage(trainer)}
-                                alt={trainerName(trainer)}
-                              />
-                            ) : (
-                              <div className="enroll-img-fallback">
-                                {initials(trainerName(trainer))}
-                              </div>
-                            )}
-
-                            {selectedTrainer?._id === trainer._id && (
-                              <span className="enroll-check">
-                                <Check size={13} />
-                              </span>
-                            )}
-                          </button>
-
-                          <div className="enroll-item-body">
-                            <h3>{trainerName(trainer)}</h3>
-                            <p>
-                              {trainer.specialization || "Beauty Expert"}
-                            </p>
-                            <small>
-                              {trainer.experience || "Professional"} Experience
-                            </small>
-                            <button
-                              type="button"
-                              className="enroll-profile-btn"
-                              onClick={() => {
-                                setSelectedTrainer(trainer);
-                                setShowProfile(true);
-                              }}
-                            >
-                              View Profile →
-                            </button>
-                          </div>
-                        </article>
-                      ))}
-                    </div>
-                  )}
-                </>
-              )}
-
-              {step === 2 && (
-                <>
-                  <div className="enroll-content-head">
-                    <span className="up-eyebrow">Choose Your Course</span>
-                    <h2>Explore Our Courses</h2>
-                    <p>Choose the program that inspires you.</p>
-                  </div>
-
-                  {availableCourses.length === 0 ? (
-                    <div className="enroll-state-box">
-                      No courses available.
-                    </div>
-                  ) : (
-                    <div className="enroll-grid">
-                      {availableCourses.map((course) => (
-                        <article
-                          key={course._id}
-                          className={`enroll-item-card enroll-course-card ${
-                            selectedCourse?._id === course._id
-                              ? "selected"
-                              : ""
-                          }`}
-                          onClick={() => setSelectedCourse(course)}
-                        >
-                          <div className="enroll-course-media">
-                            {courseImage(course) ? (
-                              <img
-                                src={courseImage(course)}
-                                alt={course.courseName}
-                              />
-                            ) : (
-                              <div className="enroll-img-fallback">ELORA</div>
-                            )}
-
-                            {selectedCourse?._id === course._id && (
-                              <span className="enroll-check">
-                                <Check size={13} />
-                              </span>
-                            )}
-                          </div>
-
-                          <div className="enroll-item-body">
-                            <span className="enroll-course-cat">
-                              {typeof course.category === "object"
-                                ? course.category?.categoryName
-                                : course.category || "Beauty Academy"}
-                            </span>
-                            <h3>{course.courseName}</h3>
-                            <p>{course.duration || "Professional Program"}</p>
-                            <div className="enroll-course-foot">
-                              <strong>
-                                {course.fee != null
-                                  ? `₹${Number(course.fee).toLocaleString("en-IN")}`
-                                  : "Contact Us"}
-                              </strong>
-                            </div>
-                          </div>
-                        </article>
-                      ))}
-                    </div>
-                  )}
-                </>
-              )}
-
-              {step === 3 && (
-                <>
-                  <div className="enroll-content-head">
-                    <span className="up-eyebrow">Your Profile</span>
-                    <h2>Student Information</h2>
-                    <p>
-                      Your information is fetched from your registered account.
-                    </p>
-                  </div>
-
-                  <div className="enroll-autofill-banner">
-                    <Check size={15} />
-                    <span>Profile information loaded</span>
-                  </div>
-
-                  <div className="enroll-form-grid">
-                    <div className="enroll-field">
-                      <label>Full Name *</label>
-                      <input
-                        name="studentName"
-                        value={formData.studentName}
-                        onChange={updateField}
-                        placeholder="Your full name"
+                    <div
+                      className="trainer-image"
+                      onClick={() => setShowTrainer(trainer)}
+                    >
+                      <img
+                        src={trainerImage(trainer)}
+                        alt={trainerName(trainer)}
                       />
+
+                      <span className="trainer-view">View profile</span>
                     </div>
 
-                    <div className="enroll-field">
-                      <label>Email Address *</label>
-                      <input
-                        type="email"
-                        name="email"
-                        value={formData.email}
-                        onChange={updateField}
-                        placeholder="Your email"
-                      />
-                    </div>
+                    <div className="trainer-content">
+                      <h3>{trainerName(trainer)}</h3>
 
-                    <div className="enroll-field">
-                      <label>Phone Number *</label>
-                      <input
-                        name="phone"
-                        type="tel"
-                        maxLength="10"
-                        value={formData.phone}
-                        onChange={updateField}
-                        placeholder="Your phone number"
-                      />
-                    </div>
+                      <p>
+                        {trainer.specialization ||
+                          trainer.categoryName ||
+                          "Beauty Professional"}
+                      </p>
 
-                    <div className="enroll-field">
-                      <label>Age</label>
-                      <input
-                        type="number"
-                        name="age"
-                        value={formData.age}
-                        onChange={updateField}
-                        placeholder="Your age"
-                      />
-                    </div>
+                      <div className="trainer-meta">
+                        <span>
+                          <Clock size={14} />
+                          {trainer.experience || "Experienced"}
+                        </span>
+                      </div>
 
-                    <div className="enroll-field">
-                      <label>Date of Birth</label>
-                      <input
-                        type="date"
-                        name="dateOfBirth"
-                        value={formData.dateOfBirth}
-                        onChange={updateField}
-                      />
-                    </div>
-
-                    <div className="enroll-field">
-                      <label>Qualification *</label>
-                      <input
-                        name="qualification"
-                        value={formData.qualification}
-                        onChange={updateField}
-                        placeholder="Your qualification"
-                      />
-                    </div>
-
-                    <div className="enroll-field enroll-full">
-                      <label>Address *</label>
-                      <textarea
-                        name="address"
-                        value={formData.address}
-                        onChange={updateField}
-                        placeholder="Your complete address"
-                      />
-                    </div>
-                  </div>
-                </>
-              )}
-
-              {step === 4 && (
-                <>
-                  <div className="enroll-content-head">
-                    <span className="up-eyebrow">Your Schedule</span>
-                    <h2>Choose Your Batch</h2>
-                    <p>Select the time that works best for you.</p>
-                  </div>
-
-                  <div className="enroll-batch-grid">
-                    {[
-                      { name: "Morning", time: "9 AM – 11 AM", Icon: Sun },
-                      {
-                        name: "Afternoon",
-                        time: "12 PM – 2 PM",
-                        Icon: Clock,
-                      },
-                      { name: "Evening", time: "4 PM – 6 PM", Icon: Moon },
-                    ].map(({ name, time, Icon }) => (
                       <button
-                        type="button"
-                        key={name}
-                        className={`enroll-batch-card ${
-                          formData.batch === name ? "selected" : ""
+                        className={`trainer-select ${
+                          selectedTrainer?._id === trainer._id
+                            ? "chosen"
+                            : ""
                         }`}
-                        onClick={() =>
-                          setFormData((prev) => ({ ...prev, batch: name }))
-                        }
+                        onClick={() => setSelectedTrainer(trainer)}
                       >
-                        <Icon size={22} />
-                        <strong>{name}</strong>
-                        <small>{time}</small>
-                        {formData.batch === name && (
-                          <span className="enroll-check">
-                            <Check size={13} />
-                          </span>
-                        )}
-                      </button>
-                    ))}
-                  </div>
+                        {selectedTrainer?._id === trainer._id
+                          ? "Selected"
+                          : "Choose trainer"}
 
-                  <div className="enroll-field enroll-date-field">
-                    <label>Preferred Joining Date *</label>
-                    <input
-                      type="date"
-                      min={new Date().toISOString().split("T")[0]}
-                      name="preferredDate"
-                      value={formData.preferredDate}
-                      onChange={updateField}
+                        <Check size={15} />
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+        )}
+
+        {/* STEP 2: COURSE */}
+
+        {step === 2 && (
+          <section className="enrollment-section">
+            <div className="section-heading">
+              <span>02 — FIND YOUR PASSION</span>
+              <h2>Select your <i>course.</i></h2>
+              <p>Choose the course that matches your goals.</p>
+            </div>
+
+            <div className="course-grid">
+              {courses.map((course) => (
+                <div
+                  className={`course-card ${
+                    selectedCourse?._id === course._id
+                      ? "selected"
+                      : ""
+                  }`}
+                  key={course._id}
+                >
+                  <div className="course-image">
+                    <img
+                      src={courseImage(course)}
+                      alt={course.courseName}
                     />
                   </div>
-                </>
-              )}
 
-              {step === 5 && (
-                <>
-                  <div className="enroll-content-head">
-                    <span className="up-eyebrow">Final Review</span>
-                    <h2>Review Your Application</h2>
+                  <div className="course-content">
+                    <span className="course-category">
+                      {course.category || "Professional Course"}
+                    </span>
+
+                    <h3>{course.courseName}</h3>
+
                     <p>
-                      Everything looks good? Complete your application.
+                      {course.description ||
+                        "Explore your creativity and build professional skills."}
                     </p>
-                  </div>
 
-                  <div className="enroll-review-card">
-                    <div className="enroll-review-row">
-                      <div className="enroll-review-avatar">
-                        {trainerImage(selectedTrainer) ? (
-                          <img src={trainerImage(selectedTrainer)} alt="" />
-                        ) : (
-                          initials(trainerName(selectedTrainer))
-                        )}
+                    <div className="course-footer">
+                      <div>
+                        <small>Course fee</small>
+                        <strong>₹{course.fee}</strong>
                       </div>
-                      <div className="enroll-review-text">
-                        <span>Your Trainer</span>
-                        <strong>{trainerName(selectedTrainer)}</strong>
-                      </div>
-                      <button type="button" onClick={() => setStep(1)}>
-                        Change
+
+                      <button
+                        className="course-select"
+                        onClick={() => setSelectedCourse(course)}
+                      >
+                        {selectedCourse?._id === course._id
+                          ? <Check size={18} />
+                          : <ArrowRight size={18} />}
                       </button>
                     </div>
-
-                    <div className="enroll-review-row">
-                      <div className="enroll-review-avatar">
-                        {courseImage(selectedCourse) ? (
-                          <img src={courseImage(selectedCourse)} alt="" />
-                        ) : (
-                          "E"
-                        )}
-                      </div>
-                      <div className="enroll-review-text">
-                        <span>Your Course</span>
-                        <strong>{selectedCourse?.courseName}</strong>
-                      </div>
-                      <button type="button" onClick={() => setStep(2)}>
-                        Change
-                      </button>
-                    </div>
-
-                    <div className="enroll-review-divider" />
-
-                    <div className="enroll-review-details">
-                      <div>
-                        <span>Student Name</span>
-                        <strong>{formData.studentName}</strong>
-                      </div>
-                      <div>
-                        <span>Email</span>
-                        <strong>{formData.email}</strong>
-                      </div>
-                      <div>
-                        <span>Phone</span>
-                        <strong>{formData.phone}</strong>
-                      </div>
-                      <div>
-                        <span>Qualification</span>
-                        <strong>{formData.qualification}</strong>
-                      </div>
-                      <div>
-                        <span>Batch</span>
-                        <strong>{formData.batch}</strong>
-                      </div>
-                      <div>
-                        <span>Joining Date</span>
-                        <strong>{formData.preferredDate}</strong>
-                      </div>
-                    </div>
-
-                    <div className="enroll-total-fee">
-                      <span>Course Fee</span>
-                      <strong>
-                        {selectedCourse?.fee != null
-                          ? `₹${Number(selectedCourse.fee).toLocaleString("en-IN")}`
-                          : "To be confirmed"}
-                      </strong>
-                    </div>
                   </div>
-                </>
-              )}
+                </div>
+              ))}
+            </div>
 
-              {/* ACTIONS */}
-              <div className="enroll-actions">
-                {step > 1 && (
-                  <button
-                    type="button"
-                    className="up-btn up-btn-outline"
-                    onClick={previousStep}
-                  >
-                    <ArrowLeft size={16} />
-                    <span>Previous</span>
-                  </button>
-                )}
-
-                {step < 5 ? (
-                  <button
-                    type="button"
-                    className="up-btn up-btn-primary"
-                    onClick={nextStep}
-                    disabled={loading}
-                  >
-                    <span>Continue</span>
-                    <ArrowRight size={16} />
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    className="up-btn up-btn-gold"
-                    onClick={completeEnrollment}
-                  >
-                    <span>Complete Application</span>
-                    <ArrowRight size={16} />
-                  </button>
-                )}
+            {courses.length === 0 && (
+              <div className="empty-enrollment">
+                No courses available right now.
               </div>
-            </section>
-          </div>
+            )}
+          </section>
+        )}
+
+        {/* STEP 3: STUDENT DETAILS */}
+
+        {step === 3 && (
+          <section className="enrollment-section">
+            <div className="section-heading">
+              <span>03 — A LITTLE ABOUT YOU</span>
+              <h2>Your <i>details.</i></h2>
+              <p>Tell us a little about yourself to complete your registration.</p>
+            </div>
+
+            <div className="enrollment-form">
+              <div className="form-grid">
+                <div className="form-field">
+                  <label>Full name</label>
+                  <div className="input-wrap">
+                    <UserRound size={17} />
+                    <input
+                      name="studentName"
+                      value={formData.studentName}
+                      onChange={updateField}
+                      placeholder="Enter your full name"
+                    />
+                  </div>
+                </div>
+
+                <div className="form-field">
+                  <label>Email address</label>
+                  <div className="input-wrap">
+                    <Mail size={17} />
+                    <input
+                      type="email"
+                      name="email"
+                      value={formData.email}
+                      onChange={updateField}
+                      placeholder="Enter your email"
+                    />
+                  </div>
+                </div>
+
+                <div className="form-field">
+                  <label>Phone number</label>
+                  <div className="input-wrap">
+                    <Phone size={17} />
+                    <input
+                      name="phone"
+                      maxLength={10}
+                      value={formData.phone}
+                      onChange={updateField}
+                      placeholder="10 digit mobile number"
+                    />
+                  </div>
+                </div>
+
+                <div className="form-field">
+                  <label>Age</label>
+                  <input
+                    type="number"
+                    name="age"
+                    value={formData.age}
+                    onChange={updateField}
+                    placeholder="Your age"
+                  />
+                </div>
+
+                <div className="form-field">
+                  <label>Date of birth</label>
+                  <input
+                    type="date"
+                    name="dateOfBirth"
+                    value={formData.dateOfBirth}
+                    onChange={updateField}
+                  />
+                </div>
+
+                <div className="form-field">
+                  <label>Qualification</label>
+                  <input
+                    name="qualification"
+                    value={formData.qualification}
+                    onChange={updateField}
+                    placeholder="Your qualification"
+                  />
+                </div>
+
+                <div className="form-field full-field">
+                  <label>Full address</label>
+                  <div className="input-wrap">
+                    <MapPin size={17} />
+                    <textarea
+                      name="address"
+                      value={formData.address}
+                      onChange={updateField}
+                      placeholder="Enter your complete address"
+                      rows={3}
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+        )}
+
+        {/* STEP 4: SCHEDULE */}
+
+        {step === 4 && (
+          <section className="enrollment-section">
+            <div className="section-heading">
+              <span>04 — PLAN YOUR LEARNING</span>
+              <h2>Choose your <i>schedule.</i></h2>
+              <p>Select your preferred batch and joining date.</p>
+            </div>
+
+            <div className="schedule-card">
+              <div className="schedule-field">
+                <label>
+                  <Clock size={17} /> Preferred batch
+                </label>
+
+                <div className="batch-grid">
+                  {[
+                    { name: "Morning", icon: <Sun size={22} />, time: "Morning sessions" },
+                    { name: "Afternoon", icon: <Sparkles size={22} />, time: "Afternoon sessions" },
+                    { name: "Evening", icon: <Moon size={22} />, time: "Evening sessions" },
+                  ].map((batch) => (
+                    <button
+                      type="button"
+                      key={batch.name}
+                      className={`batch-option ${
+                        formData.batch === batch.name ? "selected" : ""
+                      }`}
+                      onClick={() =>
+                        setFormData((prev) => ({
+                          ...prev,
+                          batch: batch.name,
+                        }))
+                      }
+                    >
+                      {batch.icon}
+                      <strong>{batch.name}</strong>
+                      <small>{batch.time}</small>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="schedule-field date-field">
+                <label>
+                  <CalendarDays size={17} /> Preferred joining date
+                </label>
+
+                <input
+                  type="date"
+                  name="preferredDate"
+                  min={new Date().toLocaleDateString("en-CA")}
+                  value={formData.preferredDate}
+                  onChange={updateField}
+                />
+              </div>
+            </div>
+          </section>
+        )}
+
+        {/* STEP 5: PAYMENT */}
+
+        {step === 5 && (
+          <section className="enrollment-section">
+            <div className="section-heading">
+              <span>05 — FINAL STEP</span>
+              <h2>Review & <i>payment.</i></h2>
+              <p>Review your details and choose how you would like to pay.</p>
+            </div>
+
+            <div className="review-layout">
+              <div className="review-card">
+                <div className="review-course">
+                  <img
+                    src={courseImage(selectedCourse)}
+                    alt={selectedCourse?.courseName}
+                  />
+
+                  <div>
+                    <span>Your selected course</span>
+                    <h3>{selectedCourse?.courseName}</h3>
+                    <p>{selectedCourse?.duration || "Professional course"}</p>
+                  </div>
+                </div>
+
+                <div className="review-details">
+                  <h3>Student information</h3>
+
+                  <div>
+                    <span>Student</span>
+                    <strong>{formData.studentName}</strong>
+                  </div>
+
+                  <div>
+                    <span>Email</span>
+                    <strong>{formData.email}</strong>
+                  </div>
+
+                  <div>
+                    <span>Phone</span>
+                    <strong>{formData.phone}</strong>
+                  </div>
+
+                  <div>
+                    <span>Trainer</span>
+                    <strong>{trainerName(selectedTrainer)}</strong>
+                  </div>
+
+                  <div>
+                    <span>Qualification</span>
+                    <strong>{formData.qualification}</strong>
+                  </div>
+
+                  <div>
+                    <span>Preferred batch</span>
+                    <strong>{formData.batch}</strong>
+                  </div>
+
+                  <div>
+                    <span>Preferred date</span>
+                    <strong>{formData.preferredDate}</strong>
+                  </div>
+                </div>
+              </div>
+
+              <div className="payment-card">
+                <span className="payment-eyebrow">SECURE CHECKOUT</span>
+                <h3>Choose payment.</h3>
+
+                <button
+                  className={`payment-option ${
+                    paymentType === "Full" ? "selected" : ""
+                  }`}
+                  onClick={() => setPaymentType("Full")}
+                >
+                  <div className="payment-radio">
+                    {paymentType === "Full" && <Check size={13} />}
+                  </div>
+
+                  <div>
+                    <strong>Full payment</strong>
+                    <small>Pay the complete course fee</small>
+                  </div>
+
+                  <b>₹{totalAmount}</b>
+                </button>
+
+                <button
+                  className={`payment-option ${
+                    paymentType === "Advance" ? "selected" : ""
+                  }`}
+                  onClick={() => setPaymentType("Advance")}
+                >
+                  <div className="payment-radio">
+                    {paymentType === "Advance" && <Check size={13} />}
+                  </div>
+
+                  <div>
+                    <strong>20% advance</strong>
+                    <small>Pay now, remaining later</small>
+                  </div>
+
+                  <b>₹{Math.round(totalAmount * 0.2)}</b>
+                </button>
+
+                <div className="payment-summary">
+                  <div>
+                    <span>Total course fee</span>
+                    <strong>₹{totalAmount}</strong>
+                  </div>
+
+                  <div>
+                    <span>Paying now</span>
+                    <strong>₹{paidAmount}</strong>
+                  </div>
+
+                  <div className="remaining-row">
+                    <span>Remaining amount</span>
+                    <strong>₹{remainingAmount}</strong>
+                  </div>
+                </div>
+
+                <div className="secure-note">
+                  <ShieldCheck size={18} />
+                  <span>Secure payment powered by Razorpay</span>
+                </div>
+
+                <button
+                  className="enroll-primary pay-button"
+                  onClick={completeEnrollment}
+                  disabled={processing}
+                >
+                  {processing ? (
+                    "Please wait..."
+                  ) : (
+                    <>
+                      <CreditCard size={18} />
+                      Pay ₹{paidAmount}
+                    </>
+                  )}
+                </button>
+
+                <p className="payment-note">
+                  Your enrollment is saved before payment.
+                  Confirmation appears after payment verification.
+                </p>
+              </div>
+            </div>
+          </section>
+        )}
+
+        {/* NAVIGATION */}
+
+        <div className="enrollment-navigation">
+          {step > 1 ? (
+            <button
+              className="enroll-back"
+              onClick={previousStep}
+              disabled={processing}
+            >
+              <ArrowLeft size={17} /> Back
+            </button>
+          ) : (
+            <button
+              className="enroll-back"
+              onClick={() => navigate(-1)}
+            >
+              <ArrowLeft size={17} /> Go back
+            </button>
+          )}
+
+          {step < 5 && (
+            <button
+              className="enroll-primary"
+              onClick={nextStep}
+            >
+              Continue <ArrowRight size={17} />
+            </button>
+          )}
         </div>
       </div>
 
       {/* TRAINER PROFILE MODAL */}
-      {showProfile && selectedTrainer && (
+
+      {showTrainer && (
         <div
-          className="elora-modal-backdrop"
-          onClick={() => setShowProfile(false)}
+          className="trainer-modal-overlay"
+          onClick={() => setShowTrainer(null)}
         >
           <div
-            className="elora-modal-box enroll-modal"
+            className="trainer-modal"
             onClick={(e) => e.stopPropagation()}
           >
             <button
-              type="button"
-              className="enroll-modal-close"
-              onClick={() => setShowProfile(false)}
-              aria-label="Close trainer modal"
+              className="trainer-modal-close"
+              onClick={() => setShowTrainer(null)}
             >
-              <X size={18} />
+              <X size={20} />
             </button>
 
-            <div className="enroll-modal-grid">
-              <div className="enroll-modal-photo">
-                {trainerImage(selectedTrainer) ? (
-                  <img
-                    src={trainerImage(selectedTrainer)}
-                    alt={trainerName(selectedTrainer)}
-                  />
-                ) : (
-                  <div className="enroll-img-fallback">
-                    {initials(trainerName(selectedTrainer))}
-                  </div>
-                )}
-              </div>
+            <img
+              src={trainerImage(showTrainer)}
+              alt={trainerName(showTrainer)}
+            />
 
-              <div className="enroll-modal-body">
-                <span className="up-eyebrow">Meet Your Mentor</span>
-                <h2>{trainerName(selectedTrainer)}</h2>
-                <p className="enroll-modal-spec">
-                  {selectedTrainer.specialization || "Beauty Expert"}
-                </p>
+            <div>
+              <span>MEET YOUR MENTOR</span>
+              <h2>{trainerName(showTrainer)}</h2>
+              <p>
+                {showTrainer.specialization ||
+                  showTrainer.categoryName ||
+                  "Beauty Professional"}
+              </p>
 
-                <div className="enroll-modal-stat">
-                  <span>Experience</span>
-                  <strong>
-                    {selectedTrainer.experience || "Professional"}
-                  </strong>
-                </div>
+              <p>{showTrainer.bio || showTrainer.description || "An experienced professional dedicated to helping students develop their beauty skills."}</p>
 
-                {selectedTrainer.qualification && (
-                  <div className="enroll-modal-stat">
-                    <span>Qualification</span>
-                    <strong>{selectedTrainer.qualification}</strong>
-                  </div>
-                )}
+              <p>
+                Experience: {showTrainer.experience || "Professional"}
+              </p>
 
-                {selectedTrainer.bio && (
-                  <p className="enroll-modal-bio">{selectedTrainer.bio}</p>
-                )}
-
-                <button
-                  type="button"
-                  className="up-btn up-btn-primary"
-                  onClick={() => setShowProfile(false)}
-                >
-                  <span>Select This Trainer</span>
-                  <ArrowRight size={15} />
-                </button>
-              </div>
+              <button
+                className="enroll-primary"
+                onClick={() => {
+                  setSelectedTrainer(showTrainer);
+                  setShowTrainer(null);
+                }}
+              >
+                Choose this trainer <Check size={17} />
+              </button>
             </div>
           </div>
         </div>
       )}
 
       <style>{enrollStyles}</style>
-    </main>
+    </div>
   );
 }
 
 const enrollStyles = `
-  .elora-enroll-page {
-    min-height: 82vh;
-    padding: clamp(28px, 4vw, 52px) 0 clamp(56px, 6vw, 84px);
-    background: var(--up-hero-grad);
-    color: var(--text);
-  }
+.enrollment-page {
+  min-height: 100vh;
+  background: #F8F3EB;
+  color: #574438;
+  padding: 65px 5% 90px;
+  font-family: Arial, sans-serif;
+}
 
-  .enroll-shell {
-    overflow: hidden;
-  }
+.enrollment-container {
+  max-width: 1180px;
+  margin: auto;
+}
 
-  .enroll-shell:hover {
-    transform: none;
-  }
+.enrollment-heading {
+  text-align: center;
+  margin-bottom: 48px;
+}
 
-  .enroll-top {
-    padding: 18px 26px;
-    border-bottom: 1px solid var(--border);
-    background: var(--up-surface-soft);
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 16px;
-  }
+.enrollment-eyebrow,
+.section-heading > span,
+.success-eyebrow {
+  color: #B89462;
+  font-size: 11px;
+  letter-spacing: 2.5px;
+  font-weight: 700;
+}
 
-  .enroll-greeting {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    color: var(--brown);
-    font-weight: 600;
-    font-size: 14px;
-  }
+.enrollment-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
 
-  .enroll-greeting svg {
-    color: var(--primary);
-  }
+.enrollment-heading h1,
+.section-heading h2,
+.success-card h1 {
+  font-family: Georgia, serif;
+  font-weight: 400;
+  font-size: clamp(34px, 5vw, 56px);
+  margin: 17px 0 12px;
+  color: #574438;
+}
 
-  .enroll-stepper {
-    display: flex;
-    align-items: center;
-    gap: 18px;
-    flex-wrap: wrap;
-  }
+.enrollment-heading h1 i,
+.section-heading h2 i,
+.success-card h1 i {
+  color: #B89462;
+  font-weight: 400;
+}
 
-  .enroll-step-item {
-    display: flex;
-    align-items: center;
-    gap: 7px;
-    font-size: 12.5px;
-    font-weight: 600;
-    color: var(--muted);
-  }
+.enrollment-heading p,
+.section-heading p {
+  color: #8D7D70;
+  font-size: 14px;
+  line-height: 1.8;
+}
 
-  .enroll-step-circle {
-    width: 28px;
-    height: 28px;
-    border-radius: 50%;
-    border: 1px solid var(--border);
-    background: var(--up-surface);
-    display: grid;
-    place-items: center;
-    font-size: 12px;
-  }
+.enrollment-progress {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: clamp(12px, 4vw, 55px);
+  margin-bottom: 65px;
+  border-bottom: 1px solid #E7DDD0;
+  padding-bottom: 25px;
+}
 
-  .enroll-step-item.active {
-    color: var(--primary);
-  }
+.progress-step {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: #A99A8C;
+  font-size: 12px;
+}
 
-  .enroll-step-item.active .enroll-step-circle {
-    background: var(--up-gold-grad);
-    border-color: transparent;
-    color: #FFFDF9;
-  }
+.progress-number {
+  height: 29px;
+  width: 29px;
+  border-radius: 50%;
+  border: 1px solid #D7C9B9;
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+}
 
-  .enroll-main {
-    display: grid;
-    grid-template-columns: 280px minmax(0, 1fr);
-    min-height: 560px;
-  }
+.progress-step.active {
+  color: #574438;
+}
 
-  .enroll-sidebar {
-    padding: 36px 26px;
-    background: var(--up-coffee-grad);
-    color: #FFF8EF;
-  }
+.progress-step.active .progress-number {
+  background: #B89462;
+  border-color: #B89462;
+  color: white;
+}
 
-  .enroll-side-step {
-    display: inline-block;
-    color: #E4BA75;
-    font-size: 11px;
-    font-weight: 700;
-    letter-spacing: 2px;
-    text-transform: uppercase;
-    margin-bottom: 12px;
-  }
+.section-heading {
+  margin-bottom: 32px;
+}
 
-  .enroll-sidebar h2 {
-    font-family: var(--font-serif);
-    font-size: 30px;
-    font-weight: 500;
-    line-height: 1.2;
-    margin: 0 0 14px;
-    color: #FFF8EF;
-  }
+.section-heading h2 {
+  font-size: clamp(30px, 4vw, 42px);
+  margin: 12px 0;
+}
 
-  .enroll-sidebar h2 em {
-    color: #E4BA75;
-    font-style: italic;
-  }
+.trainer-grid,
+.course-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 23px;
+}
 
-  .enroll-sidebar p {
-    color: #E5D4C1;
-    font-size: 13.5px;
-    line-height: 1.7;
-    margin: 0;
-  }
+.trainer-card,
+.course-card {
+  background: #FFFCF7;
+  border: 1px solid #E9DFD2;
+  overflow: hidden;
+  transition: .3s ease;
+}
 
-  .enroll-content {
-    padding: clamp(22px, 3.5vw, 38px);
-    display: flex;
-    flex-direction: column;
-  }
+.trainer-card.selected,
+.course-card.selected {
+  border: 1px solid #B89462;
+  box-shadow: 0 8px 25px rgba(184,148,98,.13);
+}
 
-  .enroll-content-head {
-    margin-bottom: 24px;
-  }
+.trainer-card:hover,
+.course-card:hover {
+  transform: translateY(-4px);
+}
 
-  .enroll-content-head h2 {
-    font-family: var(--font-serif);
-    color: var(--brown);
-    font-size: 28px;
-    margin: 8px 0 6px;
-  }
+.trainer-image,
+.course-image {
+  height: 245px;
+  position: relative;
+  overflow: hidden;
+  cursor: pointer;
+}
 
-  .enroll-content-head p {
-    color: var(--muted);
-    font-size: 14px;
-    margin: 0;
-  }
+.trainer-image img,
+.course-image img {
+  height: 100%;
+  width: 100%;
+  object-fit: cover;
+  transition: transform .5s ease;
+}
 
-  .enroll-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(215px, 1fr));
-    gap: 16px;
-  }
+.trainer-card:hover img,
+.course-card:hover img {
+  transform: scale(1.04);
+}
 
-  .enroll-item-card {
-    background: var(--up-surface-soft);
-    border: 1px solid var(--border);
-    border-radius: 16px;
-    overflow: hidden;
-    transition: var(--up-transition);
-  }
+.trainer-view {
+  position: absolute;
+  bottom: 13px;
+  left: 13px;
+  background: rgba(255,252,247,.94);
+  padding: 8px 13px;
+  font-size: 11px;
+  color: #574438;
+}
 
-  .enroll-course-card {
-    cursor: pointer;
-  }
+.trainer-content,
+.course-content {
+  padding: 22px;
+}
 
-  .enroll-item-card:hover,
-  .enroll-item-card.selected {
-    border-color: var(--gold);
-    transform: translateY(-3px);
-    box-shadow: var(--up-card-shadow);
-  }
+.trainer-content h3,
+.course-content h3 {
+  font-family: Georgia, serif;
+  font-size: 22px;
+  font-weight: 400;
+  margin: 0 0 7px;
+}
 
-  .enroll-item-card.selected {
-    border-width: 2px;
-  }
+.trainer-content p,
+.course-content p {
+  color: #8D7D70;
+  font-size: 13px;
+  line-height: 1.7;
+}
 
-  .enroll-trainer-media,
-  .enroll-course-media {
-    width: 100%;
-    height: 180px;
-    padding: 0;
-    border: none;
-    position: relative;
-    background: var(--champagne);
-    display: block;
-    cursor: pointer;
-  }
+.trainer-meta {
+  color: #8D7D70;
+  font-size: 12px;
+  margin: 15px 0;
+}
 
-  .enroll-trainer-media img,
-  .enroll-course-media img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    object-position: top center;
-    display: block;
-  }
+.trainer-meta span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
 
-  .enroll-img-fallback {
-    width: 100%;
-    height: 100%;
-    display: grid;
-    place-items: center;
-    background: var(--up-gold-grad);
-    color: #FFFDF9;
-    font-family: var(--font-serif);
-    font-size: 34px;
-  }
+.trainer-select,
+.course-select {
+  width: 100%;
+  border: 1px solid #DCCDBB;
+  color: #574438;
+  background: transparent;
+  padding: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  cursor: pointer;
+  transition: .2s;
+}
 
-  .enroll-check {
-    position: absolute;
-    top: 10px;
-    right: 10px;
-    width: 26px;
-    height: 26px;
-    border-radius: 50%;
-    background: var(--primary);
-    color: #FFFDF9;
-    display: grid;
-    place-items: center;
-  }
+.trainer-select.chosen {
+  background: #B89462;
+  color: white;
+  border-color: #B89462;
+}
 
-  .enroll-item-body {
-    padding: 14px;
-  }
+.course-image {
+  height: 210px;
+  cursor: default;
+}
 
-  .enroll-item-body h3 {
-    font-family: var(--font-serif);
-    color: var(--brown);
-    font-size: 17px;
-    margin: 4px 0;
-  }
+.course-category {
+  color: #B89462;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 1.5px;
+}
 
-  .enroll-item-body p {
-    color: var(--muted);
-    font-size: 12.5px;
-    margin: 0 0 6px;
-  }
+.course-content h3 {
+  margin-top: 12px;
+}
 
-  .enroll-item-body small {
-    display: block;
-    color: var(--primary);
-    font-size: 11.5px;
-    font-weight: 600;
-  }
+.course-content p {
+  min-height: 60px;
+}
 
-  .enroll-profile-btn {
-    margin-top: 10px;
-    padding: 0;
-    border: none;
-    background: transparent;
-    color: var(--brown);
-    font-size: 12.5px;
-    font-weight: 700;
-    cursor: pointer;
-    border-bottom: 1px solid var(--gold);
-  }
+.course-footer {
+  border-top: 1px solid #E9DFD2;
+  padding-top: 17px;
+  margin-top: 15px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
 
-  .enroll-course-cat {
-    color: var(--primary);
-    font-size: 10.5px;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.8px;
-  }
+.course-footer div {
+  display: grid;
+  gap: 5px;
+}
 
-  .enroll-course-foot {
-    margin-top: 10px;
-    padding-top: 8px;
-    border-top: 1px solid var(--border);
-    color: var(--primary);
-    font-family: var(--font-serif);
-    font-size: 16px;
-  }
+.course-footer small {
+  color: #988778;
+  font-size: 11px;
+}
 
-  .enroll-autofill-banner {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    padding: 10px 14px;
-    border-radius: 10px;
-    background: var(--up-surface-soft);
-    border-left: 3px solid var(--gold);
-    color: var(--brown);
-    font-size: 13px;
-    margin-bottom: 20px;
-  }
+.course-footer strong {
+  font-family: Georgia, serif;
+  font-size: 22px;
+  font-weight: 400;
+}
 
-  .enroll-form-grid {
-    display: grid;
+.course-select {
+  width: 42px;
+  height: 42px;
+  justify-content: center;
+  background: #F1E8DB;
+  border: 0;
+}
+
+.enrollment-form,
+.schedule-card,
+.review-card,
+.payment-card {
+  background: #FFFCF7;
+  border: 1px solid #E9DFD2;
+  padding: 32px;
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 23px;
+}
+
+.form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.form-field label,
+.schedule-field label {
+  font-size: 12px;
+  font-weight: 600;
+  color: #574438;
+}
+
+.form-field input,
+.form-field textarea,
+.date-field input {
+  width: 100%;
+  padding: 14px 15px;
+  border: 1px solid #E3D8CA;
+  background: #FFFEFB;
+  color: #574438;
+  outline: none;
+  font: inherit;
+  font-size: 13px;
+  box-sizing: border-box;
+}
+
+.form-field input:focus,
+.form-field textarea:focus,
+.date-field input:focus {
+  border-color: #B89462;
+}
+
+.input-wrap {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  border: 1px solid #E3D8CA;
+  background: #FFFEFB;
+  padding: 0 13px;
+}
+
+.input-wrap svg {
+  flex-shrink: 0;
+  margin-top: 14px;
+  color: #B89462;
+}
+
+.input-wrap input,
+.input-wrap textarea {
+  border: 0;
+  padding-left: 0;
+  background: transparent;
+}
+
+.input-wrap:focus-within {
+  border-color: #B89462;
+}
+
+.full-field {
+  grid-column: 1 / -1;
+}
+
+.schedule-card {
+  display: grid;
+  gap: 35px;
+}
+
+.schedule-field {
+  display: grid;
+  gap: 17px;
+}
+
+.schedule-field label {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 14px;
+}
+
+.schedule-field label svg {
+  color: #B89462;
+}
+
+.batch-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 15px;
+}
+
+.batch-option {
+  background: #FFFEFB;
+  border: 1px solid #E5DACD;
+  color: #574438;
+  padding: 22px 12px;
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  cursor: pointer;
+  transition: .2s;
+}
+
+.batch-option svg {
+  color: #B89462;
+}
+
+.batch-option strong {
+  font-family: Georgia, serif;
+  font-size: 19px;
+  font-weight: 400;
+}
+
+.batch-option small {
+  color: #948474;
+  font-size: 11px;
+}
+
+.batch-option.selected {
+  border-color: #B89462;
+  background: #F7F0E5;
+}
+
+.date-field input {
+  max-width: 420px;
+}
+
+.review-layout {
+  display: grid;
+  grid-template-columns: 1.3fr .9fr;
+  gap: 24px;
+  align-items: start;
+}
+
+.review-course {
+  display: flex;
+  gap: 18px;
+  align-items: center;
+  padding-bottom: 25px;
+  border-bottom: 1px solid #E9DFD2;
+}
+
+.review-course img {
+  width: 110px;
+  height: 100px;
+  object-fit: cover;
+}
+
+.review-course span,
+.review-details span,
+.payment-eyebrow {
+  color: #B89462;
+  font-size: 10px;
+  letter-spacing: 1.3px;
+}
+
+.review-course h3 {
+  font-family: Georgia, serif;
+  font-size: 22px;
+  font-weight: 400;
+  margin: 8px 0;
+}
+
+.review-course p {
+  color: #8D7D70;
+  font-size: 12px;
+}
+
+.review-details h3 {
+  font-family: Georgia, serif;
+  font-weight: 400;
+  font-size: 21px;
+  margin: 25px 0;
+}
+
+.review-details > div,
+.payment-summary > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 15px;
+  padding: 12px 0;
+  border-bottom: 1px solid #F0E8DF;
+}
+
+.review-details > div span,
+.payment-summary span {
+  color: #988778;
+  font-size: 12px;
+  letter-spacing: 0;
+}
+
+.review-details > div strong,
+.payment-summary strong {
+  font-size: 12px;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.payment-card h3 {
+  font-family: Georgia, serif;
+  font-size: 26px;
+  font-weight: 400;
+  margin: 12px 0 25px;
+}
+
+.payment-option {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 15px 12px;
+  margin-bottom: 12px;
+  border: 1px solid #E5DACD;
+  background: #FFFEFB;
+  text-align: left;
+  color: #574438;
+  cursor: pointer;
+}
+
+.payment-option.selected {
+  border-color: #B89462;
+  background: #F8F2E8;
+}
+
+.payment-radio {
+  height: 19px;
+  width: 19px;
+  border: 1px solid #B89462;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: white;
+  background: transparent;
+}
+
+.payment-option.selected .payment-radio {
+  background: #B89462;
+}
+
+.payment-option > div:nth-child(2) {
+  flex: 1;
+  display: grid;
+  gap: 6px;
+}
+
+.payment-option strong {
+  font-size: 13px;
+}
+
+.payment-option small {
+  color: #988778;
+  font-size: 10px;
+}
+
+.payment-option b {
+  font-family: Georgia, serif;
+  font-size: 17px;
+  font-weight: 400;
+}
+
+.payment-summary {
+  margin-top: 24px;
+  border-top: 1px solid #E9DFD2;
+}
+
+.remaining-row strong {
+  color: #B89462;
+}
+
+.secure-note {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: #8D7D70;
+  font-size: 11px;
+  margin: 20px 0;
+}
+
+.secure-note svg {
+  color: #B89462;
+}
+
+.enroll-primary {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 25px;
+  background: #B89462;
+  color: white;
+  border: 1px solid #B89462;
+  font-size: 12px;
+  letter-spacing: .5px;
+  cursor: pointer;
+  transition: .2s;
+}
+
+.enroll-primary:hover {
+  background: #967448;
+  border-color: #967448;
+}
+
+.enroll-primary:disabled {
+  opacity: .6;
+  cursor: not-allowed;
+}
+
+.pay-button {
+  width: 100%;
+}
+
+.payment-note {
+  font-size: 10px;
+  color: #988778;
+  line-height: 1.7;
+  text-align: center;
+  margin-top: 14px;
+}
+
+.enrollment-navigation {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 35px;
+}
+
+.enroll-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 13px 20px;
+  background: transparent;
+  color: #806E5D;
+  border: 1px solid #DCCDBB;
+  cursor: pointer;
+}
+
+.enroll-back:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+}
+
+.empty-enrollment {
+  background: #FFFCF7;
+  border: 1px solid #E9DFD2;
+  padding: 35px;
+  text-align: center;
+  color: #8D7D70;
+}
+
+.trainer-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: rgba(45,34,26,.55);
+  display: grid;
+  place-items: center;
+  padding: 20px;
+}
+
+.trainer-modal {
+  position: relative;
+  width: min(700px, 100%);
+  background: #FFFCF7;
+  display: grid;
+  grid-template-columns: .85fr 1.15fr;
+  overflow: hidden;
+}
+
+.trainer-modal > img {
+  width: 100%;
+  height: 100%;
+  min-height: 350px;
+  object-fit: cover;
+}
+
+.trainer-modal > div {
+  padding: 38px 28px;
+}
+
+.trainer-modal > div > span {
+  font-size: 10px;
+  letter-spacing: 2px;
+  color: #B89462;
+}
+
+.trainer-modal h2 {
+  font-family: Georgia, serif;
+  font-weight: 400;
+  font-size: 29px;
+}
+
+.trainer-modal p {
+  font-size: 13px;
+  line-height: 1.8;
+  color: #8D7D70;
+}
+
+.trainer-modal-close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 35px;
+  height: 35px;
+  border: 0;
+  background: #F8F3EB;
+  color: #574438;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.enrollment-loading {
+  min-height: 70vh;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 15px;
+  background: #F8F3EB;
+  color: #574438;
+}
+
+.enrollment-loader {
+  width: 35px;
+  height: 35px;
+  border: 3px solid #E5DACD;
+  border-top-color: #B89462;
+  border-radius: 50%;
+  animation: enrollSpin .8s linear infinite;
+}
+
+@keyframes enrollSpin {
+  to { transform: rotate(360deg); }
+}
+
+.enrollment-success {
+  min-height: 100vh;
+  background: #F8F3EB;
+  padding: 70px 20px;
+  display: grid;
+  place-items: center;
+  color: #574438;
+}
+
+.success-card {
+  background: #FFFCF7;
+  border: 1px solid #E9DFD2;
+  padding: 45px;
+  max-width: 620px;
+  width: 100%;
+  text-align: center;
+}
+
+.success-icon {
+  width: 65px;
+  height: 65px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #EDE6D8;
+  color: #967448;
+  margin: 0 auto 25px;
+}
+
+.success-card h1 {
+  font-size: 39px;
+}
+
+.success-card > p {
+  color: #8D7D70;
+  line-height: 1.8;
+  font-size: 13px;
+}
+
+.success-details {
+  margin: 30px 0;
+  border-top: 1px solid #E9DFD2;
+}
+
+.success-details > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 15px;
+  padding: 13px 0;
+  border-bottom: 1px solid #E9DFD2;
+  font-size: 12px;
+}
+
+.success-details span {
+  color: #988778;
+}
+
+.success-details strong {
+  text-align: right;
+}
+
+@media (max-width: 850px) {
+  .trainer-grid,
+  .course-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 16px;
   }
 
-  .enroll-field {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
+  .review-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 600px) {
+  .enrollment-page {
+    padding: 45px 16px 65px;
   }
 
-  .enroll-full {
-    grid-column: 1 / -1;
+  .enrollment-progress {
+    justify-content: flex-start;
+    overflow-x: auto;
+    gap: 20px;
   }
 
-  .enroll-field label {
-    font-size: 12.5px;
-    font-weight: 600;
-    color: var(--brown);
-  }
-
-  .enroll-field input,
-  .enroll-field textarea {
-    width: 100%;
-    padding: 12px 14px;
-    border-radius: 10px;
-    border: 1px solid var(--border);
-    background: var(--up-input-bg);
-    color: var(--text);
-    font-size: 13.5px;
-    outline: none;
-  }
-
-  .enroll-field textarea {
-    min-height: 84px;
-    resize: vertical;
-  }
-
-  .enroll-field input:focus,
-  .enroll-field textarea:focus {
-    border-color: var(--gold);
-  }
-
-  .enroll-batch-grid {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 14px;
-    margin-bottom: 22px;
-  }
-
-  .enroll-batch-card {
-    position: relative;
-    padding: 24px 14px;
-    border-radius: 16px;
-    border: 1px solid var(--border);
-    background: var(--up-surface-soft);
-    color: var(--brown);
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 8px;
-    cursor: pointer;
-    transition: all 0.25s ease;
-  }
-
-  .enroll-batch-card svg {
-    color: var(--primary);
-  }
-
-  .enroll-batch-card strong {
-    font-family: var(--font-serif);
-    font-size: 18px;
-  }
-
-  .enroll-batch-card small {
-    color: var(--muted);
-    font-size: 12px;
-  }
-
-  .enroll-batch-card.selected {
-    border: 2px solid var(--primary);
-    background: var(--champagne);
-  }
-
-  .enroll-date-field {
-    max-width: 320px;
-  }
-
-  .enroll-review-card {
-    padding: 20px;
-    border-radius: 16px;
-    background: var(--up-surface-soft);
-    border: 1px solid var(--border);
-  }
-
-  .enroll-review-row {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    padding: 10px 0;
-  }
-
-  .enroll-review-avatar {
-    width: 48px;
-    height: 48px;
-    border-radius: 10px;
-    overflow: hidden;
-    background: var(--up-gold-grad);
-    color: #FFFDF9;
-    display: grid;
-    place-items: center;
-    font-family: var(--font-serif);
-    font-size: 18px;
+  .progress-step {
     flex-shrink: 0;
   }
 
-  .enroll-review-avatar img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
+  .progress-step span {
+    font-size: 10px;
   }
 
-  .enroll-review-text {
-    flex: 1;
-    min-width: 0;
+  .trainer-grid,
+  .course-grid,
+  .form-grid,
+  .batch-grid {
+    grid-template-columns: 1fr;
   }
 
-  .enroll-review-text span,
-  .enroll-review-details span {
-    display: block;
-    font-size: 11px;
-    color: var(--muted);
-    text-transform: uppercase;
+  .enrollment-form,
+  .schedule-card,
+  .review-card,
+  .payment-card {
+    padding: 20px;
   }
 
-  .enroll-review-text strong,
-  .enroll-review-details strong {
-    color: var(--brown);
-    font-size: 14px;
-    overflow-wrap: anywhere;
+  .trainer-image {
+    height: 260px;
   }
 
-  .enroll-review-row button {
-    border: none;
-    background: transparent;
-    color: var(--primary);
-    font-weight: 700;
-    font-size: 12.5px;
-    cursor: pointer;
+  .full-field {
+    grid-column: auto;
   }
 
-  .enroll-review-divider {
-    height: 1px;
-    background: var(--border);
-    margin: 12px 0 18px;
+  .trainer-modal {
+    grid-template-columns: 1fr;
+    max-height: 90vh;
+    overflow-y: auto;
   }
 
-  .enroll-review-details {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 16px;
+  .trainer-modal > img {
+    height: 230px;
+    min-height: 230px;
   }
 
-  .enroll-total-fee {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    border-top: 1px solid var(--border);
-    margin-top: 18px;
-    padding-top: 14px;
+  .success-card {
+    padding: 28px 18px;
   }
 
-  .enroll-total-fee strong {
-    font-family: var(--font-serif);
-    color: var(--primary);
-    font-size: 22px;
+  .success-card h1 {
+    font-size: 31px;
   }
-
-  .enroll-actions {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 12px;
-    margin-top: auto;
-    padding-top: 28px;
-  }
-
-  /* LOGIN & SUCCESS CARDS */
-  .enroll-login-card,
-  .enroll-success-card {
-    max-width: 560px;
-    margin: 20px auto;
-    padding: clamp(28px, 4vw, 44px);
-    text-align: center;
-  }
-
-  .enroll-login-card:hover,
-  .enroll-success-card:hover {
-    transform: none;
-  }
-
-  .enroll-login-form {
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
-    text-align: left;
-    margin-top: 22px;
-  }
-
-  .enroll-pass-wrap {
-    display: flex;
-    gap: 8px;
-  }
-
-  .enroll-pass-wrap input {
-    flex: 1;
-  }
-
-  .enroll-pass-wrap button {
-    padding: 0 14px;
-    border-radius: 10px;
-    border: 1px solid var(--border);
-    background: var(--up-surface-soft);
-    color: var(--brown);
-    font-size: 12.5px;
-    font-weight: 600;
-    cursor: pointer;
-  }
-
-  .enroll-login-intro {
-    margin-top: 22px;
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
-    align-items: center;
-  }
-
-  .enroll-feature-list {
-    list-style: none;
-    padding: 0;
-    margin: 0 0 8px;
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    color: var(--brown);
-    font-size: 14px;
-  }
-
-  .enroll-feature-list li {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-  }
-
-  .enroll-feature-list svg {
-    color: var(--primary);
-  }
-
-  .enroll-link-btn {
-    border: none;
-    background: transparent;
-    color: var(--muted);
-    font-size: 13.5px;
-    cursor: pointer;
-  }
-
-  .enroll-link-btn strong {
-    color: var(--primary);
-  }
-
-  .enroll-success-badge {
-    width: 60px;
-    height: 60px;
-    margin: 0 auto 14px;
-    border-radius: 50%;
-    background: var(--up-gold-grad);
-    color: #FFFDF9;
-    display: grid;
-    place-items: center;
-  }
-
-  .enroll-success-grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 14px;
-    text-align: left;
-    margin: 22px 0;
-    padding: 18px;
-    border-radius: 14px;
-    background: var(--up-surface-soft);
-    border: 1px solid var(--border);
-  }
-
-  .enroll-success-grid span {
-    display: block;
-    font-size: 11px;
-    color: var(--muted);
-  }
-
-  .enroll-success-grid strong {
-    color: var(--brown);
-    font-size: 14px;
-  }
-
-  .enroll-state-box {
-    text-align: center;
-    padding: 48px 20px;
-    color: var(--muted);
-  }
-
-  .enroll-spinner {
-    width: 34px;
-    height: 34px;
-    margin: 0 auto 12px;
-    border: 2px solid var(--border);
-    border-top-color: var(--primary);
-    border-radius: 50%;
-    animation: enrollSpin 0.8s linear infinite;
-  }
-
-  @keyframes enrollSpin {
-    to { transform: rotate(360deg); }
-  }
-
-  /* MODAL */
-  .enroll-modal {
-    position: relative;
-    max-width: 640px;
-    padding: 0;
-    overflow: hidden;
-    background: var(--up-surface);
-    border-color: var(--border);
-  }
-
-  .enroll-modal-close {
-    position: absolute;
-    top: 14px;
-    right: 14px;
-    z-index: 2;
-    width: 34px;
-    height: 34px;
-    border-radius: 50%;
-    border: 1px solid var(--border);
-    background: var(--up-surface-soft);
-    color: var(--brown);
-    display: grid;
-    place-items: center;
-    cursor: pointer;
-  }
-
-  .enroll-modal-grid {
-    display: grid;
-    grid-template-columns: 42% 58%;
-  }
-
-  .enroll-modal-photo {
-    min-height: 340px;
-    background: var(--champagne);
-  }
-
-  .enroll-modal-photo img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-  }
-
-  .enroll-modal-body {
-    padding: 32px 26px;
-  }
-
-  .enroll-modal-body h2 {
-    font-family: var(--font-serif);
-    color: var(--brown);
-    margin: 8px 0 4px;
-  }
-
-  .enroll-modal-spec {
-    color: var(--primary);
-    font-size: 13px;
-    font-weight: 600;
-    margin: 0 0 16px;
-  }
-
-  .enroll-modal-stat {
-    display: flex;
-    justify-content: space-between;
-    padding: 10px 0;
-    border-top: 1px solid var(--border);
-    font-size: 13px;
-  }
-
-  .enroll-modal-stat span {
-    color: var(--muted);
-  }
-
-  .enroll-modal-stat strong {
-    color: var(--brown);
-  }
-
-  .enroll-modal-bio {
-    color: var(--muted);
-    font-size: 13px;
-    line-height: 1.6;
-    margin: 14px 0 20px;
-  }
-
-  @media (max-width: 860px) {
-    .enroll-main {
-      grid-template-columns: 1fr;
-    }
-  }
-
-  @media (max-width: 600px) {
-    .enroll-form-grid,
-    .enroll-batch-grid,
-    .enroll-review-details,
-    .enroll-modal-grid {
-      grid-template-columns: 1fr;
-    }
-
-    .enroll-modal-photo {
-      min-height: 220px;
-      height: 220px;
-    }
-  }
+}
 `;

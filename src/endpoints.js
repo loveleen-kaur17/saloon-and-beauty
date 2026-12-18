@@ -68,3 +68,13 @@ export const BEAUTICIAN_CLIENTS = "/clients";
 // ================= DASHBOARD =================
 
 export const DASHBOARD = "/dashboard";
+
+// ================= ENROLLMENT =================
+
+export const ENROLLMENT_ADD = "/enrollment/add";
+
+// ================= PAYMENT =================
+
+export const CREATE_PAYMENT_ORDER = "/api/payment/create-order";
+export const VERIFY_PAYMENT = "/api/payment/verify-payment";
+export const GET_ALL_PAYMENTS = "/api/payment/all";

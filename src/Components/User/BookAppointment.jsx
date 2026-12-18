@@ -20,6 +20,8 @@ import {
   AllServices,
   SingleService,
   GetAllInstructors,
+  CreatePaymentOrder,
+  VerifyPayment,
 } from "../../services/AdminService";
 
 import { toast } from "react-toastify";
@@ -61,6 +63,25 @@ const LotusMark = ({ size = 24 }) => (
   </svg>
 );
 
+const loadRazorpayScript = () => {
+  return new Promise((resolve) => {
+    if (window.Razorpay) {
+      resolve(true);
+      return;
+    }
+
+    const script = document.createElement("script");
+    script.src = "https://checkout.razorpay.com/v1/checkout.js";
+
+    script.onload = () => resolve(true);
+    script.onerror = () => resolve(false);
+
+    document.body.appendChild(script);
+  });
+};
+
+
+
 function BookAppointment() {
   const nav = useNavigate();
   const { id } = useParams();
@@ -88,6 +109,7 @@ function BookAppointment() {
   const [booking, setBooking] = useState(false);
   const [serviceDropdownOpen, setServiceDropdownOpen] = useState(false);
 
+  const [paymentType, setPaymentType] = useState("Full");
   const beauticianGridRef = useRef(null);
   const overlayRef = useRef(null);
   const modalRef = useRef(null);
@@ -175,6 +197,7 @@ function BookAppointment() {
         setPhone(data.phone || "");
         setDate(data.date || "");
         setTime(data.time || "");
+        setPaymentType(data.paymentType || "Full");
         setBeauticianId(data.beauticianId || "");
         setStep(data.step || 1);
       } catch (error) {
@@ -409,6 +432,7 @@ function BookAppointment() {
       phone,
       date,
       time,
+      paymentType,
       beauticianId,
       step,
     };
@@ -436,163 +460,291 @@ function BookAppointment() {
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
+  
   const submitBookingRequest = async () => {
-    if (!service) {
-      toast.error("Selected service not found");
+  if (booking) return;
+
+  if (!service) {
+    toast.error("Selected service not found");
+    return;
+  }
+
+  if (!beauticianId) {
+    toast.error("Please select a beautician");
+    setStep(1);
+    return;
+  }
+
+  if (!date || !time) {
+    toast.error("Please select date and time");
+    setStep(2);
+    return;
+  }
+
+  if (!name.trim() || !email.trim()) {
+    toast.error("Please enter your name and email");
+    setStep(3);
+    return;
+  }
+
+  if (!/^[6-9][0-9]{9}$/.test(phone)) {
+    toast.error("Enter valid 10 digit phone number");
+    setStep(3);
+    return;
+  }
+
+  const token = localStorage.getItem("token");
+
+  if (!token) {
+    savePendingBooking();
+    toast.info("Please login to confirm your appointment");
+    nav("/login");
+    return;
+  }
+
+  let paymentWindowOpened = false;
+
+  try {
+    setBooking(true);
+
+    // 1. Load Razorpay checkout
+    const scriptLoaded = await loadRazorpayScript();
+
+    if (!scriptLoaded) {
+      toast.error("Unable to load Razorpay. Please try again.");
       return;
     }
 
-    if (!beauticianId) {
-      toast.error("Please select a beautician");
-      setStep(1);
+    // 2. Create appointment
+    const appointmentData = {
+      name,
+      phone,
+      serviceId: service._id,
+      serviceName: service.serviceName,
+      servicePrice: Number(service.price || 0),
+      beauticianId,
+      date,
+      time,
+    };
+
+    const appointmentRes = await addappointment(appointmentData);
+
+    if (!appointmentRes.data?.success) {
+      toast.error(
+        appointmentRes.data?.message || "Appointment not added"
+      );
       return;
     }
 
-    if (!date || !time) {
-      toast.error("Please select date and time");
-      setStep(2);
+    const appointmentId = appointmentRes.data?.data?._id;
+
+    if (!appointmentId) {
+      toast.error("Appointment ID not received from server");
       return;
     }
 
-    if (!name.trim() || !email.trim()) {
-      toast.error("Please enter your name and email");
-      setStep(3);
+    // 3. Create Razorpay order
+    const orderRes = await CreatePaymentOrder({
+      paymentFor: "Appointment",
+      appointmentId,
+      paymentType,
+    });
+
+    if (!orderRes.data?.status) {
+      toast.error(
+        orderRes.data?.message || "Unable to create payment order"
+      );
       return;
     }
 
-    if (!/^[6-9][0-9]{9}$/.test(phone)) {
-      toast.error("Enter valid 10 digit phone number");
-      setStep(3);
+    const orderData = orderRes.data.data;
+
+    if (!orderData?.orderId || !orderData?.key || !orderData?.paymentId) {
+      toast.error("Invalid payment order response");
       return;
     }
 
-    const token = localStorage.getItem("token");
+    // 4. Razorpay checkout options
+    const options = {
+      key: orderData.key,
+      amount: orderData.amount,
+      currency: orderData.currency,
+      name: "Elora Beauty Academy",
+      description: `${service.serviceName} - ${paymentType} Payment`,
+      order_id: orderData.orderId,
 
-    if (!token) {
-      savePendingBooking();
-      toast.info("Please login to confirm your appointment");
-      nav("/login");
-      return;
-    }
-
-    try {
-      setBooking(true);
-
-      const data = {
+      prefill: {
         name,
-        phone,
-        serviceId: service._id,
-        serviceName: service.serviceName,
-        servicePrice: Number(service.price || 0),
-        beauticianId,
-        date,
-        time,
-      };
+        email,
+        contact: phone,
+      },
 
-      const res = await addappointment(data);
+      theme: {
+        color: "#B89462",
+      },
 
-      if (res.data?.success) {
-        toast.success(
-          ({ closeToast }) => (
-            <div className="elora-beautician-toast-inner">
-              <div className="elora-beautician-toast-badge" aria-hidden="true">
-                <Check size={17} strokeWidth={2.75} />
-                <span className="elora-beautician-sparkle elora-bt-sparkle-lg">
-                  ✦
-                </span>
-                <span className="elora-beautician-sparkle elora-bt-sparkle-sm">
-                  ✦
-                </span>
-              </div>
+      // 5. Verify payment after successful checkout
+      handler: async function (response) {
+        try {
+          const verifyRes = await VerifyPayment({
+            razorpay_order_id: response.razorpay_order_id,
+            razorpay_payment_id: response.razorpay_payment_id,
+            razorpay_signature: response.razorpay_signature,
+            paymentId: orderData.paymentId,
+          });
 
-              <span
-                className="elora-beautician-toast-divider"
-                aria-hidden="true"
-              />
+          if (verifyRes.data?.status) {
+            toast.success(
+              ({ closeToast }) => (
+                <div className="elora-beautician-toast-inner">
+                  <div
+                    className="elora-beautician-toast-badge"
+                    aria-hidden="true"
+                  >
+                    <Check size={17} strokeWidth={2.75} />
+                    <span className="elora-beautician-sparkle elora-bt-sparkle-lg">
+                      ✦
+                    </span>
+                    <span className="elora-beautician-sparkle elora-bt-sparkle-sm">
+                      ✦
+                    </span>
+                  </div>
 
-              <div className="elora-beautician-toast-copy">
-                <h4>Appointment booked successfully!</h4>
-              </div>
+                  <span
+                    className="elora-beautician-toast-divider"
+                    aria-hidden="true"
+                  />
 
-              <button
-                type="button"
-                className="elora-beautician-toast-close"
-                onClick={closeToast}
-                aria-label="Close notification"
-              >
-                <X size={15} strokeWidth={2.2} />
-              </button>
+                  <div className="elora-beautician-toast-copy">
+                    <h4>
+                      {paymentType === "Advance"
+                        ? "Advance payment successful!"
+                        : "Payment successful!"}
+                    </h4>
+                  </div>
 
-              <svg
-                className="elora-beautician-toast-leaf"
-                width="54"
-                height="34"
-                viewBox="0 0 60 38"
-                fill="none"
-                xmlns="http://www.w3.org/2000/svg"
-                aria-hidden="true"
-              >
-                <path
-                  d="M4 36C22 34 38 25 53 7"
-                  stroke="#D6A04B"
-                  strokeWidth="1.4"
-                  strokeLinecap="round"
-                  opacity="0.7"
-                />
-                <path
-                  d="M52 8C47 10 43 15 43 20C48 19 52 14 52 8Z"
-                  fill="#D6A04B"
-                  opacity="0.68"
-                />
-                <path
-                  d="M41 18C35 19 31 23 30 28C36 27 40 23 41 18Z"
-                  fill="#E5BA70"
-                  opacity="0.78"
-                />
-                <path
-                  d="M56 17C50 18 46 22 45 27C51 26 55 22 56 17Z"
-                  fill="#C78A32"
-                  opacity="0.62"
-                />
-              </svg>
-            </div>
-          ),
-          {
-            toastId: "elora-appointment-booked",
-            className: "elora-beautician-toast",
-            icon: false,
-            closeButton: false,
-            hideProgressBar: true,
-            autoClose: 2000,
-            pauseOnHover: false,
-            pauseOnFocusLoss: false,
+                  <button
+                    type="button"
+                    className="elora-beautician-toast-close"
+                    onClick={closeToast}
+                    aria-label="Close notification"
+                  >
+                    <X size={15} strokeWidth={2.2} />
+                  </button>
+
+                  <svg
+                    className="elora-beautician-toast-leaf"
+                    width="54"
+                    height="34"
+                    viewBox="0 0 60 38"
+                    fill="none"
+                    xmlns="http://www.w3.org/2000/svg"
+                    aria-hidden="true"
+                  >
+                    <path
+                      d="M4 36C22 34 38 25 53 7"
+                      stroke="#D6A04B"
+                      strokeWidth="1.4"
+                      strokeLinecap="round"
+                      opacity="0.7"
+                    />
+                    <path
+                      d="M52 8C47 10 43 15 43 20C48 19 52 14 52 8Z"
+                      fill="#D6A04B"
+                      opacity="0.68"
+                    />
+                    <path
+                      d="M41 18C35 19 31 23 30 28C36 27 40 23 41 18Z"
+                      fill="#E5BA70"
+                      opacity="0.78"
+                    />
+                    <path
+                      d="M56 17C50 18 46 22 45 27C51 26 55 22 56 17Z"
+                      fill="#C78A32"
+                      opacity="0.62"
+                    />
+                  </svg>
+                </div>
+              ),
+              {
+                toastId: "elora-appointment-booked",
+                className: "elora-beautician-toast",
+                icon: false,
+                closeButton: false,
+                hideProgressBar: true,
+                autoClose: 2000,
+                pauseOnHover: false,
+                pauseOnFocusLoss: false,
+              }
+            );
+
+            sessionStorage.removeItem("pendingBooking");
+            sessionStorage.removeItem("bookingRedirect");
+
+            setPhone("");
+            setDate("");
+            setTime("");
+            setBeauticianId("");
+            setPaymentType("Full");
+            setStep(1);
+
+            nav("/");
+          } else {
+            toast.error(
+              verifyRes.data?.message || "Payment verification failed"
+            );
           }
-        );
+        } catch (error) {
+          console.log("Payment Verification Error:", error);
 
-        sessionStorage.removeItem("pendingBooking");
-        sessionStorage.removeItem("bookingRedirect");
+          toast.error(
+            error.response?.data?.message ||
+              "Payment verification failed. Please contact the salon."
+          );
+        } finally {
+          setBooking(false);
+        }
+      },
 
-        setPhone("");
-        setDate("");
-        setTime("");
-        setBeauticianId("");
+      modal: {
+        ondismiss: function () {
+          setBooking(false);
+          toast.info("Payment window closed. Please try again.");
+        },
+      },
+    };
 
-        nav("/");
-      } else {
-        toast.error(res.data?.message || "Appointment not added");
-      }
-    } catch (error) {
-      console.log("Booking Error:", error);
+    // 6. Open Razorpay
+    const razorpay = new window.Razorpay(options);
+
+    razorpay.on("payment.failed", function (response) {
+      console.log("Razorpay Payment Failed:", response.error);
+
+      setBooking(false);
 
       toast.error(
-        error.response?.data?.message ||
-          error.message ||
-          "Something went wrong!"
+        response.error?.description || "Payment failed. Please try again."
       );
-    } finally {
+    });
+
+    razorpay.open();
+    paymentWindowOpened = true;
+  } catch (error) {
+    console.log("Booking / Payment Error:", error);
+
+    toast.error(
+      error.response?.data?.message ||
+        error.message ||
+        "Something went wrong!"
+    );
+  } finally {
+    if (!paymentWindowOpened) {
       setBooking(false);
     }
-  };
+  }
+};
+
+
 
   // Book appointment (form submit)
   const handleSubmit = async (e) => {
@@ -639,6 +791,12 @@ function BookAppointment() {
     "";
 
   const servicePrice = Number(service?.price || 0);
+  const advanceAmount = Math.round(servicePrice * 0.20);
+
+const payableAmount =
+  paymentType === "Advance" ? advanceAmount : servicePrice;
+
+const remainingAmount = servicePrice - payableAmount;
 
   const selectedBeauticianData = beauticians.find(
     (item) => item._id === beauticianId
@@ -1070,6 +1228,59 @@ function BookAppointment() {
                           required
                         />
                       </div>
+
+<div className="booking-field">
+  <label>
+    <Sparkles size={15} />
+    Choose Payment Option *
+  </label>
+
+  <div className="booking-payment-options">
+    <button
+      type="button"
+      className={`booking-payment-option ${
+        paymentType === "Full" ? "selected" : ""
+      }`}
+      onClick={() => setPaymentType("Full")}
+    >
+      <span className="booking-payment-radio">
+        {paymentType === "Full" && <Check size={12} />}
+      </span>
+
+      <span className="booking-payment-copy">
+        <strong>Full Payment</strong>
+        <small>Pay the complete amount now</small>
+      </span>
+
+      <strong className="booking-payment-amount">
+        ₹{servicePrice.toLocaleString("en-IN")}
+      </strong>
+    </button>
+
+    <button
+      type="button"
+      className={`booking-payment-option ${
+        paymentType === "Advance" ? "selected" : ""
+      }`}
+      onClick={() => setPaymentType("Advance")}
+    >
+      <span className="booking-payment-radio">
+        {paymentType === "Advance" && <Check size={12} />}
+      </span>
+
+      <span className="booking-payment-copy">
+        <strong>20% Advance</strong>
+        <small>Pay the remaining amount later</small>
+      </span>
+
+      <strong className="booking-payment-amount">
+        ₹{advanceAmount.toLocaleString("en-IN")}
+      </strong>
+    </button>
+  </div>
+</div>
+
+
                     </form>
                   </>
                 )}
@@ -1210,9 +1421,34 @@ function BookAppointment() {
                 </div>
 
                 <div className="booking-summary-row booking-summary-total">
-                  <span>Total Amount</span>
-                  <strong>₹{servicePrice.toLocaleString("en-IN")}</strong>
-                </div>
+  <span>Total Amount</span>
+  <strong>
+    ₹{servicePrice.toLocaleString("en-IN")}
+  </strong>
+</div>
+
+<div className="booking-summary-row">
+  <span>Payment Option</span>
+  <strong>
+    {paymentType === "Full" ? "Full Payment" : "20% Advance"}
+  </strong>
+</div>
+
+<div className="booking-summary-row">
+  <span>Pay Now</span>
+  <strong className="booking-pay-now">
+    ₹{payableAmount.toLocaleString("en-IN")}
+  </strong>
+</div>
+
+{paymentType === "Advance" && (
+  <div className="booking-summary-row">
+    <span>Remaining Balance</span>
+    <strong>
+      ₹{remainingAmount.toLocaleString("en-IN")}
+    </strong>
+  </div>
+)}
               </div>
 
               <button
@@ -2398,6 +2634,76 @@ function BookAppointment() {
             transition: none;
           }
         }
+
+/* ================= PAYMENT OPTIONS ================= */
+
+.booking-payment-options {
+  display: grid;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.booking-payment-option {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 15px;
+  border: 1px solid rgba(214, 163, 84, 0.4);
+  border-radius: 14px;
+  background: var(--up-surface-soft);
+  color: var(--brown);
+  text-align: left;
+  cursor: pointer;
+  transition: all 0.25s ease;
+}
+
+.booking-payment-option:hover,
+.booking-payment-option.selected {
+  border-color: var(--gold);
+  background: rgba(214, 163, 84, 0.12);
+  box-shadow: 0 5px 16px rgba(94, 53, 23, 0.07);
+}
+
+.booking-payment-radio {
+  width: 21px;
+  height: 21px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--gold);
+  border-radius: 50%;
+  color: white;
+}
+
+.booking-payment-option.selected .booking-payment-radio {
+  background: var(--up-gold-grad);
+  border-color: transparent;
+}
+
+.booking-payment-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1;
+}
+
+.booking-payment-copy strong {
+  font-size: 14px;
+}
+
+.booking-payment-copy small {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.booking-payment-amount,
+.booking-pay-now {
+  color: #B46E24 !important;
+  font-size: 15px;
+  font-weight: 700;
+}
+
       `}</style>
     </>
   );

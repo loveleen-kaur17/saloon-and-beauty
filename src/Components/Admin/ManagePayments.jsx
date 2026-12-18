@@ -1,61 +1,120 @@
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { GetAllPayments } from "../../services/AdminService";
 
 export default function ManagePayments() {
-  const [payments, setPayments] = useState([
-    {
-      id: "PAY-1001",
-      student: "Amandeep Kaur",
-      email: "aman@gmail.com",
-      item: "Professional Makeup",
-      amount: 15000,
-      method: "UPI",
-      date: "2026-10-10",
-      status: "Paid",
-    },
-    {
-      id: "PAY-1002",
-      student: "Simran Sharma",
-      email: "simran@gmail.com",
-      item: "Hair Styling",
-      amount: 8000,
-      method: "Card",
-      date: "2026-10-12",
-      status: "Pending",
-    },
-    {
-      id: "PAY-1003",
-      student: "Manpreet Kaur",
-      email: "manpreet@gmail.com",
-      item: "Skin Care",
-      amount: 6000,
-      method: "Cash",
-      date: "2026-10-15",
-      status: "Paid",
-    },
-    {
-      id: "PAY-1004",
-      student: "Jasleen Kaur",
-      email: "jasleen@gmail.com",
-      item: "Nail Art",
-      amount: 4000,
-      method: "UPI",
-      date: "2026-10-18",
-      status: "Failed",
-    },
-  ]);
+  const [payments, setPayments] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("All");
   const [methodFilter, setMethodFilter] = useState("All");
   const [selectedPayment, setSelectedPayment] = useState(null);
 
-  const filteredPayments = payments.filter((payment) => {
+  // FETCH REAL PAYMENTS FROM BACKEND
+  const loadPayments = async () => {
+    try {
+      setLoading(true);
+      setError("");
+
+      const res = await GetAllPayments();
+
+      if (res.data.status === true) {
+        setPayments(Array.isArray(res.data.data) ? res.data.data : []);
+      } else {
+        setError(res.data.message || "Unable to fetch payments");
+      }
+    } catch (error) {
+      console.log("Get Payments Error:", error);
+
+      setError(
+        error.response?.data?.message ||
+        "Something went wrong while fetching payments."
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadPayments();
+  }, []);
+
+  const formatAmount = (amount) =>
+    new Intl.NumberFormat("en-IN", {
+      style: "currency",
+      currency: "INR",
+      maximumFractionDigits: 0,
+    }).format(Number(amount) || 0);
+
+  const formatDate = (date) => {
+    if (!date) return "—";
+
+    return new Date(date).toLocaleDateString("en-IN", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+    });
+  };
+
+  // CONVERT DATABASE PAYMENT INTO DISPLAY DATA
+  const getPaymentDetails = (payment) => {
+    const enrollment = payment.enrollmentId || {};
+    const course = payment.courseId || {};
+    const appointment = payment.appointmentId || {};
+
+    const student =
+      enrollment.name ||
+      appointment.name ||
+      payment.userId?.name ||
+      "—";
+
+    const email =
+      enrollment.email ||
+      appointment.email ||
+      payment.userId?.email ||
+      "—";
+
+    const item =
+      course.courseName ||
+      appointment.serviceName ||
+      (payment.paymentFor === "Appointment"
+        ? "Appointment"
+        : "Course");
+
+    return {
+      id:
+        payment.razorpayPaymentId ||
+        payment.razorpayOrderId ||
+        payment._id,
+      student,
+      email,
+      item,
+      amount: payment.paidAmount || 0,
+      totalAmount: payment.totalAmount || 0,
+      remainingAmount: payment.remainingAmount || 0,
+      method: payment.paymentMethod || "Razorpay",
+      date: formatDate(payment.createdAt),
+      status: payment.paymentStatus || "Pending",
+      type: payment.paymentType || "—",
+      paymentFor: payment.paymentFor || "—",
+      orderId: payment.razorpayOrderId || "—",
+      paymentId: payment.razorpayPaymentId || "—",
+    };
+  };
+
+  const paymentRows = payments.map(getPaymentDetails);
+
+  // SEARCH AND FILTER
+  const filteredPayments = paymentRows.filter((payment) => {
+    const searchValue = search.toLowerCase();
+
     const matchesSearch =
-      payment.id.toLowerCase().includes(search.toLowerCase()) ||
-      payment.student.toLowerCase().includes(search.toLowerCase()) ||
-      payment.email.toLowerCase().includes(search.toLowerCase()) ||
-      payment.item.toLowerCase().includes(search.toLowerCase());
+      String(payment.id).toLowerCase().includes(searchValue) ||
+      payment.student.toLowerCase().includes(searchValue) ||
+      payment.email.toLowerCase().includes(searchValue) ||
+      payment.item.toLowerCase().includes(searchValue);
 
     const matchesStatus =
       statusFilter === "All" || payment.status === statusFilter;
@@ -66,49 +125,40 @@ export default function ManagePayments() {
     return matchesSearch && matchesStatus && matchesMethod;
   });
 
+  // VERIFIED AMOUNT RECEIVED
   const totalPaid = payments
-    .filter((p) => p.status === "Paid")
-    .reduce((sum, p) => sum + p.amount, 0);
+    .filter((p) =>
+      ["Paid", "Partially Paid"].includes(p.paymentStatus)
+    )
+    .reduce((sum, p) => sum + Number(p.paidAmount || 0), 0);
 
-  const pendingAmount = payments
-    .filter((p) => p.status === "Pending")
-    .reduce((sum, p) => sum + p.amount, 0);
+  // OUTSTANDING AMOUNT
+  const pendingAmount = payments.reduce((sum, p) => {
+    if (p.paymentStatus === "Pending") {
+      return sum + Number(p.totalAmount || 0);
+    }
 
-  const updateStatus = (id, newStatus) => {
-    setPayments((previous) =>
-      previous.map((payment) =>
-        payment.id === id
-          ? { ...payment, status: newStatus }
-          : payment
-      )
-    );
+    if (p.paymentStatus === "Partially Paid") {
+      return sum + Number(p.remainingAmount || 0);
+    }
 
-    if (selectedPayment?.id === id) {
-      setSelectedPayment((previous) => ({
-        ...previous,
-        status: newStatus,
-      }));
+    return sum;
+  }, 0);
+
+  const getStatusClass = (status) => {
+    switch (status) {
+      case "Paid":
+        return "payment-paid";
+      case "Partially Paid":
+        return "payment-partial";
+      case "Pending":
+        return "payment-pending";
+      case "Failed":
+        return "payment-failed";
+      default:
+        return "payment-pending";
     }
   };
-
-  const deletePayment = (id) => {
-    if (window.confirm("Are you sure you want to delete this payment?")) {
-      setPayments((previous) =>
-        previous.filter((payment) => payment.id !== id)
-      );
-
-      if (selectedPayment?.id === id) {
-        setSelectedPayment(null);
-      }
-    }
-  };
-
-  const formatAmount = (amount) =>
-    new Intl.NumberFormat("en-IN", {
-      style: "currency",
-      currency: "INR",
-      maximumFractionDigits: 0,
-    }).format(amount);
 
   return (
     <>
@@ -262,6 +312,7 @@ export default function ManagePayments() {
           border-radius: 20px;
           font-size: 11px;
           font-weight: 700;
+          white-space: nowrap;
         }
 
         .payment-paid {
@@ -274,50 +325,47 @@ export default function ManagePayments() {
           background: #fff4d5;
         }
 
+        .payment-partial {
+          color: #76513b;
+          background: #f3e9dc;
+        }
+
         .payment-failed {
           color: #b42318;
           background: #ffebe8;
         }
 
-        .payment-actions {
-          display: flex;
-          align-items: center;
-          gap: 7px;
-        }
-
         .payment-action {
-          padding: 7px 9px;
+          padding: 7px 12px;
           border-radius: 6px;
           cursor: pointer;
           font-size: 12px;
           font-weight: 600;
           background: white;
-        }
-
-        .payment-view {
           border: 1px solid #d9c4ab;
           color: #76513b;
-        }
-
-        .payment-delete {
-          border: 1px solid #f0c6c2;
-          color: #b42318;
-        }
-
-        .payment-status-select {
-          padding: 6px;
-          max-width: 105px;
-          border: 1px solid #e5d8ca;
-          border-radius: 6px;
-          color: #49352b;
-          background: white;
-          font-size: 11px;
         }
 
         .payment-empty {
           text-align: center;
           padding: 40px 20px;
           color: #8b786b;
+        }
+
+        .payment-error {
+          text-align: center;
+          padding: 30px 20px;
+          color: #b42318;
+        }
+
+        .payment-retry {
+          margin-top: 12px;
+          padding: 10px 18px;
+          background: #76513b;
+          color: white;
+          border: none;
+          border-radius: 7px;
+          cursor: pointer;
         }
 
         .payment-footer {
@@ -341,6 +389,8 @@ export default function ManagePayments() {
         .payment-modal {
           width: 100%;
           max-width: 470px;
+          max-height: 90vh;
+          overflow-y: auto;
           padding: 25px;
           background: white;
           border-radius: 14px;
@@ -445,8 +495,16 @@ export default function ManagePayments() {
         <div className="payment-heading">
           <div>
             <h2>Manage Payments</h2>
-            <p>Track student course payments and payment status.</p>
+            <p>Track student course and appointment payments.</p>
           </div>
+
+          <button
+            className="payment-action"
+            type="button"
+            onClick={loadPayments}
+          >
+            Refresh Payments
+          </button>
         </div>
 
         <div className="payment-stats">
@@ -461,7 +519,7 @@ export default function ManagePayments() {
           </div>
 
           <div className="payment-stat">
-            <span>Pending Amount</span>
+            <span>Outstanding Amount</span>
             <h3>{formatAmount(pendingAmount)}</h3>
           </div>
         </div>
@@ -482,6 +540,7 @@ export default function ManagePayments() {
             >
               <option value="All">All Statuses</option>
               <option value="Paid">Paid</option>
+              <option value="Partially Paid">Partially Paid</option>
               <option value="Pending">Pending</option>
               <option value="Failed">Failed</option>
             </select>
@@ -491,6 +550,7 @@ export default function ManagePayments() {
               onChange={(e) => setMethodFilter(e.target.value)}
             >
               <option value="All">All Methods</option>
+              <option value="Razorpay">Razorpay</option>
               <option value="UPI">UPI</option>
               <option value="Card">Card</option>
               <option value="Cash">Cash</option>
@@ -505,7 +565,7 @@ export default function ManagePayments() {
                   <th>Payment ID</th>
                   <th>Student</th>
                   <th>Course / Service</th>
-                  <th>Amount</th>
+                  <th>Paid Amount</th>
                   <th>Method</th>
                   <th>Date</th>
                   <th>Status</th>
@@ -514,79 +574,86 @@ export default function ManagePayments() {
               </thead>
 
               <tbody>
-                {filteredPayments.map((payment) => (
-                  <tr key={payment.id}>
-                    <td className="payment-id">{payment.id}</td>
+                {!loading &&
+                  !error &&
+                  filteredPayments.map((payment) => (
+                    <tr key={payment.id}>
+                      <td className="payment-id">
+                        {String(payment.id).slice(-12)}
+                      </td>
 
-                    <td>
-                      <span className="payment-person">
-                        {payment.student}
-                      </span>
-                      <span className="payment-email">
-                        {payment.email}
-                      </span>
-                    </td>
+                      <td>
+                        <span className="payment-person">
+                          {payment.student}
+                        </span>
+                        <span className="payment-email">
+                          {payment.email}
+                        </span>
+                      </td>
 
-                    <td>{payment.item}</td>
-                    <td><strong>{formatAmount(payment.amount)}</strong></td>
-                    <td>{payment.method}</td>
-                    <td>{payment.date}</td>
+                      <td>{payment.item}</td>
 
-                    <td>
-                      <select
-                        className="payment-status-select"
-                        value={payment.status}
-                        aria-label={`Status for ${payment.id}`}
-                        onChange={(e) =>
-                          updateStatus(payment.id, e.target.value)
-                        }
-                      >
-                        <option value="Paid">Paid</option>
-                        <option value="Pending">Pending</option>
-                        <option value="Failed">Failed</option>
-                      </select>
-                      <div style={{ marginTop: 6 }}>
+                      <td>
+                        <strong>
+                          {formatAmount(payment.amount)}
+                        </strong>
+                        <div style={{ color: "#9b897d", marginTop: 4 }}>
+                          {payment.type}
+                        </div>
+                      </td>
+
+                      <td>{payment.method}</td>
+                      <td>{payment.date}</td>
+
+                      <td>
                         <span
-                          className={`payment-status ${
-                            payment.status === "Paid"
-                              ? "payment-paid"
-                              : payment.status === "Pending"
-                              ? "payment-pending"
-                              : "payment-failed"
-                          }`}
+                          className={`payment-status ${getStatusClass(
+                            payment.status
+                          )}`}
                         >
                           {payment.status}
                         </span>
-                      </div>
-                    </td>
+                      </td>
 
-                    <td>
-                      <div className="payment-actions">
+                      <td>
                         <button
-                          className="payment-action payment-view"
+                          className="payment-action"
                           type="button"
                           onClick={() => setSelectedPayment(payment)}
                         >
                           View
                         </button>
-
-                        <button
-                          className="payment-action payment-delete"
-                          type="button"
-                          onClick={() => deletePayment(payment.id)}
-                        >
-                          Delete
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
+                      </td>
+                    </tr>
+                  ))}
               </tbody>
             </table>
 
-            {filteredPayments.length === 0 && (
+            {loading && (
               <div className="payment-empty">
-                No payments found. Try another search or filter.
+                Loading payments...
+              </div>
+            )}
+
+            {!loading && error && (
+              <div className="payment-error">
+                {error}
+                <br />
+                <button
+                  className="payment-retry"
+                  type="button"
+                  onClick={loadPayments}
+                >
+                  Try Again
+                </button>
+              </div>
+            )}
+
+            {!loading && !error && filteredPayments.length === 0 && (
+              <div className="payment-empty">
+                {payments.length === 0
+                  ? "No payments found yet."
+                  : "No payments match your search or filters."}
               </div>
             )}
           </div>
@@ -637,8 +704,30 @@ export default function ManagePayments() {
               </div>
 
               <div className="payment-detail-row">
-                <span>Amount</span>
+                <span>Payment For</span>
+                <strong>{selectedPayment.paymentFor}</strong>
+              </div>
+
+              <div className="payment-detail-row">
+                <span>Payment Type</span>
+                <strong>{selectedPayment.type}</strong>
+              </div>
+
+              <div className="payment-detail-row">
+                <span>Total Amount</span>
+                <strong>{formatAmount(selectedPayment.totalAmount)}</strong>
+              </div>
+
+              <div className="payment-detail-row">
+                <span>Paid Amount</span>
                 <strong>{formatAmount(selectedPayment.amount)}</strong>
+              </div>
+
+              <div className="payment-detail-row">
+                <span>Remaining Amount</span>
+                <strong>
+                  {formatAmount(selectedPayment.remainingAmount)}
+                </strong>
               </div>
 
               <div className="payment-detail-row">
@@ -649,6 +738,16 @@ export default function ManagePayments() {
               <div className="payment-detail-row">
                 <span>Payment Date</span>
                 <strong>{selectedPayment.date}</strong>
+              </div>
+
+              <div className="payment-detail-row">
+                <span>Order ID</span>
+                <strong>{selectedPayment.orderId}</strong>
+              </div>
+
+              <div className="payment-detail-row">
+                <span>Razorpay Payment ID</span>
+                <strong>{selectedPayment.paymentId}</strong>
               </div>
 
               <div className="payment-detail-row">
