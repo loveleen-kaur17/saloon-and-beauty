@@ -308,9 +308,8 @@ export default function UserHeader() {
 
         {/* MAIN STICKY NAVBAR */}
         <header
-          className={`elora-header ${scrolled ? "is-scrolled" : ""} ${
-            isAcademyPage ? "is-academy-glass" : ""
-          }`}
+          className={`elora-header ${scrolled ? "is-scrolled" : ""} ${isAcademyPage ? "is-academy-glass" : ""
+            }`}
         >
           <div className="elora-main-header">
             {/* LOGO */}
