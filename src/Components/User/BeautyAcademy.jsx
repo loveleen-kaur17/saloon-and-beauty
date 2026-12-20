@@ -1,55 +1,110 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
+import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { toast } from "react-toastify";
 import {
   ArrowRight,
   Award,
   BookOpen,
+  Briefcase,
+  ChevronLeft,
+  ChevronRight,
   Clock,
-  GraduationCap,
+  Crown,
+  Hand,
+  Play,
   Search,
   Sparkles,
-  UserCheck,
   X,
 } from "lucide-react";
 import { AllCourse, GetAllInstructors } from "../../services/AdminService";
 import EloraVideoPlayer from "../Common/EloraVideoPlayer";
 
+gsap.registerPlugin(ScrollTrigger);
+
 const academyVideos = [
+  {
+    src: "/videos/videoo.mp4",
+    poster: "/images/courseabout.jpg",
+    badge: "Academy Tour",
+    label: "Inside Elora Academy",
+    title: "Watch Our Academy Video",
+    subtitle:
+      "Step inside Elora Beauty Academy for hands-on training and live studio mentorship.",
+  },
   {
     src: "/videos/makeup.mp4",
     poster: "/images/makartistry.jpg",
     badge: "Makeup Artistry",
+    label: "Bridal Makeup Studio",
     title: "Bridal & Editorial Makeup Techniques",
     subtitle:
-      "Watch our studio demonstrations on skin prep, blending, and luxury bridal styling.",
+      "Preview live blending, contouring, and luxury bridal artistry sessions.",
   },
   {
     src: "/videos/facemask.mp4",
     poster: "/images/facecare.jpg",
     badge: "Skin & Facial Care",
+    label: "Skincare Rituals",
     title: "Clinical Skincare & Facial Rituals",
     subtitle:
-      "Step-by-step practical facial care and hygiene protocols taught at Elora.",
+      "Step-by-step skin prep and aesthetician hygiene taught by our experts.",
+  },
+];
+
+const academyFeatures = [
+  {
+    icon: Crown,
+    title: "Expert Trainers",
+    desc: "Mentorship from certified studio educators.",
   },
   {
-    src: "/videos/videoo.mp4",
-    poster: "/images/courseabout.jpg",
-    badge: "Studio Experience",
-    title: "Inside Elora Beauty Academy",
-    subtitle:
-      "Explore our hands-on training environment, mentorship, and salon artistry.",
+    icon: Hand,
+    title: "Hands-on Practice",
+    desc: "Live model training with salon equipment.",
+  },
+  {
+    icon: Briefcase,
+    title: "Career Support",
+    desc: "Portfolio prep and placement guidance.",
   },
 ];
 
 export default function BeautyAcademy() {
+  const pageRef = useRef(null);
+  const courseTouchStartX = useRef(null);
+
   const [courses, setCourses] = useState([]);
   const [experts, setExperts] = useState([]);
   const [loadingCourses, setLoadingCourses] = useState(true);
   const [loadingExperts, setLoadingExperts] = useState(true);
+
   const [search, setSearch] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [activeExpert, setActiveExpert] = useState(null);
+  const [showAllTrainers, setShowAllTrainers] = useState(false);
+  const [activeVideoIdx, setActiveVideoIdx] = useState(0);
+  const [showPhilosophy, setShowPhilosophy] = useState(false);
+
+  // Horizontal Courses Carousel state
+  const [courseIndex, setCourseIndex] = useState(0);
+  const [coursesPerView, setCoursesPerView] = useState(() => {
+    if (typeof window === "undefined") return 4;
+    if (window.innerWidth < 640) return 1;
+    if (window.innerWidth < 980) return 2;
+    if (window.innerWidth < 1260) return 3;
+    return 4;
+  });
+
+  useEffect(() => {
+    const onResize = () => {
+      const w = window.innerWidth;
+      setCoursesPerView(w < 640 ? 1 : w < 980 ? 2 : w < 1260 ? 3 : 4);
+    };
+    window.addEventListener("resize", onResize, { passive: true });
+    return () => window.removeEventListener("resize", onResize);
+  }, []);
 
   const getArray = (response) => {
     const data = response?.data?.data;
@@ -58,28 +113,10 @@ export default function BeautyAcademy() {
     return [];
   };
 
-  useEffect(() => {
-    fetchCourses();
-    fetchExperts();
-  }, []);
-
-  useEffect(() => {
-    const hash = window.location.hash;
-    if (hash) {
-      setTimeout(() => {
-        document.querySelector(hash)?.scrollIntoView({
-          behavior: "smooth",
-          block: "start",
-        });
-      }, 300);
-    }
-  }, []);
-
-  const fetchCourses = async () => {
+  const fetchCourses = useCallback(async () => {
     try {
       setLoadingCourses(true);
       const res = await AllCourse({});
-
       if (res.data?.status === true || res.data?.success === true) {
         setCourses(getArray(res).filter((c) => c.isDelete !== true));
       } else {
@@ -91,13 +128,12 @@ export default function BeautyAcademy() {
     } finally {
       setLoadingCourses(false);
     }
-  };
+  }, []);
 
-  const fetchExperts = async () => {
+  const fetchExperts = useCallback(async () => {
     try {
       setLoadingExperts(true);
       const res = await GetAllInstructors();
-
       if (res.data?.status === true || res.data?.success === true) {
         setExperts(getArray(res));
       } else {
@@ -109,19 +145,79 @@ export default function BeautyAcademy() {
     } finally {
       setLoadingExperts(false);
     }
-  };
+  }, []);
 
-  const goToSection = (id) => {
-    window.history.replaceState(
-      null,
-      "",
-      `${window.location.pathname}#${id}`
-    );
-    document.getElementById(id)?.scrollIntoView({
-      behavior: "smooth",
-      block: "start",
-    });
-  };
+  useEffect(() => {
+    fetchCourses();
+    fetchExperts();
+  }, [fetchCourses, fetchExperts]);
+
+  useEffect(() => {
+    const hash = window.location.hash;
+    if (hash) {
+      const timer = setTimeout(() => {
+        document.querySelector(hash)?.scrollIntoView({
+          behavior: "smooth",
+          block: "start",
+        });
+      }, 280);
+      return () => clearTimeout(timer);
+    }
+    return undefined;
+  }, []);
+
+  // GSAP hero entrance, gentle floating & subtle scroll parallax
+  useEffect(() => {
+    const root = pageRef.current;
+    if (!root) return undefined;
+
+    const prefersReduced =
+      typeof window !== "undefined" &&
+      window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
+    if (prefersReduced) return undefined;
+
+    const ctx = gsap.context(() => {
+      gsap.from(".acad-hero-anim", {
+        y: 26,
+        opacity: 0,
+        duration: 0.85,
+        stagger: 0.1,
+        ease: "power3.out",
+        clearProps: "transform,opacity",
+      });
+
+      gsap.from(".acad-hero-portrait", {
+        scale: 0.95,
+        opacity: 0,
+        duration: 1.05,
+        ease: "power3.out",
+        clearProps: "transform,opacity",
+      });
+
+      gsap.to(".acad-petal-drift", {
+        y: -12,
+        rotation: 6,
+        duration: 3.4,
+        repeat: -1,
+        yoyo: true,
+        stagger: 0.5,
+        ease: "sine.inOut",
+      });
+
+      gsap.to(".acad-hero-parallax", {
+        y: 26,
+        ease: "none",
+        scrollTrigger: {
+          trigger: ".acad-editorial-hero",
+          start: "top top",
+          end: "bottom top",
+          scrub: 0.8,
+        },
+      });
+    }, pageRef);
+
+    return () => ctx.revert();
+  }, []);
 
   const getExpertName = (person) =>
     person?.name ||
@@ -148,16 +244,6 @@ export default function BeautyAcademy() {
     return typeof cat === "object" ? cat.categoryName || "" : cat;
   };
 
-  const getCourseTrainerName = (course) => {
-    const tr = course?.trainerId;
-    if (!tr) return "";
-    if (typeof tr === "object") {
-      return tr.name || tr.fullName || "";
-    }
-    const found = experts.find((e) => String(e._id) === String(tr));
-    return found ? getExpertName(found) : "";
-  };
-
   const categories = useMemo(() => {
     const unique = [
       ...new Set(
@@ -182,428 +268,686 @@ export default function BeautyAcademy() {
     });
   }, [courses, search, selectedCategory]);
 
+  // IntersectionObserver for scroll reveal across sections & cards
+  useEffect(() => {
+    const root = pageRef.current;
+    if (!root) return undefined;
+
+    const nodes = root.querySelectorAll(".acad-reveal");
+    if (!nodes.length) return undefined;
+
+    const prefersReduced =
+      typeof window !== "undefined" &&
+      window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
+
+    if (prefersReduced || typeof IntersectionObserver === "undefined") {
+      nodes.forEach((el) => el.classList.add("is-visible"));
+      return undefined;
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add("is-visible");
+            observer.unobserve(entry.target);
+          }
+        });
+      },
+      { threshold: 0.08, rootMargin: "0px 0px -24px 0px" }
+    );
+
+    nodes.forEach((el) => observer.observe(el));
+    return () => observer.disconnect();
+  }, [filteredCourses.length, experts.length, showAllTrainers, showPhilosophy]);
+
+  const maxCourseIndex = Math.max(0, filteredCourses.length - coursesPerView);
+  const safeCourseIndex = Math.min(courseIndex, maxCourseIndex);
+
+  const handlePrevCourse = () => {
+    if (maxCourseIndex <= 0) return;
+    setCourseIndex((prev) => (prev <= 0 ? maxCourseIndex : prev - 1));
+  };
+
+  const handleNextCourse = () => {
+    if (maxCourseIndex <= 0) return;
+    setCourseIndex((prev) => (prev >= maxCourseIndex ? 0 : prev + 1));
+  };
+
+  const handleCourseTouchStart = (e) => {
+    courseTouchStartX.current = e.touches[0].clientX;
+  };
+
+  const handleCourseTouchEnd = (e) => {
+    if (courseTouchStartX.current === null) return;
+    const diff = courseTouchStartX.current - e.changedTouches[0].clientX;
+    if (Math.abs(diff) > 42) {
+      if (diff > 0) handleNextCourse();
+      else handlePrevCourse();
+    }
+    courseTouchStartX.current = null;
+  };
+
+  const goToSection = (id) => {
+    window.history.replaceState(
+      null,
+      "",
+      `${window.location.pathname}#${id}`
+    );
+    document.getElementById(id)?.scrollIntoView({
+      behavior: "smooth",
+      block: "start",
+    });
+  };
+
   const fallbackCourseImages = [
+    "/images/haircare.jpg",
     "/images/makartistry.jpg",
-    "/images/courseabout.jpg",
-    "/images/gall4.jpg",
-    "/images/accessrymakeup.jpg",
+    "/images/facecare.jpg",
+    "/images/bridalmakeup.jpg",
   ];
 
-  return (
-    <main className="elora-academy-page">
-      {/* HERO COVER */}
-      <section className="acad-hero" id="academy-home">
-        <div className="up-container acad-hero-grid">
-          <div className="acad-hero-content">
-            <span className="up-eyebrow">
-              <span className="up-eyebrow-line" />
-              Elora Beauty Academy
-            </span>
+  const activeVideo = academyVideos[activeVideoIdx] || academyVideos[0];
+  const visibleExperts = showAllTrainers ? experts : experts.slice(0, 6);
 
-            <h1 className="up-heading acad-hero-title">
-              Beauty Is An <em>Art Form.</em>
+  return (
+    <main className="elora-academy-page" ref={pageRef}>
+      {/* ====================================================================
+          1. SPLIT HERO + INTEGRATED HORIZONTAL COURSES CAROUSEL
+         ==================================================================== */}
+      <section className="acad-editorial-hero" id="academy-home">
+        {/* Background Light-to-Dark Editorial Sweep & Curved Gold Wave */}
+        <div className="acad-hero-backdrop" aria-hidden="true">
+          <div className="acad-hero-dark-sweep" />
+          <svg
+            className="acad-hero-gold-curves"
+            viewBox="0 0 1440 520"
+            preserveAspectRatio="none"
+            fill="none"
+          >
+            <path
+              d="M0 320 C 320 210, 680 390, 1440 175"
+              stroke="url(#acadGoldGrad)"
+              strokeWidth="1.6"
+              opacity="0.7"
+            />
+            <path
+              d="M-60 440 C 380 310, 880 480, 1480 280"
+              stroke="url(#acadGoldGrad)"
+              strokeWidth="1.2"
+              opacity="0.55"
+            />
+            <defs>
+              <linearGradient id="acadGoldGrad" x1="0" y1="0" x2="1440" y2="0">
+                <stop offset="0%" stopColor="#C9954E" stopOpacity="0.2" />
+                <stop offset="50%" stopColor="#E6BA74" stopOpacity="0.95" />
+                <stop offset="100%" stopColor="#C9954E" stopOpacity="0.3" />
+              </linearGradient>
+            </defs>
+          </svg>
+        </div>
+
+        {/* Floating Subtle Petals */}
+        <span
+          className="acad-petal acad-petal-1 acad-petal-drift"
+          aria-hidden="true"
+        />
+        <span
+          className="acad-petal acad-petal-2 acad-petal-drift"
+          aria-hidden="true"
+        />
+        <span
+          className="acad-petal acad-petal-3 acad-petal-drift"
+          aria-hidden="true"
+        />
+
+        <div className="up-container acad-hero-stage">
+          {/* LEFT HERO COPY */}
+          <div className="acad-hero-left">
+            <div className="acad-eyebrow-row acad-hero-anim">
+              <span className="acad-line" />
+              <span>LEARN · PRACTICE · GLOW</span>
+              <span className="acad-line" />
+            </div>
+
+            <h1 className="acad-hero-heading acad-hero-anim">
+              Beauty Academy
+              <span className="acad-hero-script">at Elora</span>
             </h1>
 
-            <p className="up-subtitle acad-hero-desc">
-              A place where creativity meets knowledge. Discover your passion,
-              develop your artistry through guided hands-on training, and build
-              a rewarding career in beauty.
+            <p className="acad-hero-copy acad-hero-anim">
+              Turn your passion into a profession with expert-led courses,
+              hands-on training and international beauty techniques.
             </p>
 
-            <div className="acad-hero-actions">
+            <div className="acad-hero-cta-row acad-hero-anim">
               <button
                 type="button"
-                className="up-btn up-btn-primary"
+                className="acad-btn-gold-shimmer"
                 onClick={() => goToSection("courses")}
               >
                 <span>Explore Courses</span>
-                <ArrowRight size={16} />
+                <ArrowRight size={15} />
               </button>
 
               <button
                 type="button"
-                className="up-btn up-btn-outline"
-                onClick={() => goToSection("experts")}
+                className="acad-btn-watch-video"
+                onClick={() => goToSection("academy-videos")}
               >
-                <GraduationCap size={17} />
-                <span>Meet Our Trainers</span>
+                <span className="acad-watch-play-dot" aria-hidden="true">
+                  <Play size={11} fill="currentColor" />
+                </span>
+                <span>Watch Video</span>
               </button>
             </div>
           </div>
 
-          <div className="acad-hero-visual">
-            <div className="acad-hero-frame">
+          {/* CENTER/RIGHT PORTRAIT & DREAM · LEARN · EXCEL */}
+          <div className="acad-hero-center-right">
+            <div className="acad-hero-halo" aria-hidden="true" />
+            <div className="acad-hero-portrait acad-hero-parallax">
               <img
-                src="/images/courseabout.jpg"
-                alt="Professional makeup and beauty training at Elora"
+                src="/images/imghome1.jpg"
+                alt="Elora Beauty Academy luxury beauty model portrait"
               />
             </div>
 
-            <div className="acad-hero-floating">
-              <Award size={20} />
-              <div>
-                <strong>Learn · Create · Excel</strong>
-                <span>Professional Beauty Education</span>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* SECTION JUMP STRIP */}
-        <div className="up-container acad-jump-wrap">
-          <div className="acad-jump-bar">
-            <button type="button" onClick={() => goToSection("about-academy")}>
-              The Academy
-            </button>
-            <button type="button" onClick={() => goToSection("courses")}>
-              Courses ({courses.length})
-            </button>
-            <button type="button" onClick={() => goToSection("experts")}>
-              Expert Trainers ({experts.length})
-            </button>
-            <button type="button" onClick={() => goToSection("academy-videos")}>
-              Studio Videos
-            </button>
-            <button type="button" onClick={() => goToSection("student-gallery")}>
-              Showcase
-            </button>
-          </div>
-        </div>
-      </section>
-
-      {/* ACADEMY PHILOSOPHY */}
-      <section className="up-section acad-philosophy" id="about-academy">
-        <div className="up-container acad-phil-grid">
-          <div className="acad-phil-image">
-            <img
-              src="/images/gall4.jpg"
-              alt="Beauty tools and studio training"
-              loading="lazy"
-            />
-          </div>
-
-          <div className="acad-phil-content">
-            <span className="up-eyebrow">
-              <span className="up-eyebrow-line" />
-              A Different Kind of Learning
-            </span>
-
-            <h2 className="up-heading acad-phil-title">
-              Not Just a Skill. <em>A Beautiful Beginning.</em>
-            </h2>
-
-            <p className="up-subtitle">
-              At Elora Beauty Academy, every artist has a unique vision. We
-              bring together professional guidance, practical demonstrations,
-              and hands-on practice to help you build lasting confidence.
-            </p>
-
-            <div className="acad-phil-steps">
-              <div className="acad-phil-step">
-                <span>01</span>
-                <div>
-                  <strong>Discover</strong>
-                  <p>Explore your creative passion across makeup, hair, skin, and nails.</p>
-                </div>
-              </div>
-
-              <div className="acad-phil-step">
-                <span>02</span>
-                <div>
-                  <strong>Develop</strong>
-                  <p>Master industry techniques through guided studio practice.</p>
-                </div>
-              </div>
-
-              <div className="acad-phil-step">
-                <span>03</span>
-                <div>
-                  <strong>Become</strong>
-                  <p>Step forward with certification and your own professional identity.</p>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* COURSES SECTION (LIVE BACKEND) */}
-      <section className="up-section up-section-alt acad-courses" id="courses">
-        <div className="up-container">
-          <div className="acad-courses-head">
-            <div>
-              <span className="up-eyebrow">
-                <span className="up-eyebrow-line" />
-                The Course Collection
-              </span>
-              <h2 className="up-heading">
-                Our Beauty <em>Courses</em>
-              </h2>
-            </div>
-
-            <div className="acad-course-controls">
-              <div className="acad-search-box">
-                <Search size={16} />
-                <input
-                  type="search"
-                  placeholder="Search courses..."
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  aria-label="Search academy courses"
-                />
-              </div>
-              <span className="acad-count-pill">
-                {filteredCourses.length}{" "}
-                {filteredCourses.length === 1 ? "Program" : "Programs"}
-              </span>
-            </div>
-          </div>
-
-          {categories.length > 2 && (
-            <div className="acad-cat-bar">
-              {categories.map((cat) => (
-                <button
-                  key={cat}
-                  type="button"
-                  className={`acad-cat-pill ${
-                    selectedCategory === cat ? "active" : ""
-                  }`}
-                  onClick={() => setSelectedCategory(cat)}
-                >
-                  {cat}
-                </button>
-              ))}
-            </div>
-          )}
-
-          {loadingCourses ? (
-            <div className="acad-state">
-              <div className="acad-spinner" />
-              <p>Preparing our course collection...</p>
-            </div>
-          ) : courses.length === 0 ? (
-            <div className="acad-state">
-              <Sparkles size={26} />
-              <h3>New learning opportunities are on their way.</h3>
-              <p>No courses are available at the moment.</p>
-              <button
-                type="button"
-                className="up-btn up-btn-outline"
-                onClick={fetchCourses}
+            <div className="acad-dream-callout acad-hero-anim">
+              <span className="acad-dream-script">Dream · Learn · Excel</span>
+              <svg
+                width="210"
+                height="14"
+                viewBox="0 0 210 14"
+                fill="none"
+                aria-hidden="true"
               >
-                Refresh Courses
-              </button>
+                <path
+                  d="M2 10 Q105 1 208 8"
+                  stroke="#D5A45C"
+                  strokeWidth="1.6"
+                  strokeLinecap="round"
+                />
+              </svg>
             </div>
-          ) : filteredCourses.length === 0 ? (
-            <div className="acad-state">
-              <h3>No Matching Courses</h3>
-              <p>Try another keyword or clear your selected category.</p>
+          </div>
+        </div>
+
+        {/* ================================================================
+            2. HORIZONTAL COURSES CAROUSEL (LIVE BACKEND)
+           ================================================================ */}
+        <div className="up-container acad-courses-band" id="courses">
+          <div className="acad-courses-layout">
+            {/* LEFT INTRO COLUMN */}
+            <div className="acad-courses-intro acad-reveal">
+              <div className="acad-courses-title-wrap">
+                <h2>Our Courses</h2>
+                <span className="acad-short-rule" aria-hidden="true" />
+              </div>
+
+              <p>
+                Choose from our industry-focused beauty courses, designed for
+                real skills and real careers.
+              </p>
+
+              {/* Compact Search + Category Filter (preserves live filtering) */}
+              <div className="acad-filter-compact">
+                <div className="acad-search-mini">
+                  <Search size={14} />
+                  <input
+                    type="search"
+                    placeholder="Search courses..."
+                    value={search}
+                    onChange={(e) => {
+                      setSearch(e.target.value);
+                      setCourseIndex(0);
+                    }}
+                    aria-label="Search academy courses"
+                  />
+                </div>
+
+                {categories.length > 2 && (
+                  <div className="acad-cat-mini-row">
+                    {categories.slice(0, 4).map((cat) => (
+                      <button
+                        key={cat}
+                        type="button"
+                        className={`acad-cat-mini ${
+                          selectedCategory === cat ? "active" : ""
+                        }`}
+                        onClick={() => {
+                          setSelectedCategory(cat);
+                          setCourseIndex(0);
+                        }}
+                      >
+                        {cat}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+
               <button
                 type="button"
-                className="up-btn up-btn-outline"
+                className="acad-view-courses-pill"
                 onClick={() => {
                   setSearch("");
                   setSelectedCategory("All");
+                  setCourseIndex(0);
                 }}
               >
-                Reset Filters
+                <span>View All Courses ({courses.length})</span>
+                <ArrowRight size={14} />
               </button>
             </div>
-          ) : (
-            <div className="acad-course-grid">
-              {filteredCourses.map((course, index) => {
-                const categoryLabel = getCategoryLabel(course.category);
-                const trainerLabel = getCourseTrainerName(course);
 
-                return (
-                  <article
-                    className="up-card acad-course-card"
-                    key={course._id || index}
+            {/* RIGHT CAROUSEL TRACK */}
+            <div className="acad-courses-carousel-col">
+              {loadingCourses ? (
+                <div className="acad-state">
+                  <div className="acad-spinner" />
+                  <p>Loading beauty courses...</p>
+                </div>
+              ) : filteredCourses.length === 0 ? (
+                <div className="acad-state">
+                  <Sparkles size={24} />
+                  <h3>No Matching Courses Found</h3>
+                  <p>Reset your search or category to view all programs.</p>
+                  <button
+                    type="button"
+                    className="acad-btn-gold-shimmer"
+                    onClick={() => {
+                      setSearch("");
+                      setSelectedCategory("All");
+                    }}
                   >
-                    <Link
-                      to={`/coursedetails/${course._id}`}
-                      className="acad-course-img"
-                    >
-                      <img
-                        src={
-                          course.image ||
-                          fallbackCourseImages[
-                            index % fallbackCourseImages.length
-                          ]
-                        }
-                        alt={course.courseName}
-                        loading="lazy"
-                        onError={(e) => {
-                          e.currentTarget.onerror = null;
-                          e.currentTarget.src =
-                            fallbackCourseImages[
-                              index % fallbackCourseImages.length
-                            ];
-                        }}
-                      />
-                      {categoryLabel && (
-                        <span className="acad-course-badge">
-                          {categoryLabel}
-                        </span>
-                      )}
-                      {course.certification && (
-                        <span className="acad-cert-badge">
-                          <Award size={12} /> Certified
-                        </span>
-                      )}
-                    </Link>
-
-                    <div className="acad-course-body">
-                      <Link
-                        to={`/coursedetails/${course._id}`}
-                        className="acad-course-title-link"
+                    <span>Show All Courses</span>
+                    <ArrowRight size={14} />
+                  </button>
+                </div>
+              ) : (
+                <>
+                  <div className="acad-carousel-shell">
+                    {filteredCourses.length > coursesPerView && (
+                      <button
+                        type="button"
+                        className="acad-carousel-arrow acad-arrow-prev"
+                        onClick={handlePrevCourse}
+                        aria-label="Previous courses"
                       >
-                        <h3>{course.courseName}</h3>
-                      </Link>
+                        <ChevronLeft size={19} />
+                      </button>
+                    )}
 
-                      <p className="acad-course-desc">
-                        {course.description ||
-                          "Explore your creativity and develop your professional beauty skills."}
-                      </p>
+                    <div
+                      className="acad-carousel-viewport"
+                      onTouchStart={handleCourseTouchStart}
+                      onTouchEnd={handleCourseTouchEnd}
+                    >
+                      <div
+                        className="acad-carousel-track"
+                        style={{
+                          "--acad-per-view": coursesPerView,
+                          transform: `translate3d(calc(-${safeCourseIndex} * (100% / var(--acad-per-view))), 0, 0)`,
+                        }}
+                      >
+                        {filteredCourses.map((course, index) => {
+                          const catLabel = getCategoryLabel(course.category);
+                          return (
+                            <div
+                              key={course._id || index}
+                              className="acad-carousel-slide"
+                            >
+                              <article
+                                className="acad-course-card acad-reveal"
+                                style={{
+                                  transitionDelay: `${(index % 4) * 70}ms`,
+                                }}
+                              >
+                                <div className="acad-course-thumb">
+                                  <Link
+                                    to={`/coursedetails/${course._id}`}
+                                    className="acad-course-img-link"
+                                  >
+                                    <img
+                                      src={
+                                        course.image ||
+                                        fallbackCourseImages[
+                                          index % fallbackCourseImages.length
+                                        ]
+                                      }
+                                      alt={course.courseName}
+                                      loading="lazy"
+                                      onError={(e) => {
+                                        e.currentTarget.onerror = null;
+                                        e.currentTarget.src =
+                                          fallbackCourseImages[
+                                            index % fallbackCourseImages.length
+                                          ];
+                                      }}
+                                    />
+                                  </Link>
 
-                      {trainerLabel && (
-                        <div className="acad-course-trainer">
-                          <UserCheck size={14} />
-                          <span>Trainer: <strong>{trainerLabel}</strong></span>
-                        </div>
-                      )}
+                                  {catLabel && (
+                                    <span className="acad-course-cat-tag">
+                                      {catLabel}
+                                    </span>
+                                  )}
 
-                      <div className="acad-course-meta">
-                        <div>
-                          <small>Course Fee</small>
-                          <strong>
-                            {course.fee != null && course.fee !== ""
-                              ? `₹${Number(course.fee).toLocaleString("en-IN")}`
-                              : "Contact Us"}
-                          </strong>
-                        </div>
+                                  <button
+                                    type="button"
+                                    className="acad-course-play-badge"
+                                    onClick={() => {
+                                      setActiveVideoIdx(
+                                        index % academyVideos.length
+                                      );
+                                      goToSection("academy-videos");
+                                    }}
+                                    aria-label={`Watch preview for ${course.courseName}`}
+                                    title="Watch Studio Preview"
+                                  >
+                                    <Play size={13} fill="currentColor" />
+                                  </button>
+                                </div>
 
-                        <div>
-                          <small>Duration</small>
-                          <strong>
-                            <Clock size={13} /> {course.duration || "—"}
-                          </strong>
-                        </div>
-                      </div>
+                                <div className="acad-course-card-body">
+                                  <Link
+                                    to={`/coursedetails/${course._id}`}
+                                    className="acad-course-name-link"
+                                  >
+                                    <h3>{course.courseName}</h3>
+                                  </Link>
 
-                      <div className="acad-course-actions">
-                        <Link
-                          to={`/enrollstudent/${course._id}`}
-                          className="up-btn up-btn-gold acad-enroll-btn"
-                        >
-                          <span>Enroll Now</span>
-                          <ArrowRight size={14} />
-                        </Link>
-                        <Link
-                          to={`/coursedetails/${course._id}`}
-                          className="acad-details-btn"
-                        >
-                          Details
-                        </Link>
+                                  <p className="acad-course-summary">
+                                    {course.description ||
+                                      "Professional hands-on training crafted by Elora experts."}
+                                  </p>
+
+                                  <div className="acad-course-footer">
+                                    <div className="acad-course-stats">
+                                      {course.duration && (
+                                        <span className="acad-course-dur">
+                                          <Clock size={12} />
+                                          {course.duration}
+                                        </span>
+                                      )}
+                                      {course.fee != null &&
+                                        course.fee !== "" && (
+                                          <strong className="acad-course-price">
+                                            ₹
+                                            {Number(course.fee).toLocaleString(
+                                              "en-IN"
+                                            )}
+                                          </strong>
+                                        )}
+                                    </div>
+
+                                    <Link
+                                      to={`/enrollstudent/${course._id}`}
+                                      className="acad-enroll-pill"
+                                    >
+                                      <span>Enroll Now</span>
+                                      <ArrowRight size={13} />
+                                    </Link>
+                                  </div>
+                                </div>
+                              </article>
+                            </div>
+                          );
+                        })}
                       </div>
                     </div>
-                  </article>
-                );
-              })}
+
+                    {filteredCourses.length > coursesPerView && (
+                      <button
+                        type="button"
+                        className="acad-carousel-arrow acad-arrow-next"
+                        onClick={handleNextCourse}
+                        aria-label="Next courses"
+                      >
+                        <ChevronRight size={19} />
+                      </button>
+                    )}
+                  </div>
+
+                  {maxCourseIndex > 0 && (
+                    <div
+                      className="acad-carousel-dots"
+                      role="tablist"
+                      aria-label="Courses carousel pagination"
+                    >
+                      {Array.from({ length: maxCourseIndex + 1 }).map(
+                        (_, idx) => (
+                          <button
+                            key={idx}
+                            type="button"
+                            role="tab"
+                            aria-selected={idx === safeCourseIndex}
+                            aria-label={`Courses page ${idx + 1}`}
+                            className={`acad-carousel-dot ${
+                              idx === safeCourseIndex ? "active" : ""
+                            }`}
+                            onClick={() => setCourseIndex(idx)}
+                          />
+                        )
+                      )}
+                    </div>
+                  )}
+                </>
+              )}
             </div>
-          )}
+          </div>
         </div>
       </section>
 
-      {/* EXPERT TRAINERS SECTION (LIVE BACKEND) */}
-      <section className="up-section acad-experts" id="experts">
+      {/* ====================================================================
+          3. CINEMATIC VIDEO + ABOUT OUR ACADEMY SPLIT
+         ==================================================================== */}
+      <section className="acad-about-video-band" id="about-academy">
         <div className="up-container">
-          <div className="acad-experts-head">
-            <div>
-              <span className="up-eyebrow">
-                <span className="up-eyebrow-line" />
-                The People Behind The Art
-              </span>
-              <h2 className="up-heading">
-                Meet Our <em>Expert Trainers</em>
-              </h2>
+          <div className="acad-about-video-grid">
+            {/* LEFT: CINEMATIC VIDEO PLAYER */}
+            <div className="acad-video-panel acad-reveal" id="academy-videos">
+              <div className="acad-cinematic-player-wrap">
+                <EloraVideoPlayer
+                  key={activeVideo.src}
+                  src={activeVideo.src}
+                  poster={activeVideo.poster}
+                  badge={activeVideo.badge}
+                  title={activeVideo.title}
+                  subtitle={activeVideo.subtitle}
+                />
+              </div>
+
+              <div
+                className="acad-video-switcher"
+                role="tablist"
+                aria-label="Select studio video"
+              >
+                {academyVideos.map((vid, idx) => (
+                  <button
+                    key={vid.src}
+                    type="button"
+                    role="tab"
+                    aria-selected={idx === activeVideoIdx}
+                    className={`acad-video-tab ${
+                      idx === activeVideoIdx ? "active" : ""
+                    }`}
+                    onClick={() => setActiveVideoIdx(idx)}
+                  >
+                    <Play size={11} fill="currentColor" />
+                    <span>{vid.label}</span>
+                  </button>
+                ))}
+              </div>
             </div>
 
-            <p className="up-subtitle acad-experts-sub">
-              Great learning begins with great guidance. Meet the professionals
-              who bring real studio experience into every session.
-            </p>
+            {/* RIGHT: ABOUT ACADEMY + 3 PREMIUM FEATURE CARDS */}
+            <div className="acad-about-panel acad-reveal">
+              <div className="acad-about-top-split">
+                <div className="acad-about-copy">
+                  <div className="acad-about-heading-row">
+                    <h2>About Our Academy</h2>
+                    <span className="acad-long-rule" aria-hidden="true" />
+                  </div>
+                  <p>
+                    Elora Beauty Academy is a place where art meets expertise.
+                    Learn from industry professionals and build a successful
+                    career in the beauty &amp; wellness industry.
+                  </p>
+                  <button
+                    type="button"
+                    className="acad-know-more-btn"
+                    onClick={() => setShowPhilosophy((prev) => !prev)}
+                  >
+                    <span>
+                      {showPhilosophy ? "Hide Learning Path" : "Know More"}
+                    </span>
+                    <ArrowRight size={14} />
+                  </button>
+                </div>
+
+                {/* 3 FEATURE CARDS */}
+                <div className="acad-features-row">
+                  {academyFeatures.map((feat, idx) => {
+                    const IconComp = feat.icon;
+                    return (
+                      <div
+                        key={feat.title}
+                        className="acad-feature-card acad-reveal"
+                        style={{ transitionDelay: `${idx * 80}ms` }}
+                      >
+                        <div className="acad-feature-icon" aria-hidden="true">
+                          <IconComp size={22} />
+                        </div>
+                        <h3>{feat.title}</h3>
+                        <p>{feat.desc}</p>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {showPhilosophy && (
+                <div className="acad-phil-drawer">
+                  <div className="acad-phil-mini">
+                    <span>01</span>
+                    <div>
+                      <strong>Discover</strong>
+                      <p>
+                        Explore makeup, hair artistry, skincare &amp; nail care.
+                      </p>
+                    </div>
+                  </div>
+                  <div className="acad-phil-mini">
+                    <span>02</span>
+                    <div>
+                      <strong>Develop</strong>
+                      <p>
+                        Master real techniques through guided studio practice.
+                      </p>
+                    </div>
+                  </div>
+                  <div className="acad-phil-mini">
+                    <span>03</span>
+                    <div>
+                      <strong>Become</strong>
+                      <p>
+                        Graduate certified with confidence and portfolio
+                        readiness.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ====================================================================
+          4. MEET OUR EXPERT TRAINERS (CIRCULAR PORTRAITS + LIVE DATA)
+         ==================================================================== */}
+      <section className="acad-trainers-band" id="experts">
+        <div className="up-container">
+          <div className="acad-trainers-top acad-reveal">
+            <div>
+              <h2>Meet Our Expert Trainers</h2>
+              <p>
+                Learn from certified and experienced beauty professionals.
+              </p>
+            </div>
+
+            {experts.length > 0 && (
+              <button
+                type="button"
+                className="acad-view-trainers-btn"
+                onClick={() => setShowAllTrainers((prev) => !prev)}
+              >
+                <span>
+                  {showAllTrainers
+                    ? "Show Featured Trainers"
+                    : `View All Trainers (${experts.length})`}
+                </span>
+                <ArrowRight size={14} />
+              </button>
+            )}
           </div>
 
           {loadingExperts ? (
             <div className="acad-state">
               <div className="acad-spinner" />
-              <p>Discovering our experts...</p>
+              <p>Loading our beauty educators...</p>
             </div>
           ) : experts.length === 0 ? (
             <div className="acad-state">
-              <Sparkles size={26} />
+              <Sparkles size={24} />
               <h3>Our experts will be introduced soon.</h3>
-              <p>Check back to discover the trainers behind Elora.</p>
+              <p>Trainer profiles from the academy will appear here.</p>
             </div>
           ) : (
-            <div className="acad-experts-grid">
-              {experts.map((person, index) => {
+            <div className="acad-trainers-strip">
+              {visibleExperts.map((person, index) => {
                 const img = getExpertImage(person);
                 const name = getExpertName(person);
 
                 return (
-                  <article
-                    className="up-card acad-expert-card"
+                  <button
+                    type="button"
                     key={person._id || index}
+                    className="acad-trainer-circle-card acad-reveal"
+                    style={{ transitionDelay: `${(index % 6) * 60}ms` }}
+                    onClick={() => setActiveExpert(person)}
                   >
-                    <div className="acad-expert-media">
-                      {img ? (
-                        <img
-                          src={img}
-                          alt={name}
-                          loading="lazy"
-                          onError={(e) => {
-                            e.currentTarget.style.display = "none";
-                            e.currentTarget.nextElementSibling.style.display =
-                              "grid";
-                          }}
-                        />
-                      ) : null}
-                      <div
-                        className="acad-expert-fallback"
-                        style={{ display: img ? "none" : "grid" }}
-                      >
-                        {name.charAt(0).toUpperCase()}
+                    <div className="acad-trainer-ring">
+                      <div className="acad-trainer-photo">
+                        {img ? (
+                          <img
+                            src={img}
+                            alt={name}
+                            loading="lazy"
+                            onError={(e) => {
+                              e.currentTarget.style.display = "none";
+                              e.currentTarget.nextElementSibling.style.display =
+                                "grid";
+                            }}
+                          />
+                        ) : null}
+                        <div
+                          className="acad-trainer-fallback"
+                          style={{ display: img ? "none" : "grid" }}
+                        >
+                          {name.charAt(0).toUpperCase()}
+                        </div>
                       </div>
                     </div>
 
-                    <div className="acad-expert-info">
-                      <span className="acad-expert-role">
-                        {getExpertRole(person)}
-                      </span>
-                      <h3>{name}</h3>
-
-                      {person.experience && (
-                        <p className="acad-expert-exp">
-                          {person.experience} Years Experience
-                        </p>
-                      )}
-
-                      {person.bio && (
-                        <p className="acad-expert-bio">{person.bio}</p>
-                      )}
-
-                      <button
-                        type="button"
-                        className="acad-expert-btn"
-                        onClick={() => setActiveExpert(person)}
-                      >
-                        <span>View Trainer Profile</span>
-                        <ArrowRight size={14} />
-                      </button>
-                    </div>
-                  </article>
+                    <h3>{name}</h3>
+                    <span>{getExpertRole(person)}</span>
+                    {person.experience && (
+                      <small>{person.experience} Yrs Experience</small>
+                    )}
+                  </button>
                 );
               })}
             </div>
@@ -611,29 +955,13 @@ export default function BeautyAcademy() {
         </div>
       </section>
 
-      {/* STUDENT SHOWCASE GALLERY */}
-      <section
-        className="up-section up-section-alt acad-gallery"
-        id="student-gallery"
-      >
+      {/* ====================================================================
+          5. ACADEMY GALLERY ANCHOR (PRESERVES /beauty#student-gallery)
+         ==================================================================== */}
+      <section className="acad-gallery-strip" id="student-gallery">
         <div className="up-container">
-          <div className="acad-gallery-head">
-            <span className="up-eyebrow">
-              <span className="up-eyebrow-line" />
-              Creativity in Every Detail
-              <span className="up-eyebrow-line" />
-            </span>
-            <h2 className="up-heading">
-              The Beauty of <em>Creative Expression</em>
-            </h2>
-            <p className="up-subtitle">
-              Every artist has a story. Celebrate the craft, precision, and
-              artistry nurtured at Elora Beauty Academy.
-            </p>
-          </div>
-
-          <div className="acad-gallery-grid">
-            <div className="acad-gallery-item acad-gallery-large">
+          <div className="acad-gallery-row">
+            <div className="acad-gallery-tile acad-reveal">
               <img
                 src="/images/gall1.jpg"
                 alt="Makeup artistry training session"
@@ -641,59 +969,35 @@ export default function BeautyAcademy() {
               />
               <span>The Art of Makeup</span>
             </div>
-
-            <div className="acad-gallery-item">
+            <div className="acad-gallery-tile acad-reveal">
               <img
                 src="/images/gall2.jpg"
-                alt="Professional beauty tools and products"
+                alt="Professional studio brushes and palette"
                 loading="lazy"
               />
               <span>Studio Craftsmanship</span>
             </div>
-
-            <div className="acad-gallery-item">
+            <div className="acad-gallery-emblem acad-reveal">
+              <Award size={24} />
+              <strong>Elora Academy</strong>
+              <span>Hands-On Certification Studio</span>
+            </div>
+            <div className="acad-gallery-tile acad-reveal">
               <img
                 src="/images/galll3.jpg"
-                alt="Beauty academy salon practice"
+                alt="Hands-on beauty training session"
                 loading="lazy"
               />
               <span>Hands-On Learning</span>
             </div>
-          </div>
-        </div>
-      </section>
-
-      {/* PLAYABLE STUDIO VIDEOS SECTION */}
-      <section className="up-section acad-videos" id="academy-videos">
-        <div className="up-container">
-          <div className="acad-videos-head">
-            <div>
-              <span className="up-eyebrow">
-                <span className="up-eyebrow-line" />
-                Studio Demonstrations
-              </span>
-              <h2 className="up-heading">
-                Watch Our <em>Academy in Motion</em>
-              </h2>
-            </div>
-
-            <p className="up-subtitle acad-videos-sub">
-              Preview real salon techniques, skincare sessions, and hands-on
-              academy demonstrations with full playback controls.
-            </p>
-          </div>
-
-          <div className="acad-videos-grid">
-            {academyVideos.map((vid) => (
-              <EloraVideoPlayer
-                key={vid.src}
-                src={vid.src}
-                poster={vid.poster}
-                badge={vid.badge}
-                title={vid.title}
-                subtitle={vid.subtitle}
+            <div className="acad-gallery-tile acad-reveal">
+              <img
+                src="/images/Luxurious Sunlit Beauty Salon.png"
+                alt="Sunlit luxury beauty studio at Elora"
+                loading="lazy"
               />
-            ))}
+              <span>Luxury Studio Space</span>
+            </div>
           </div>
         </div>
       </section>
@@ -731,7 +1035,7 @@ export default function BeautyAcademy() {
                 )}
               </div>
               <div>
-                <span className="up-eyebrow">Academy Educator</span>
+                <span className="acad-modal-kicker">Academy Educator</span>
                 <h3>{getExpertName(activeExpert)}</h3>
                 <p className="acad-modal-role">{getExpertRole(activeExpert)}</p>
               </div>
@@ -768,7 +1072,7 @@ export default function BeautyAcademy() {
             <div className="acad-modal-actions">
               <button
                 type="button"
-                className="up-btn up-btn-primary"
+                className="acad-btn-gold-shimmer"
                 onClick={() => {
                   setActiveExpert(null);
                   goToSection("courses");
@@ -783,681 +1087,1174 @@ export default function BeautyAcademy() {
       )}
 
       <style>{`
+        /* ================================================================
+           LIGHT MODE TOKENS (Soft Ivory, Warm Beige, Champagne Gold, Dark Brown)
+           ================================================================ */
         .elora-academy-page {
-          background: var(--up-bg);
-          color: var(--text);
+          --acad-ivory: #FFF6EA;
+          --acad-beige: #F5E4D0;
+          --acad-gold: #C9954E;
+          --acad-gold-light: #E7BC78;
+          --acad-brown: #352014;
+          --acad-muted: #6E4F3B;
+          --acad-surface: #FFF9F1;
+          --acad-border: rgba(201, 149, 78, 0.38);
+          --acad-card-dark: linear-gradient(180deg, rgba(33, 21, 14, 0.88) 0%, rgba(16, 11, 8, 0.96) 100%);
+          --acad-feature-bg: linear-gradient(160deg, #2D1B12 0%, #170E09 100%);
+          --acad-shadow: 0 16px 38px rgba(53, 32, 20, 0.12);
+          background: var(--acad-ivory);
+          color: var(--acad-brown);
+          overflow-x: clip;
+          transition: background-color 0.35s ease, color 0.35s ease;
         }
 
-        .acad-hero {
-          background: var(--up-hero-grad);
-          padding: clamp(36px, 5vw, 68px) 0 clamp(28px, 4vw, 44px);
+        /* ================================================================
+           DARK MODE TOKENS (Deep Black, Dark Chocolate, Champagne Gold, Warm Ivory)
+           ================================================================ */
+        html[data-theme="dark"] .elora-academy-page {
+          --up-bg: #100B08;
+          --up-surface: #21150E;
+          --up-surface-soft: #2C1C13;
+          --brown: #F8E9D5;
+          --muted: #D8C3AA;
+          --border: rgba(213, 164, 92, 0.36);
+          --acad-ivory: #100B08;
+          --acad-beige: #21150E;
+          --acad-gold: #D5A45C;
+          --acad-gold-light: #F0C987;
+          --acad-brown: #F8E9D5;
+          --acad-muted: #D8C3AA;
+          --acad-surface: #21150E;
+          --acad-border: rgba(213, 164, 92, 0.42);
+          --acad-card-dark: linear-gradient(180deg, rgba(33, 21, 14, 0.94) 0%, rgba(16, 11, 8, 0.98) 100%);
+          --acad-feature-bg: linear-gradient(160deg, #24160E 0%, #120B07 100%);
+          --acad-shadow: 0 18px 44px rgba(0, 0, 0, 0.52);
         }
 
-        .acad-hero-grid {
-          display: grid;
-          grid-template-columns: 1.05fr 0.95fr;
-          align-items: center;
-          gap: clamp(30px, 5vw, 64px);
+        .acad-reveal {
+          opacity: 0;
+          transform: translateY(22px);
+          transition: opacity 0.65s ease, transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
         }
 
-        .acad-hero-title {
-          font-size: clamp(40px, 5vw, 62px);
+        .acad-reveal.is-visible {
+          opacity: 1;
+          transform: translateY(0);
         }
 
-        .acad-hero-desc {
-          max-width: 520px;
-          margin-bottom: 28px;
-        }
-
-        .acad-hero-actions {
-          display: flex;
-          flex-wrap: wrap;
-          gap: 14px;
-        }
-
-        .acad-hero-visual {
+        /* ================================================================
+           1. SPLIT HERO & DECORATIVE CURVES
+           ================================================================ */
+        .acad-editorial-hero {
           position: relative;
-          max-width: 500px;
-          width: 100%;
-          margin: 0 auto;
-        }
-
-        .acad-hero-frame {
-          height: 410px;
-          border-radius: 200px 200px 24px 24px;
+          background: linear-gradient(135deg, var(--acad-ivory) 0%, var(--acad-beige) 52%, var(--acad-ivory) 100%);
+          padding: clamp(28px, 4vw, 52px) 0 clamp(44px, 5vw, 68px);
           overflow: hidden;
-          border: 6px solid var(--ivory);
-          box-shadow: var(--up-card-shadow);
-          background: var(--champagne);
         }
 
-        .acad-hero-frame img {
-          width: 100%;
-          height: 100%;
-          object-fit: cover;
-          display: block;
-        }
-
-        .acad-hero-floating {
+        .acad-hero-backdrop {
           position: absolute;
-          bottom: 22px;
-          left: -16px;
-          background: var(--up-coffee-grad);
-          color: #FFF8EF;
-          padding: 13px 18px;
-          border-radius: 16px;
-          border: 1px solid rgba(214, 163, 84, 0.45);
-          box-shadow: 0 16px 34px rgba(43, 23, 13, 0.25);
-          display: flex;
-          align-items: center;
-          gap: 12px;
+          inset: 0;
+          pointer-events: none;
+          z-index: 0;
         }
 
-        .acad-hero-floating svg {
-          color: #E4BA75;
-        }
-
-        .acad-hero-floating strong {
-          display: block;
-          font-family: var(--font-serif);
-          font-size: 15px;
-        }
-
-        .acad-hero-floating span {
-          font-size: 11.5px;
-          color: #E4BA75;
-        }
-
-        /* JUMP BAR */
-        .acad-jump-wrap {
-          margin-top: 32px;
-        }
-
-        .acad-jump-bar {
-          display: flex;
-          flex-wrap: wrap;
-          justify-content: center;
-          gap: 10px;
-          padding: 10px 14px;
-          background: var(--up-surface);
-          border: 1px solid var(--border);
-          border-radius: 999px;
-          box-shadow: var(--up-card-shadow);
-          width: fit-content;
-          margin: 0 auto;
-        }
-
-        .acad-jump-bar button {
-          padding: 8px 18px;
-          border-radius: 999px;
-          border: none;
-          background: transparent;
-          color: var(--brown);
-          font-size: 13.5px;
-          font-weight: 600;
-          cursor: pointer;
-          transition: all 0.25s ease;
-        }
-
-        .acad-jump-bar button:hover {
-          background: var(--champagne);
-          color: var(--primary);
-        }
-
-        /* PHILOSOPHY */
-        .acad-phil-grid {
-          display: grid;
-          grid-template-columns: 0.9fr 1.1fr;
-          align-items: center;
-          gap: clamp(28px, 5vw, 60px);
-        }
-
-        .acad-phil-image {
-          height: 440px;
-          border-radius: 24px;
-          overflow: hidden;
-          border: 6px solid var(--ivory);
-          box-shadow: var(--up-card-shadow);
-        }
-
-        .acad-phil-image img {
-          width: 100%;
+        .acad-hero-dark-sweep {
+          position: absolute;
+          top: 0;
+          right: 0;
+          width: 58%;
           height: 100%;
-          object-fit: cover;
-          display: block;
+          background: radial-gradient(circle at 28% 35%, rgba(201, 149, 78, 0.24) 0%, #21150E 48%, #100B08 100%);
+          clip-path: ellipse(92% 105% at 88% 38%);
         }
 
-        .acad-phil-title {
-          font-size: clamp(30px, 3.5vw, 44px);
+        html[data-theme="dark"] .acad-hero-dark-sweep {
+          width: 72%;
+          opacity: 0.92;
         }
 
-        .acad-phil-steps {
-          display: flex;
-          flex-direction: column;
-          gap: 14px;
-          margin-top: 26px;
+        .acad-hero-gold-curves {
+          position: absolute;
+          left: 0;
+          right: 0;
+          top: 12%;
+          width: 100%;
+          height: 460px;
         }
 
-        .acad-phil-step {
-          display: flex;
-          align-items: flex-start;
-          gap: 16px;
-          padding: 16px 18px;
-          border-radius: 16px;
-          background: var(--up-surface);
-          border: 1px solid var(--border);
+        /* Floating Petals */
+        .acad-petal {
+          position: absolute;
+          width: 14px;
+          height: 22px;
+          border-radius: 75% 25% 70% 30%;
+          background: linear-gradient(135deg, #F6D8BE 0%, #D5A45C 100%);
+          opacity: 0.65;
+          pointer-events: none;
+          z-index: 1;
+          box-shadow: 0 4px 12px rgba(201, 149, 78, 0.28);
         }
 
-        .acad-phil-step span {
-          width: 36px;
-          height: 36px;
-          border-radius: 50%;
-          background: var(--up-surface-soft);
-          color: var(--primary);
-          font-family: var(--font-serif);
+        .acad-petal-1 {
+          top: 14%;
+          left: 34%;
+          transform: rotate(28deg);
+        }
+
+        .acad-petal-2 {
+          top: 22%;
+          right: 6%;
+          width: 18px;
+          height: 26px;
+          transform: rotate(-35deg);
+        }
+
+        .acad-petal-3 {
+          bottom: 18%;
+          right: 4%;
+          transform: rotate(52deg);
+        }
+
+        .acad-hero-stage {
+          position: relative;
+          z-index: 2;
+          display: grid;
+          grid-template-columns: 0.95fr 1.25fr;
+          align-items: center;
+          gap: clamp(20px, 3vw, 40px);
+          min-height: 360px;
+        }
+
+        .acad-hero-left {
+          position: relative;
+          z-index: 3;
+          padding-bottom: 14px;
+        }
+
+        .acad-eyebrow-row {
+          display: inline-flex;
+          align-items: center;
+          gap: 10px;
+          color: var(--acad-muted);
+          font-size: 11px;
           font-weight: 700;
-          display: grid;
-          place-items: center;
-          flex-shrink: 0;
-        }
-
-        .acad-phil-step strong {
-          display: block;
-          font-family: var(--font-serif);
-          color: var(--brown);
-          font-size: 17px;
-          margin-bottom: 3px;
-        }
-
-        .acad-phil-step p {
-          margin: 0;
-          color: var(--muted);
-          font-size: 13.5px;
-          line-height: 1.55;
-        }
-
-        /* COURSES */
-        .acad-courses-head {
-          display: flex;
-          align-items: flex-end;
-          justify-content: space-between;
-          flex-wrap: wrap;
-          gap: 20px;
-          padding-bottom: 20px;
-          border-bottom: 1px solid var(--border);
-          margin-bottom: 24px;
-        }
-
-        .acad-courses-head .up-heading {
-          font-size: clamp(28px, 3.4vw, 42px);
-          margin-bottom: 0;
-        }
-
-        .acad-course-controls {
-          display: flex;
-          align-items: center;
-          gap: 12px;
-          flex-wrap: wrap;
-        }
-
-        .acad-search-box {
-          display: flex;
-          align-items: center;
-          gap: 8px;
-          padding: 10px 16px;
-          border-radius: 999px;
-          background: var(--up-surface);
-          border: 1px solid var(--border);
-          color: var(--muted);
-          min-width: 230px;
-        }
-
-        .acad-search-box input {
-          border: none;
-          outline: none;
-          background: transparent;
-          color: var(--text);
-          font-size: 14px;
-          width: 100%;
-        }
-
-        .acad-count-pill {
-          padding: 9px 16px;
-          border-radius: 999px;
-          background: var(--up-surface-soft);
-          border: 1px solid var(--border);
-          color: var(--brown);
-          font-size: 13px;
-          font-weight: 600;
-        }
-
-        .acad-cat-bar {
-          display: flex;
-          flex-wrap: wrap;
-          gap: 10px;
-          margin-bottom: 26px;
-        }
-
-        .acad-cat-pill {
-          padding: 8px 18px;
-          border-radius: 999px;
-          border: 1px solid var(--border);
-          background: var(--up-surface);
-          color: var(--text);
-          font-size: 13.5px;
-          cursor: pointer;
-          transition: all 0.25s ease;
-        }
-
-        .acad-cat-pill.active {
-          background: var(--up-coffee-grad);
-          color: #FFF8EF;
-          border-color: transparent;
-        }
-
-        html[data-theme="dark"] .acad-cat-pill.active {
-          background: var(--up-gold-grad);
-          color: #1F140D;
-        }
-
-        .acad-course-grid {
-          display: grid;
-          grid-template-columns: repeat(auto-fill, minmax(305px, 1fr));
-          gap: 24px;
-        }
-
-        .acad-course-card {
-          display: flex;
-          flex-direction: column;
-        }
-
-        .acad-course-img {
-          position: relative;
-          height: 215px;
-          overflow: hidden;
-          display: block;
-          background: var(--champagne);
-        }
-
-        .acad-course-img img {
-          width: 100%;
-          height: 100%;
-          object-fit: cover;
-          display: block;
-          transition: transform 0.65s ease;
-        }
-
-        .acad-course-card:hover .acad-course-img img {
-          transform: scale(1.06);
-        }
-
-        .acad-course-badge {
-          position: absolute;
-          top: 12px;
-          left: 12px;
-          padding: 5px 12px;
-          border-radius: 999px;
-          background: var(--up-surface-glass);
-          border: 1px solid var(--border);
-          color: var(--brown);
-          font-size: 11px;
-          font-weight: 600;
-        }
-
-        .acad-cert-badge {
-          position: absolute;
-          top: 12px;
-          right: 12px;
-          display: inline-flex;
-          align-items: center;
-          gap: 5px;
-          padding: 5px 11px;
-          border-radius: 999px;
-          background: var(--up-coffee-grad);
-          color: #F4CE88;
-          font-size: 11px;
-          font-weight: 600;
-        }
-
-        .acad-course-body {
-          padding: 20px;
-          display: flex;
-          flex-direction: column;
-          flex: 1;
-        }
-
-        .acad-course-title-link {
-          text-decoration: none;
-        }
-
-        .acad-course-body h3 {
-          font-family: var(--font-serif);
-          color: var(--brown);
-          font-size: 22.5px;
-          font-weight: 600;
-          margin: 0 0 8px;
-          line-height: 1.3;
-        }
-
-        .acad-course-desc {
-          color: var(--muted);
-          font-size: 14.5px;
-          line-height: 1.65;
-          margin: 0 0 12px;
-          display: -webkit-box;
-          -webkit-line-clamp: 3;
-          -webkit-box-orient: vertical;
-          overflow: hidden;
-        }
-
-        .acad-course-trainer {
-          display: inline-flex;
-          align-items: center;
-          gap: 7px;
-          color: var(--muted);
-          font-size: 14px;
+          letter-spacing: 2.3px;
+          text-transform: uppercase;
           margin-bottom: 12px;
         }
 
-        .acad-course-trainer svg {
-          color: var(--primary);
+        .acad-line {
+          width: 22px;
+          height: 1px;
+          background: var(--acad-gold);
         }
 
-        .acad-course-trainer strong {
-          color: var(--brown);
+        .acad-hero-heading {
+          font-family: var(--font-serif);
+          color: var(--acad-brown);
+          font-size: clamp(36px, 4.4vw, 56px);
+          font-weight: 600;
+          line-height: 1.04;
+          margin: 0 0 14px;
         }
 
-        .acad-course-meta {
-          margin-top: auto;
-          display: grid;
-          grid-template-columns: 1fr 1fr;
-          gap: 12px;
-          padding: 12px 0;
-          border-top: 1px solid var(--border);
-          border-bottom: 1px solid var(--border);
-          margin-bottom: 16px;
-        }
-
-        .acad-course-meta small {
+        .acad-hero-script {
           display: block;
-          font-size: 11px;
-          color: var(--muted);
-          text-transform: uppercase;
-          letter-spacing: 0.8px;
-          margin-bottom: 3px;
+          font-style: italic;
+          font-weight: 500;
+          font-size: clamp(40px, 4.8vw, 62px);
+          background: linear-gradient(135deg, #D5A45C 0%, #B87D32 55%, #8D591E 100%);
+          -webkit-background-clip: text;
+          -webkit-text-fill-color: transparent;
+          background-clip: text;
+          margin-top: 2px;
         }
 
-        .acad-course-meta strong {
+        html[data-theme="dark"] .acad-hero-script {
+          background: linear-gradient(135deg, #FAE2B2 0%, #D5A45C 60%, #A9722E 100%);
+          -webkit-background-clip: text;
+          -webkit-text-fill-color: transparent;
+          background-clip: text;
+        }
+
+        .acad-hero-copy {
+          color: var(--acad-muted);
+          font-size: 15.5px;
+          line-height: 1.68;
+          max-width: 430px;
+          margin: 0 0 22px;
+        }
+
+        .acad-hero-cta-row {
+          display: flex;
+          flex-wrap: wrap;
+          align-items: center;
+          gap: 12px;
+        }
+
+        .acad-btn-gold-shimmer {
+          position: relative;
+          overflow: hidden;
           display: inline-flex;
           align-items: center;
-          gap: 5px;
-          color: var(--brown);
-          font-family: var(--font-serif);
-          font-size: 17px;
+          justify-content: center;
+          gap: 8px;
+          padding: 11px 22px;
+          border-radius: 999px;
+          border: 1px solid rgba(213, 164, 92, 0.7);
+          background: linear-gradient(135deg, #6E3D1C 0%, #352014 100%);
+          color: #FFF6EA;
+          font-size: 14px;
+          font-weight: 600;
+          cursor: pointer;
+          box-shadow: 0 10px 24px rgba(53, 32, 20, 0.25);
+          transition: transform 0.3s ease, box-shadow 0.3s ease;
         }
 
-        .acad-course-actions {
+        .acad-btn-gold-shimmer::before {
+          content: "";
+          position: absolute;
+          top: 0;
+          left: -120%;
+          width: 65%;
+          height: 100%;
+          background: linear-gradient(90deg, transparent, rgba(255, 246, 234, 0.3), transparent);
+          transform: skewX(-20deg);
+          transition: left 0.6s ease;
+        }
+
+        .acad-btn-gold-shimmer:hover::before {
+          left: 140%;
+        }
+
+        .acad-btn-gold-shimmer:hover {
+          transform: translateY(-2px);
+          box-shadow: 0 14px 30px rgba(201, 149, 78, 0.35);
+        }
+
+        html[data-theme="dark"] .acad-btn-gold-shimmer {
+          background: linear-gradient(135deg, #E2B46E 0%, #C9954E 100%);
+          color: #100B08;
+        }
+
+        .acad-btn-watch-video {
+          display: inline-flex;
+          align-items: center;
+          gap: 9px;
+          padding: 9px 18px 9px 11px;
+          border-radius: 999px;
+          border: 1.5px solid var(--acad-gold);
+          background: var(--acad-surface);
+          color: var(--acad-brown);
+          font-size: 14px;
+          font-weight: 600;
+          cursor: pointer;
+          transition: all 0.3s ease;
+        }
+
+        .acad-btn-watch-video:hover {
+          background: var(--acad-beige);
+          transform: translateY(-2px);
+        }
+
+        .acad-watch-play-dot {
+          width: 26px;
+          height: 26px;
+          border-radius: 50%;
+          background: linear-gradient(135deg, #D5A45C 0%, #9E6827 100%);
+          color: #FFFDF9;
+          display: grid;
+          place-items: center;
+        }
+
+        /* CENTER/RIGHT HERO PORTRAIT */
+        .acad-hero-center-right {
+          position: relative;
           display: flex;
           align-items: center;
-          gap: 10px;
-        }
-
-        .acad-enroll-btn {
-          flex: 1;
-          padding: 10px 18px;
-          font-size: 13.5px;
-        }
-
-        .acad-details-btn {
-          padding: 10px 16px;
-          border-radius: 999px;
-          border: 1px solid var(--border);
-          color: var(--brown);
-          font-size: 13.5px;
-          font-weight: 600;
-          text-decoration: none;
-          transition: all 0.25s ease;
-        }
-
-        .acad-details-btn:hover {
-          border-color: var(--gold);
-          background: var(--champagne);
-        }
-
-        /* EXPERTS */
-        .acad-experts-head {
-          display: flex;
-          align-items: flex-end;
           justify-content: space-between;
-          flex-wrap: wrap;
-          gap: 20px;
-          margin-bottom: 34px;
+          min-height: 350px;
         }
 
-        .acad-experts-head .up-heading {
-          font-size: clamp(28px, 3.4vw, 42px);
-          margin-bottom: 0;
+        .acad-hero-halo {
+          position: absolute;
+          left: 4%;
+          width: 340px;
+          height: 340px;
+          border-radius: 50%;
+          background: radial-gradient(circle, rgba(213, 164, 92, 0.45) 0%, rgba(213, 164, 92, 0.1) 58%, transparent 72%);
+          pointer-events: none;
         }
 
-        .acad-experts-sub {
-          max-width: 410px;
-        }
-
-        .acad-experts-grid {
-          display: grid;
-          grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-          gap: 22px;
-        }
-
-        .acad-expert-card {
-          display: flex;
-          flex-direction: column;
-        }
-
-        .acad-expert-media {
-          height: 255px;
-          background: var(--champagne);
-          overflow: hidden;
+        .acad-hero-portrait {
           position: relative;
+          width: min(330px, 78vw);
+          height: min(340px, 80vw);
+          border-radius: 50%;
+          overflow: hidden;
+          border: 4px solid rgba(213, 164, 92, 0.85);
+          box-shadow: 0 22px 54px rgba(16, 11, 8, 0.45);
+          margin-left: clamp(0px, 3vw, 28px);
+          background: #21150E;
         }
 
-        .acad-expert-media img {
+        .acad-hero-portrait img {
           width: 100%;
           height: 100%;
           object-fit: cover;
-          object-position: top center;
+          object-position: center top;
+          display: block;
+          transition: transform 0.8s ease;
+        }
+
+        .acad-hero-portrait:hover img {
+          transform: scale(1.05);
+        }
+
+        .acad-dream-callout {
+          position: relative;
+          z-index: 2;
+          display: flex;
+          flex-direction: column;
+          align-items: flex-end;
+          text-align: right;
+          padding-right: 12px;
+        }
+
+        .acad-dream-script {
+          font-family: var(--font-serif);
+          font-style: italic;
+          font-size: clamp(24px, 2.5vw, 34px);
+          color: #F8E9D5;
+          text-shadow: 0 2px 14px rgba(16, 11, 8, 0.55);
+          transform: rotate(-6deg);
+          margin-bottom: 6px;
+        }
+
+        /* ================================================================
+           2. COURSES HORIZONTAL CAROUSEL BAND
+           ================================================================ */
+        .acad-courses-band {
+          position: relative;
+          z-index: 3;
+          margin-top: 26px;
+        }
+
+        .acad-courses-layout {
+          display: grid;
+          grid-template-columns: 245px minmax(0, 1fr);
+          gap: 24px;
+          align-items: center;
+        }
+
+        .acad-courses-intro {
+          background: var(--acad-surface);
+          border: 1px solid var(--acad-border);
+          border-radius: 20px;
+          padding: 20px 18px;
+          box-shadow: var(--acad-shadow);
+        }
+
+        .acad-courses-title-wrap {
+          display: flex;
+          align-items: center;
+          gap: 10px;
+          margin-bottom: 8px;
+        }
+
+        .acad-courses-intro h2 {
+          font-family: var(--font-serif);
+          color: var(--acad-brown);
+          font-size: 26px;
+          font-weight: 600;
+          margin: 0;
+          white-space: nowrap;
+        }
+
+        .acad-short-rule {
+          flex: 1;
+          height: 1px;
+          background: linear-gradient(90deg, var(--acad-gold), transparent);
+        }
+
+        .acad-courses-intro p {
+          color: var(--acad-muted);
+          font-size: 13.5px;
+          line-height: 1.55;
+          margin: 0 0 14px;
+        }
+
+        .acad-filter-compact {
+          display: flex;
+          flex-direction: column;
+          gap: 8px;
+          margin-bottom: 14px;
+        }
+
+        .acad-search-mini {
+          display: flex;
+          align-items: center;
+          gap: 7px;
+          padding: 7px 11px;
+          border-radius: 999px;
+          background: var(--acad-ivory);
+          border: 1px solid var(--acad-border);
+          color: var(--acad-muted);
+        }
+
+        .acad-search-mini input {
+          border: none;
+          outline: none;
+          background: transparent;
+          color: var(--acad-brown);
+          font-size: 12.5px;
+          width: 100%;
+        }
+
+        .acad-cat-mini-row {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 5px;
+        }
+
+        .acad-cat-mini {
+          padding: 4px 9px;
+          border-radius: 999px;
+          border: 1px solid var(--acad-border);
+          background: transparent;
+          color: var(--acad-brown);
+          font-size: 11px;
+          font-weight: 600;
+          cursor: pointer;
+          transition: all 0.2s ease;
+        }
+
+        .acad-cat-mini.active {
+          background: var(--acad-gold);
+          color: #100B08;
+          border-color: transparent;
+        }
+
+        .acad-view-courses-pill {
+          width: 100%;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          gap: 6px;
+          padding: 9px 14px;
+          border-radius: 999px;
+          border: 1px solid var(--acad-gold);
+          background: var(--acad-beige);
+          color: var(--acad-brown);
+          font-size: 12.5px;
+          font-weight: 700;
+          cursor: pointer;
+          transition: all 0.25s ease;
+        }
+
+        .acad-view-courses-pill:hover {
+          background: var(--acad-gold);
+          color: #100B08;
+        }
+
+        /* Carousel Track */
+        .acad-courses-carousel-col {
+          min-width: 0;
+        }
+
+        .acad-carousel-shell {
+          position: relative;
+          padding-inline: 18px;
+        }
+
+        .acad-carousel-viewport {
+          overflow: hidden;
+          margin-inline: -8px;
+          padding-block: 8px 14px;
+          touch-action: pan-y;
+        }
+
+        .acad-carousel-track {
+          display: flex;
+          will-change: transform;
+          transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        .acad-carousel-slide {
+          flex: 0 0 calc(100% / var(--acad-per-view, 4));
+          max-width: calc(100% / var(--acad-per-view, 4));
+          padding-inline: 8px;
+          display: flex;
+        }
+
+        .acad-course-card {
+          width: 100%;
+          display: flex;
+          flex-direction: column;
+          border-radius: 18px;
+          overflow: hidden;
+          border: 1px solid rgba(213, 164, 92, 0.45);
+          background: var(--acad-card-dark);
+          color: #F8E9D5;
+          box-shadow: 0 14px 32px rgba(16, 11, 8, 0.28);
+          transition: transform 0.35s ease, border-color 0.35s ease, box-shadow 0.35s ease;
+        }
+
+        .acad-course-card:hover {
+          transform: translateY(-6px);
+          border-color: #F0C987;
+          box-shadow: 0 20px 44px rgba(201, 149, 78, 0.34);
+        }
+
+        .acad-course-thumb {
+          position: relative;
+          height: 150px;
+          overflow: hidden;
+        }
+
+        .acad-course-img-link {
+          display: block;
+          width: 100%;
+          height: 100%;
+        }
+
+        .acad-course-img-link img {
+          width: 100%;
+          height: 100%;
+          object-fit: cover;
           display: block;
           transition: transform 0.65s ease;
         }
 
-        .acad-expert-card:hover .acad-expert-media img {
-          transform: scale(1.06);
+        .acad-course-card:hover .acad-course-img-link img {
+          transform: scale(1.07);
         }
 
-        .acad-expert-fallback {
-          width: 100%;
-          height: 100%;
+        .acad-course-cat-tag {
+          position: absolute;
+          top: 10px;
+          left: 10px;
+          padding: 3px 10px;
+          border-radius: 999px;
+          background: rgba(16, 11, 8, 0.72);
+          border: 1px solid rgba(213, 164, 92, 0.45);
+          color: #F8E9D5;
+          font-size: 10.5px;
+          font-weight: 600;
+          backdrop-filter: blur(6px);
+        }
+
+        .acad-course-play-badge {
+          position: absolute;
+          right: 10px;
+          bottom: 10px;
+          width: 34px;
+          height: 34px;
+          border-radius: 50%;
+          border: 1.5px solid #F8E9D5;
+          background: rgba(16, 11, 8, 0.78);
+          color: #F0C987;
+          display: grid;
           place-items: center;
-          background: var(--up-gold-grad);
-          color: #FFFDF9;
-          font-family: var(--font-serif);
-          font-size: 54px;
+          cursor: pointer;
+          box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35);
+          transition: transform 0.25s ease, background 0.25s ease;
         }
 
-        .acad-expert-info {
-          padding: 18px 20px 20px;
+        .acad-course-play-badge:hover {
+          transform: scale(1.1);
+          background: var(--acad-gold);
+          color: #100B08;
+        }
+
+        .acad-course-card-body {
+          padding: 14px 14px 16px;
           display: flex;
           flex-direction: column;
           flex: 1;
         }
 
-        .acad-expert-role {
-          color: var(--primary);
-          font-size: 11.5px;
-          font-weight: 700;
-          letter-spacing: 1px;
-          text-transform: uppercase;
-          margin-bottom: 5px;
+        .acad-course-name-link {
+          text-decoration: none;
         }
 
-        .acad-expert-info h3 {
+        .acad-course-card-body h3 {
           font-family: var(--font-serif);
-          color: var(--brown);
-          font-size: 22px;
+          color: #FFF6EA;
+          font-size: 18px;
+          font-weight: 600;
+          line-height: 1.25;
           margin: 0 0 6px;
         }
 
-        .acad-expert-exp {
-          color: var(--muted);
-          font-size: 14px;
-          font-weight: 600;
-          margin: 0 0 8px;
-        }
-
-        .acad-expert-bio {
-          color: var(--muted);
-          font-size: 14px;
-          line-height: 1.6;
-          margin: 0 0 14px;
+        .acad-course-summary {
+          color: #D8C3AA;
+          font-size: 12.8px;
+          line-height: 1.5;
+          margin: 0 0 12px;
           display: -webkit-box;
           -webkit-line-clamp: 2;
           -webkit-box-orient: vertical;
           overflow: hidden;
         }
 
-        .acad-expert-btn {
+        .acad-course-footer {
           margin-top: auto;
-          display: inline-flex;
+          padding-top: 10px;
+          border-top: 1px solid rgba(213, 164, 92, 0.24);
+          display: flex;
           align-items: center;
-          gap: 7px;
-          padding: 0;
-          border: none;
-          background: transparent;
-          color: var(--primary);
-          font-size: 14.5px;
-          font-weight: 700;
-          cursor: pointer;
+          justify-content: space-between;
+          gap: 8px;
         }
 
-        /* STUDIO VIDEOS */
-        .acad-videos-head {
+        .acad-course-stats {
+          display: flex;
+          flex-direction: column;
+          gap: 2px;
+        }
+
+        .acad-course-dur {
+          display: inline-flex;
+          align-items: center;
+          gap: 4px;
+          color: #D8C3AA;
+          font-size: 11px;
+        }
+
+        .acad-course-price {
+          color: #F0C987;
+          font-family: var(--font-serif);
+          font-size: 15px;
+          font-weight: 700;
+        }
+
+        .acad-enroll-pill {
+          display: inline-flex;
+          align-items: center;
+          gap: 5px;
+          padding: 7px 12px;
+          border-radius: 999px;
+          background: linear-gradient(135deg, #E7BC78 0%, #C9954E 100%);
+          color: #100B08;
+          font-size: 12px;
+          font-weight: 700;
+          text-decoration: none;
+          white-space: nowrap;
+          transition: transform 0.25s ease, filter 0.25s ease;
+        }
+
+        .acad-enroll-pill:hover {
+          transform: translateY(-1px);
+          filter: brightness(1.06);
+        }
+
+        .acad-carousel-arrow {
+          position: absolute;
+          top: 44%;
+          transform: translateY(-50%);
+          z-index: 4;
+          width: 38px;
+          height: 38px;
+          border-radius: 50%;
+          border: 1px solid var(--acad-gold);
+          background: #21150E;
+          color: #F8E9D5;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          cursor: pointer;
+          box-shadow: 0 8px 20px rgba(16, 11, 8, 0.35);
+          transition: all 0.25s ease;
+        }
+
+        .acad-carousel-arrow:hover {
+          background: var(--acad-gold);
+          color: #100B08;
+        }
+
+        .acad-arrow-prev {
+          left: -10px;
+        }
+
+        .acad-arrow-next {
+          right: -10px;
+        }
+
+        .acad-carousel-dots {
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          gap: 8px;
+          margin-top: 8px;
+        }
+
+        .acad-carousel-dot {
+          width: 8px;
+          height: 8px;
+          border-radius: 999px;
+          border: none;
+          padding: 0;
+          background: rgba(201, 149, 78, 0.35);
+          cursor: pointer;
+          transition: all 0.25s ease;
+        }
+
+        .acad-carousel-dot.active {
+          width: 24px;
+          background: var(--acad-gold);
+        }
+
+        /* ================================================================
+           3. CINEMATIC VIDEO + ABOUT OUR ACADEMY SPLIT
+           ================================================================ */
+        .acad-about-video-band {
+          padding-block: clamp(44px, 5vw, 68px);
+          background: linear-gradient(180deg, var(--acad-beige) 0%, var(--acad-ivory) 100%);
+        }
+
+        .acad-about-video-grid {
+          display: grid;
+          grid-template-columns: 0.96fr 1.24fr;
+          gap: clamp(22px, 3vw, 36px);
+          align-items: start;
+        }
+
+        .acad-cinematic-player-wrap .elora-vp-card {
+          border-radius: 20px;
+          border: 1.5px solid var(--acad-gold);
+          box-shadow: var(--acad-shadow);
+        }
+
+        .acad-video-switcher {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 8px;
+          margin-top: 12px;
+        }
+
+        .acad-video-tab {
+          display: inline-flex;
+          align-items: center;
+          gap: 6px;
+          padding: 7px 14px;
+          border-radius: 999px;
+          border: 1px solid var(--acad-border);
+          background: var(--acad-surface);
+          color: var(--acad-brown);
+          font-size: 12.5px;
+          font-weight: 600;
+          cursor: pointer;
+          transition: all 0.25s ease;
+        }
+
+        .acad-video-tab.active {
+          background: linear-gradient(135deg, #4B2415 0%, #21150E 100%);
+          color: #FFF6EA;
+          border-color: var(--acad-gold);
+        }
+
+        html[data-theme="dark"] .acad-video-tab.active {
+          background: linear-gradient(135deg, #E2B46E 0%, #C9954E 100%);
+          color: #100B08;
+        }
+
+        .acad-about-panel {
+          background: var(--acad-surface);
+          border: 1px solid var(--acad-border);
+          border-radius: 22px;
+          padding: clamp(22px, 3vw, 30px);
+          box-shadow: var(--acad-shadow);
+        }
+
+        .acad-about-heading-row {
+          display: flex;
+          align-items: center;
+          gap: 14px;
+          margin-bottom: 10px;
+        }
+
+        .acad-about-copy h2 {
+          font-family: var(--font-serif);
+          color: var(--acad-brown);
+          font-size: clamp(26px, 2.8vw, 33px);
+          font-weight: 600;
+          margin: 0;
+          white-space: nowrap;
+        }
+
+        .acad-long-rule {
+          flex: 1;
+          height: 1px;
+          background: linear-gradient(90deg, var(--acad-gold), transparent);
+        }
+
+        .acad-about-copy p {
+          color: var(--acad-muted);
+          font-size: 15px;
+          line-height: 1.68;
+          margin: 0 0 18px;
+        }
+
+        .acad-know-more-btn {
+          display: inline-flex;
+          align-items: center;
+          gap: 8px;
+          padding: 10px 22px;
+          border-radius: 999px;
+          border: 1px solid rgba(213, 164, 92, 0.65);
+          background: linear-gradient(135deg, #E7BC78 0%, #C9954E 100%);
+          color: #100B08;
+          font-size: 13.5px;
+          font-weight: 700;
+          cursor: pointer;
+          transition: transform 0.25s ease, box-shadow 0.25s ease;
+          margin-bottom: 22px;
+        }
+
+        .acad-know-more-btn:hover {
+          transform: translateY(-2px);
+          box-shadow: 0 10px 22px rgba(201, 149, 78, 0.32);
+        }
+
+        .acad-features-row {
+          display: grid;
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+          gap: 14px;
+        }
+
+        .acad-feature-card {
+          border-radius: 18px;
+          padding: 18px 14px;
+          background: var(--acad-feature-bg);
+          border: 1px solid rgba(213, 164, 92, 0.42);
+          color: #F8E9D5;
+          text-align: center;
+          box-shadow: 0 12px 26px rgba(16, 11, 8, 0.2);
+          transition: transform 0.3s ease, border-color 0.3s ease;
+        }
+
+        .acad-feature-card:hover {
+          transform: translateY(-4px);
+          border-color: #F0C987;
+        }
+
+        .acad-feature-icon {
+          width: 44px;
+          height: 44px;
+          margin: 0 auto 10px;
+          border-radius: 12px;
+          background: rgba(213, 164, 92, 0.16);
+          border: 1px solid rgba(213, 164, 92, 0.45);
+          color: #F0C987;
+          display: grid;
+          place-items: center;
+        }
+
+        .acad-feature-card h3 {
+          font-family: var(--font-serif);
+          color: #FFF6EA;
+          font-size: 16.5px;
+          font-weight: 600;
+          margin: 0 0 5px;
+        }
+
+        .acad-feature-card p {
+          color: #D8C3AA;
+          font-size: 12px;
+          line-height: 1.45;
+          margin: 0;
+        }
+
+        .acad-phil-drawer {
+          display: grid;
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+          gap: 12px;
+          margin-top: 18px;
+          padding-top: 18px;
+          border-top: 1px solid var(--acad-border);
+        }
+
+        .acad-phil-mini {
+          display: flex;
+          align-items: flex-start;
+          gap: 10px;
+          padding: 12px;
+          border-radius: 14px;
+          background: var(--acad-ivory);
+          border: 1px solid var(--acad-border);
+        }
+
+        .acad-phil-mini span {
+          width: 28px;
+          height: 28px;
+          border-radius: 50%;
+          background: var(--acad-gold);
+          color: #100B08;
+          font-family: var(--font-serif);
+          font-size: 13px;
+          font-weight: 700;
+          display: grid;
+          place-items: center;
+          flex-shrink: 0;
+        }
+
+        .acad-phil-mini strong {
+          display: block;
+          font-family: var(--font-serif);
+          color: var(--acad-brown);
+          font-size: 15px;
+        }
+
+        .acad-phil-mini p {
+          margin: 2px 0 0;
+          color: var(--acad-muted);
+          font-size: 12px;
+          line-height: 1.45;
+        }
+
+        /* ================================================================
+           4. MEET OUR EXPERT TRAINERS (CIRCULAR PORTRAITS)
+           ================================================================ */
+        .acad-trainers-band {
+          padding-block: clamp(40px, 5vw, 64px);
+          background: var(--acad-ivory);
+        }
+
+        .acad-trainers-top {
           display: flex;
           align-items: flex-end;
           justify-content: space-between;
           flex-wrap: wrap;
-          gap: 20px;
-          margin-bottom: 34px;
+          gap: 16px;
+          margin-bottom: 28px;
         }
 
-        .acad-videos-head .up-heading {
-          font-size: clamp(28px, 3.4vw, 42px);
-          margin-bottom: 0;
+        .acad-trainers-top h2 {
+          font-family: var(--font-serif);
+          color: var(--acad-brown);
+          font-size: clamp(26px, 3vw, 35px);
+          font-weight: 600;
+          margin: 0 0 4px;
         }
 
-        .acad-videos-sub {
-          max-width: 440px;
+        .acad-trainers-top p {
+          color: var(--acad-muted);
+          font-size: 14.5px;
+          margin: 0;
         }
 
-        .acad-videos-grid {
+        .acad-view-trainers-btn {
+          display: inline-flex;
+          align-items: center;
+          gap: 7px;
+          padding: 10px 20px;
+          border-radius: 999px;
+          border: 1px solid var(--acad-gold);
+          background: linear-gradient(135deg, #352014 0%, #21150E 100%);
+          color: #FFF6EA;
+          font-size: 13.5px;
+          font-weight: 600;
+          cursor: pointer;
+          transition: all 0.25s ease;
+        }
+
+        .acad-view-trainers-btn:hover {
+          background: var(--acad-gold);
+          color: #100B08;
+        }
+
+        html[data-theme="dark"] .acad-view-trainers-btn {
+          background: linear-gradient(135deg, #E2B46E 0%, #C9954E 100%);
+          color: #100B08;
+        }
+
+        .acad-trainers-strip {
           display: grid;
-          grid-template-columns: repeat(3, minmax(0, 1fr));
-          gap: 24px;
+          grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
+          gap: 20px;
         }
 
-        @media (max-width: 1024px) {
-          .acad-videos-grid {
-            grid-template-columns: repeat(2, minmax(0, 1fr));
-          }
-        }
-
-        @media (max-width: 640px) {
-          .acad-videos-grid {
-            grid-template-columns: 1fr;
-          }
-        }
-
-        /* GALLERY */
-        .acad-gallery-head {
-          max-width: 620px;
-          margin: 0 auto 36px;
+        .acad-trainer-circle-card {
+          display: flex;
+          flex-direction: column;
+          align-items: center;
           text-align: center;
-        }
-
-        .acad-gallery-head .up-heading {
-          font-size: clamp(28px, 3.4vw, 42px);
-        }
-
-        .acad-gallery-grid {
-          display: grid;
-          grid-template-columns: 1.3fr 1fr 1fr;
-          gap: 20px;
-        }
-
-        .acad-gallery-item {
-          position: relative;
-          height: 310px;
+          padding: 16px 12px;
           border-radius: 20px;
-          overflow: hidden;
-          border: 1px solid var(--border);
-          box-shadow: var(--up-card-shadow);
+          border: 1px solid var(--acad-border);
+          background: var(--acad-surface);
+          cursor: pointer;
+          transition: transform 0.35s ease, border-color 0.35s ease, box-shadow 0.35s ease;
         }
 
-        .acad-gallery-item img {
+        .acad-trainer-circle-card:hover {
+          transform: translateY(-5px);
+          border-color: var(--acad-gold);
+          box-shadow: var(--acad-shadow);
+        }
+
+        .acad-trainer-ring {
+          padding: 4px;
+          border-radius: 50%;
+          background: linear-gradient(135deg, #F0C987 0%, #C9954E 100%);
+          margin-bottom: 11px;
+          transition: transform 0.4s ease;
+        }
+
+        .acad-trainer-circle-card:hover .acad-trainer-ring {
+          transform: scale(1.06);
+        }
+
+        .acad-trainer-photo {
+          width: 106px;
+          height: 106px;
+          border-radius: 50%;
+          overflow: hidden;
+          background: var(--acad-beige);
+        }
+
+        .acad-trainer-photo img {
+          width: 100%;
+          height: 100%;
+          object-fit: cover;
+          object-position: top center;
+          display: block;
+        }
+
+        .acad-trainer-fallback {
+          width: 100%;
+          height: 100%;
+          place-items: center;
+          background: linear-gradient(135deg, #C9954E, #7A4B19);
+          color: #FFFDF9;
+          font-family: var(--font-serif);
+          font-size: 34px;
+        }
+
+        .acad-trainer-circle-card h3 {
+          font-family: var(--font-serif);
+          color: var(--acad-brown);
+          font-size: 17.5px;
+          margin: 0 0 3px;
+        }
+
+        .acad-trainer-circle-card span {
+          color: var(--acad-gold);
+          font-size: 12px;
+          font-weight: 600;
+        }
+
+        .acad-trainer-circle-card small {
+          margin-top: 3px;
+          color: var(--acad-muted);
+          font-size: 11px;
+        }
+
+        /* ================================================================
+           5. GALLERY STRIP
+           ================================================================ */
+        .acad-gallery-strip {
+          padding-bottom: clamp(44px, 5vw, 68px);
+          background: var(--acad-ivory);
+        }
+
+        .acad-gallery-row {
+          display: grid;
+          grid-template-columns: 1fr 1fr 1.1fr 1fr 1fr;
+          gap: 14px;
+        }
+
+        .acad-gallery-tile {
+          position: relative;
+          height: 170px;
+          border-radius: 16px;
+          overflow: hidden;
+          border: 1px solid var(--acad-border);
+        }
+
+        .acad-gallery-tile img {
           width: 100%;
           height: 100%;
           object-fit: cover;
           display: block;
-          transition: transform 0.7s ease;
+          transition: transform 0.65s ease;
         }
 
-        .acad-gallery-item:hover img {
-          transform: scale(1.06);
+        .acad-gallery-tile:hover img {
+          transform: scale(1.07);
         }
 
-        .acad-gallery-item span {
+        .acad-gallery-tile span {
           position: absolute;
-          left: 16px;
-          bottom: 16px;
-          padding: 7px 14px;
+          left: 10px;
+          bottom: 10px;
+          padding: 4px 10px;
           border-radius: 999px;
-          background: rgba(43, 23, 13, 0.78);
-          color: #FFF8EF;
-          font-size: 12px;
+          background: rgba(16, 11, 8, 0.78);
+          color: #F8E9D5;
+          font-size: 11px;
           font-weight: 600;
-          backdrop-filter: blur(6px);
         }
 
-        /* STATES & MODAL */
+        .acad-gallery-emblem {
+          height: 170px;
+          border-radius: 16px;
+          padding: 16px;
+          background: linear-gradient(155deg, #352014 0%, #100B08 100%);
+          border: 1.5px solid var(--acad-gold);
+          color: #F8E9D5;
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          justify-content: center;
+          text-align: center;
+          gap: 6px;
+        }
+
+        .acad-gallery-emblem svg {
+          color: #F0C987;
+        }
+
+        .acad-gallery-emblem strong {
+          font-family: var(--font-serif);
+          font-size: 22px;
+          color: #F0C987;
+        }
+
+        .acad-gallery-emblem span {
+          font-size: 11.5px;
+          color: #D8C3AA;
+        }
+
+        /* SHARED STATES & MODAL */
         .acad-state {
           text-align: center;
-          padding: 50px 24px;
-          background: var(--up-surface);
-          border: 1px solid var(--border);
-          border-radius: 20px;
-          color: var(--muted);
+          padding: 42px 22px;
+          background: var(--acad-surface);
+          border: 1px solid var(--acad-border);
+          border-radius: 18px;
+          color: var(--acad-muted);
         }
 
         .acad-state svg {
-          color: var(--gold);
-          margin-bottom: 10px;
+          color: var(--acad-gold);
+          margin-bottom: 8px;
         }
 
         .acad-state h3 {
           font-family: var(--font-serif);
-          color: var(--brown);
-          margin: 0 0 8px;
-        }
-
-        .acad-state p {
-          margin: 0 0 18px;
+          color: var(--acad-brown);
+          margin: 0 0 6px;
         }
 
         .acad-spinner {
-          width: 34px;
-          height: 34px;
-          margin: 0 auto 12px;
-          border: 2px solid var(--border);
-          border-top-color: var(--primary);
+          width: 32px;
+          height: 32px;
+          margin: 0 auto 10px;
+          border: 2px solid var(--acad-border);
+          border-top-color: var(--acad-gold);
           border-radius: 50%;
           animation: acadSpin 0.8s linear infinite;
         }
@@ -1468,11 +2265,11 @@ export default function BeautyAcademy() {
 
         .acad-modal {
           position: relative;
-          max-width: 520px;
+          max-width: 500px;
           padding: 28px;
-          background: var(--up-surface);
-          border-color: var(--border);
-          color: var(--text);
+          background: var(--acad-surface);
+          border: 1px solid var(--acad-border);
+          color: var(--acad-brown);
         }
 
         .acad-modal-close {
@@ -1482,9 +2279,9 @@ export default function BeautyAcademy() {
           width: 34px;
           height: 34px;
           border-radius: 50%;
-          border: 1px solid var(--border);
-          background: var(--up-surface-soft);
-          color: var(--brown);
+          border: 1px solid var(--acad-border);
+          background: var(--acad-beige);
+          color: var(--acad-brown);
           display: grid;
           place-items: center;
           cursor: pointer;
@@ -1494,21 +2291,21 @@ export default function BeautyAcademy() {
           display: flex;
           align-items: center;
           gap: 16px;
-          margin-bottom: 18px;
+          margin-bottom: 16px;
         }
 
         .acad-modal-avatar {
-          width: 78px;
-          height: 78px;
+          width: 74px;
+          height: 74px;
           border-radius: 50%;
           overflow: hidden;
-          border: 3px solid var(--gold);
-          background: var(--up-gold-grad);
+          border: 3px solid var(--acad-gold);
+          background: linear-gradient(135deg, #D5A45C, #9E6827);
           color: #FFFDF9;
           display: grid;
           place-items: center;
           font-family: var(--font-serif);
-          font-size: 28px;
+          font-size: 26px;
           flex-shrink: 0;
         }
 
@@ -1518,15 +2315,23 @@ export default function BeautyAcademy() {
           object-fit: cover;
         }
 
+        .acad-modal-kicker {
+          font-size: 11px;
+          font-weight: 700;
+          letter-spacing: 1.6px;
+          text-transform: uppercase;
+          color: var(--acad-gold);
+        }
+
         .acad-modal-header h3 {
           font-family: var(--font-serif);
-          color: var(--brown);
-          font-size: 24px;
-          margin: 4px 0;
+          color: var(--acad-brown);
+          font-size: 23px;
+          margin: 3px 0;
         }
 
         .acad-modal-role {
-          color: var(--muted);
+          color: var(--acad-muted);
           font-size: 13.5px;
           margin: 0;
         }
@@ -1534,80 +2339,138 @@ export default function BeautyAcademy() {
         .acad-modal-stats {
           display: grid;
           grid-template-columns: repeat(2, minmax(0, 1fr));
-          gap: 12px;
-          margin-bottom: 16px;
+          gap: 10px;
+          margin-bottom: 14px;
         }
 
         .acad-modal-stat {
-          padding: 12px 14px;
+          padding: 10px 12px;
           border-radius: 12px;
-          background: var(--up-surface-soft);
-          border: 1px solid var(--border);
+          background: var(--acad-beige);
+          border: 1px solid var(--acad-border);
         }
 
         .acad-modal-stat span {
           display: block;
           font-size: 11px;
-          color: var(--muted);
+          color: var(--acad-muted);
           text-transform: uppercase;
         }
 
         .acad-modal-stat strong {
-          color: var(--brown);
-          font-size: 14.5px;
+          color: var(--acad-brown);
+          font-size: 14px;
         }
 
         .acad-modal-bio {
-          color: var(--muted);
+          color: var(--acad-muted);
           font-size: 14px;
-          line-height: 1.7;
-          margin: 0 0 16px;
+          line-height: 1.65;
+          margin: 0 0 14px;
         }
 
         .acad-modal-skills {
           display: flex;
           flex-wrap: wrap;
-          gap: 8px;
-          margin-bottom: 20px;
+          gap: 7px;
+          margin-bottom: 18px;
         }
 
         .acad-modal-skills span {
-          padding: 6px 12px;
+          padding: 5px 11px;
           border-radius: 999px;
-          background: var(--up-surface-soft);
-          border: 1px solid var(--border);
-          color: var(--brown);
+          background: var(--acad-beige);
+          border: 1px solid var(--acad-border);
+          color: var(--acad-brown);
           font-size: 12px;
         }
 
-        @media (max-width: 960px) {
-          .acad-hero-grid,
-          .acad-phil-grid,
-          .acad-gallery-grid {
+        /* ================================================================
+           RESPONSIVE BREAKPOINTS
+           ================================================================ */
+        @media (max-width: 1080px) {
+          .acad-hero-stage {
+            grid-template-columns: 1fr;
+            text-align: center;
+          }
+
+          .acad-hero-copy {
+            margin-inline: auto;
+          }
+
+          .acad-hero-cta-row {
+            justify-content: center;
+          }
+
+          .acad-hero-center-right {
+            justify-content: center;
+            gap: 24px;
+            flex-wrap: wrap;
+          }
+
+          .acad-hero-dark-sweep {
+            width: 100%;
+            height: 54%;
+            top: auto;
+            bottom: 0;
+            clip-path: none;
+            opacity: 0.28;
+          }
+
+          .acad-courses-layout,
+          .acad-about-video-grid {
             grid-template-columns: 1fr;
           }
 
-          .acad-hero-frame {
-            height: 350px;
-          }
-
-          .acad-hero-floating {
-            left: 12px;
-          }
-
-          .acad-phil-image {
-            height: 340px;
+          .acad-gallery-row {
+            grid-template-columns: repeat(3, minmax(0, 1fr));
           }
         }
 
-        @media (max-width: 560px) {
-          .acad-search-box {
-            min-width: 100%;
+        @media (max-width: 720px) {
+          .acad-features-row,
+          .acad-phil-drawer {
+            grid-template-columns: 1fr;
           }
 
-          .acad-course-grid,
-          .acad-experts-grid {
+          .acad-gallery-row {
             grid-template-columns: 1fr;
+          }
+
+          .acad-about-copy h2 {
+            white-space: normal;
+          }
+
+          .acad-long-rule {
+            display: none;
+          }
+
+          .acad-dream-script {
+            color: var(--acad-gold);
+          }
+
+          .acad-carousel-shell {
+            padding-inline: 12px;
+          }
+
+          .acad-arrow-prev {
+            left: -6px;
+          }
+
+          .acad-arrow-next {
+            right: -6px;
+          }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+          .acad-reveal {
+            opacity: 1;
+            transform: none;
+            transition: none;
+          }
+
+          .acad-carousel-track {
+            transition: none;
           }
         }
       `}</style>

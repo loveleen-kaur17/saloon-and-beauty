@@ -8,7 +8,7 @@ import {
   VolumeX,
 } from "lucide-react";
 
-function getEmbedUrl(url = "") {
+function getEmbedUrl(url = "", { autoplay = false } = {}) {
   if (!url || typeof url !== "string") return null;
 
   // YouTube (watch?v=, youtu.be/, embed/, shorts/)
@@ -16,16 +16,71 @@ function getEmbedUrl(url = "") {
     /(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{6,})/
   );
   if (ytMatch?.[1]) {
-    return `https://www.youtube.com/embed/${ytMatch[1]}?rel=0`;
+    const params = new URLSearchParams({
+      rel: "0",
+      enablejsapi: "1",
+      playsinline: "1",
+      mute: "1",
+    });
+    if (autoplay) params.set("autoplay", "1");
+    return `https://www.youtube.com/embed/${ytMatch[1]}?${params.toString()}`;
   }
 
   // Vimeo (vimeo.com/123456)
   const vimeoMatch = url.match(/vimeo\.com\/(?:video\/)?(\d+)/);
   if (vimeoMatch?.[1]) {
-    return `https://player.vimeo.com/video/${vimeoMatch[1]}`;
+    const params = new URLSearchParams({
+      muted: "1",
+      playsinline: "1",
+      api: "1",
+    });
+    if (autoplay) params.set("autoplay", "1");
+    return `https://player.vimeo.com/video/${vimeoMatch[1]}?${params.toString()}`;
   }
 
   return null;
+}
+
+// Track visible video players so only one video autoplays/plays at a time
+let activeVideoController = null;
+const visibleVideoControllers = new Set();
+let syncScheduled = false;
+
+function compareControllerDomOrder(a, b) {
+  if (!a?.el || !b?.el || a.el === b.el) return 0;
+  const pos = a.el.compareDocumentPosition(b.el);
+  if (pos & Node.DOCUMENT_POSITION_FOLLOWING) return -1;
+  if (pos & Node.DOCUMENT_POSITION_PRECEDING) return 1;
+  return 0;
+}
+
+function scheduleActiveVideoSync() {
+  if (syncScheduled || typeof queueMicrotask !== "function") return;
+  syncScheduled = true;
+  queueMicrotask(() => {
+    syncScheduled = false;
+
+    if (
+      activeVideoController &&
+      (!activeVideoController.isVisible ||
+        activeVideoController.userPaused ||
+        activeVideoController.hasError)
+    ) {
+      activeVideoController.pausePlayback();
+      activeVideoController = null;
+    }
+
+    if (activeVideoController) return;
+
+    const candidates = Array.from(visibleVideoControllers)
+      .filter((c) => c.isVisible && !c.userPaused && !c.hasError)
+      .sort(compareControllerDomOrder);
+
+    if (candidates.length > 0) {
+      activeVideoController = candidates[0];
+      activeVideoController.startAutoplay();
+    }
+  });
 }
 
 function formatTime(seconds) {
@@ -42,19 +97,26 @@ export default function EloraVideoPlayer({
   badge,
   poster,
   aspectRatio = "16 / 9",
+  playOnHover = false,
 }) {
   const containerRef = useRef(null);
   const videoRef = useRef(null);
+  const iframeRef = useRef(null);
+  const controllerRef = useRef(null);
+  const userTouchedMuteRef = useRef(false);
 
   const [isPlaying, setIsPlaying] = useState(false);
-  const [isMuted, setIsMuted] = useState(false);
+  const [isMuted, setIsMuted] = useState(true);
   const [volume, setVolume] = useState(0.85);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [hasError, setHasError] = useState(false);
+  const [embedAutoplayArmed, setEmbedAutoplayArmed] = useState(false);
+  const [isAutoplayActive, setIsAutoplayActive] = useState(false);
 
-  const embedUrl = getEmbedUrl(src);
+  const isEmbedSource = Boolean(getEmbedUrl(src));
+  const embedUrl = getEmbedUrl(src, { autoplay: embedAutoplayArmed });
 
   useEffect(() => {
     const onFullscreenChange = () => {
@@ -67,13 +129,221 @@ export default function EloraVideoPlayer({
       document.removeEventListener("fullscreenchange", onFullscreenChange);
   }, []);
 
+  // Keep DOM muted state synchronized with React state
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video) return;
+    video.defaultMuted = isMuted;
+    video.muted = isMuted;
+  }, [isMuted]);
+
+  // IntersectionObserver visibility-based muted autoplay (single active player at a time)
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container || !src) return undefined;
+
+    const sendEmbedCommand = (action) => {
+      const win = iframeRef.current?.contentWindow;
+      if (!win) return;
+      if (src.includes("vimeo.com")) {
+        win.postMessage(
+          JSON.stringify({ method: action === "play" ? "play" : "pause" }),
+          "*"
+        );
+      } else {
+        win.postMessage(
+          JSON.stringify({
+            event: "command",
+            func: action === "play" ? "playVideo" : "pauseVideo",
+            args: "",
+          }),
+          "*"
+        );
+      }
+    };
+
+    const controller = {
+      el: container,
+      isVisible: false,
+      userPaused: false,
+      hasError: false,
+      startAutoplay: () => {
+        if (controller.hasError) return;
+
+        if (isEmbedSource) {
+          setEmbedAutoplayArmed(true);
+          sendEmbedCommand("play");
+          return;
+        }
+
+        const video = videoRef.current;
+        if (!video) return;
+
+        setIsAutoplayActive(true);
+        if (!userTouchedMuteRef.current) {
+          video.defaultMuted = true;
+          video.muted = true;
+          setIsMuted(true);
+        }
+
+        const attemptPlay = () => {
+          const playPromise = video.play();
+          if (playPromise && typeof playPromise.catch === "function") {
+            playPromise.catch((err) => {
+              if (err?.name === "AbortError") return;
+              // Retry muted if browser blocked unmuted resume
+              if (!video.muted) {
+                video.muted = true;
+                setIsMuted(true);
+                video.play().catch(() => {
+                  setIsPlaying(false);
+                  if (activeVideoController === controller) {
+                    activeVideoController = null;
+                  }
+                });
+                return;
+              }
+              setIsPlaying(false);
+              if (activeVideoController === controller) {
+                activeVideoController = null;
+              }
+            });
+          }
+        };
+
+        attemptPlay();
+      },
+      pausePlayback: () => {
+        setIsAutoplayActive(false);
+        if (isEmbedSource) {
+          sendEmbedCommand("pause");
+          return;
+        }
+        const video = videoRef.current;
+        if (video && !video.paused) {
+          video.pause();
+        }
+      },
+    };
+
+    controllerRef.current = controller;
+
+    if (typeof IntersectionObserver === "undefined") {
+      controller.isVisible = true;
+      visibleVideoControllers.add(controller);
+      if (!playOnHover) scheduleActiveVideoSync();
+      return () => {
+        visibleVideoControllers.delete(controller);
+        if (activeVideoController === controller) {
+          activeVideoController = null;
+        }
+      };
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0];
+        if (!entry) return;
+
+        if (entry.isIntersecting && entry.intersectionRatio >= 0.4) {
+          if (!controller.isVisible) {
+            controller.isVisible = true;
+            visibleVideoControllers.add(controller);
+            if (!playOnHover) scheduleActiveVideoSync();
+          }
+        } else if (!entry.isIntersecting || entry.intersectionRatio < 0.2) {
+          if (controller.isVisible) {
+            controller.isVisible = false;
+            controller.userPaused = false;
+            visibleVideoControllers.delete(controller);
+            controller.pausePlayback();
+            if (activeVideoController === controller) {
+              activeVideoController = null;
+            }
+            if (!playOnHover) scheduleActiveVideoSync();
+          }
+        }
+      },
+      { threshold: [0, 0.2, 0.4, 0.75] }
+    );
+
+    observer.observe(container);
+
+    return () => {
+      observer.disconnect();
+      visibleVideoControllers.delete(controller);
+      if (activeVideoController === controller) {
+        activeVideoController = null;
+        if (!playOnHover) scheduleActiveVideoSync();
+      }
+      controllerRef.current = null;
+    };
+  }, [src, isEmbedSource, playOnHover]);
+
+  const handleHoverEnter = () => {
+    if (!playOnHover || isEmbedSource || hasError) return;
+    const video = videoRef.current;
+    const controller = controllerRef.current;
+    if (!video) return;
+
+    if (activeVideoController && activeVideoController !== controller) {
+      activeVideoController.pausePlayback();
+    }
+    if (controller) {
+      controller.userPaused = false;
+      activeVideoController = controller;
+    }
+
+    video.defaultMuted = true;
+    video.muted = true;
+    setIsMuted(true);
+    setIsAutoplayActive(true);
+
+    const p = video.play();
+    if (p && typeof p.catch === "function") {
+      p.catch(() => {
+        setIsPlaying(false);
+      });
+    }
+  };
+
+  const handleHoverLeave = () => {
+    if (!playOnHover || isEmbedSource) return;
+    const video = videoRef.current;
+    const controller = controllerRef.current;
+    setIsAutoplayActive(false);
+    if (controller && activeVideoController === controller) {
+      activeVideoController = null;
+    }
+    if (video && !video.paused) {
+      video.pause();
+    }
+  };
+
   const togglePlay = () => {
     const video = videoRef.current;
+    const controller = controllerRef.current;
     if (!video) return;
 
     if (video.paused || video.ended) {
-      video.play().catch(() => {});
+      if (activeVideoController && activeVideoController !== controller) {
+        activeVideoController.pausePlayback();
+      }
+      if (controller) {
+        controller.userPaused = false;
+        activeVideoController = controller;
+      }
+      video.play().catch(() => {
+        setIsPlaying(false);
+      });
     } else {
+      if (controller) {
+        controller.userPaused = true;
+        if (activeVideoController === controller) {
+          activeVideoController = null;
+        }
+      }
+      setIsAutoplayActive(false);
       video.pause();
     }
   };
@@ -81,7 +351,9 @@ export default function EloraVideoPlayer({
   const toggleMute = () => {
     const video = videoRef.current;
     if (!video) return;
+    userTouchedMuteRef.current = true;
     const nextMuted = !video.muted;
+    video.defaultMuted = nextMuted;
     video.muted = nextMuted;
     setIsMuted(nextMuted);
   };
@@ -89,8 +361,10 @@ export default function EloraVideoPlayer({
   const handleVolumeChange = (e) => {
     const nextVol = Number(e.target.value);
     const video = videoRef.current;
+    userTouchedMuteRef.current = true;
     if (video) {
       video.volume = nextVol;
+      video.defaultMuted = nextVol === 0;
       video.muted = nextVol === 0;
     }
     setVolume(nextVol);
@@ -126,7 +400,11 @@ export default function EloraVideoPlayer({
   if (!src) return null;
 
   return (
-    <article className="up-card elora-vp-card">
+    <article
+      className={`up-card elora-vp-card ${playOnHover ? "is-hover-preview" : ""}`}
+      onMouseEnter={handleHoverEnter}
+      onMouseLeave={handleHoverLeave}
+    >
       <div
         className="elora-vp-stage"
         ref={containerRef}
@@ -134,6 +412,7 @@ export default function EloraVideoPlayer({
       >
         {embedUrl ? (
           <iframe
+            ref={iframeRef}
             src={embedUrl}
             title={title || "Elora Academy Video"}
             className="elora-vp-iframe"
@@ -151,13 +430,30 @@ export default function EloraVideoPlayer({
               ref={videoRef}
               src={src}
               poster={poster}
+              autoPlay={isAutoplayActive}
+              muted={isMuted}
               playsInline
-              preload="metadata"
+              preload={isAutoplayActive ? "auto" : "metadata"}
               className="elora-vp-video"
               onClick={togglePlay}
-              onPlay={() => setIsPlaying(true)}
+              onPlay={() => {
+                setIsPlaying(true);
+                const controller = controllerRef.current;
+                if (
+                  activeVideoController &&
+                  activeVideoController !== controller
+                ) {
+                  activeVideoController.pausePlayback();
+                }
+                if (controller) {
+                  activeVideoController = controller;
+                }
+              }}
               onPause={() => setIsPlaying(false)}
-              onEnded={() => setIsPlaying(false)}
+              onEnded={() => {
+                setIsPlaying(false);
+                setIsAutoplayActive(false);
+              }}
               onTimeUpdate={() =>
                 setCurrentTime(videoRef.current?.currentTime || 0)
               }
@@ -166,8 +462,30 @@ export default function EloraVideoPlayer({
                 if (!v) return;
                 setDuration(v.duration || 0);
                 v.volume = volume;
+                v.defaultMuted = isMuted;
+                v.muted = isMuted;
               }}
-              onError={() => setHasError(true)}
+              onCanPlay={() => {
+                const v = videoRef.current;
+                if (
+                  v &&
+                  v.paused &&
+                  activeVideoController === controllerRef.current &&
+                  !controllerRef.current?.userPaused
+                ) {
+                  v.play().catch(() => {});
+                }
+              }}
+              onError={() => {
+                setHasError(true);
+                if (controllerRef.current) {
+                  controllerRef.current.hasError = true;
+                  if (activeVideoController === controllerRef.current) {
+                    activeVideoController = null;
+                    scheduleActiveVideoSync();
+                  }
+                }
+              }}
             />
 
             {!isPlaying && (
@@ -287,6 +605,11 @@ export default function EloraVideoPlayer({
         .elora-vp-video {
           object-fit: cover;
           cursor: pointer;
+          transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1), filter 0.35s ease;
+        }
+
+        .elora-vp-card.is-hover-preview:hover .elora-vp-video {
+          transform: scale(1.03);
         }
 
         .elora-vp-fallback {

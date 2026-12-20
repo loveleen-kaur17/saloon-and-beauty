@@ -254,6 +254,8 @@ export default function UserHeader() {
     location.pathname.startsWith("/coursedetails") ||
     location.pathname.startsWith("/enrollstudent");
 
+  const isAcademyPage = location.pathname === "/beauty";
+
   return (
     <>
       <div className="elora-nav-wrapper" ref={headerRef}>
@@ -305,7 +307,11 @@ export default function UserHeader() {
         </div>
 
         {/* MAIN STICKY NAVBAR */}
-        <header className={`elora-header ${scrolled ? "is-scrolled" : ""}`}>
+        <header
+          className={`elora-header ${scrolled ? "is-scrolled" : ""} ${
+            isAcademyPage ? "is-academy-glass" : ""
+          }`}
+        >
           <div className="elora-main-header">
             {/* LOGO */}
             <Link to="/" className="elora-logo" onClick={closeMenu}>
@@ -401,11 +407,10 @@ export default function UserHeader() {
                   className={`elora-nav-link elora-dropdown-trigger ${isAcademyActive ? "active" : ""
                     }`}
                   aria-expanded={activeDropdown === "academy"}
-                  onClick={() =>
-                    setActiveDropdown((prev) =>
-                      prev === "academy" ? null : "academy"
-                    )
-                  }
+                  onClick={() => {
+                    closeMenu();
+                    navigate("/beauty");
+                  }}
                 >
                   <span>Beauty Academy</span>
                   <ChevronDown size={15} className="elora-chevron" />
@@ -938,6 +943,68 @@ export default function UserHeader() {
           background: linear-gradient(135deg, #C7893B 0%, #9E6222 100%);
           color: #FFFDF9;
           box-shadow: 0 6px 16px rgba(184, 121, 50, 0.28);
+        }
+
+        /* ACADEMY ROUTE GLASS NAVBAR & UNDERLINE ANIMATION */
+        .elora-header.is-academy-glass {
+          background: rgba(255, 246, 234, 0.78);
+          border-bottom-color: rgba(201, 149, 78, 0.28);
+        }
+
+        html[data-theme="dark"] .elora-header.is-academy-glass {
+          background: rgba(16, 11, 8, 0.8);
+          border-bottom-color: rgba(213, 164, 92, 0.28);
+        }
+
+        .elora-header.is-academy-glass .elora-nav {
+          flex: 0 1 auto;
+          padding: 5px 10px;
+          border-radius: 999px;
+          background: rgba(53, 32, 20, 0.78);
+          border: 1px solid rgba(213, 164, 92, 0.38);
+          backdrop-filter: blur(14px);
+          -webkit-backdrop-filter: blur(14px);
+          box-shadow: 0 10px 28px rgba(16, 11, 8, 0.2);
+        }
+
+        html[data-theme="dark"] .elora-header.is-academy-glass .elora-nav {
+          background: rgba(33, 21, 14, 0.82);
+        }
+
+        .elora-header.is-academy-glass .elora-nav-link {
+          color: #F8E9D5;
+          padding: 7px 14px;
+        }
+
+        .elora-header.is-academy-glass .elora-nav-link::after {
+          content: "";
+          position: absolute;
+          left: 14px;
+          right: 14px;
+          bottom: 4px;
+          height: 1.5px;
+          background: #D5A45C;
+          transform: scaleX(0);
+          transform-origin: center;
+          transition: transform 0.28s ease;
+        }
+
+        .elora-header.is-academy-glass .elora-nav-link:hover {
+          background: transparent;
+          color: #D5A45C;
+        }
+
+        .elora-header.is-academy-glass .elora-nav-link:hover::after {
+          transform: scaleX(1);
+        }
+
+        .elora-header.is-academy-glass .elora-nav-link.active {
+          background: linear-gradient(135deg, #D5A45C 0%, #B47E35 100%);
+          color: #100B08;
+        }
+
+        .elora-header.is-academy-glass .elora-nav-link.active::after {
+          display: none;
         }
 
         /* DROPDOWN */
