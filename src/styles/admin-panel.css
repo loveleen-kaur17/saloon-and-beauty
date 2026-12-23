@@ -1,0 +1,341 @@
+/* =========================================================
+   ELORA BEAUTY ACADEMY — ADMIN PANEL LUXURY DESIGN SYSTEM
+   Supports Light Theme (Ivory / Champagne / Golden Brown)
+   and Dark Theme (Deep Chocolate / Espresso / Champagne Gold)
+   Synced via html[data-theme="light" | "dark"] & localStorage("site-theme")
+   ========================================================= */
+
+:root {
+  --elora-gold: #C9954E;
+  --elora-gold-bright: #E6BE7A;
+  --elora-gold-deep: #9D692A;
+  --elora-brown: #4B2415;
+  --elora-espresso: #1B0E07;
+}
+
+/* ---------------- LIGHT THEME TOKENS ---------------- */
+.admin-layout,
+html[data-theme="light"] .admin-layout {
+  --adm-bg: #FBF4EA;
+  --adm-bg-gradient: radial-gradient(circle at top right, #FFF9F0 0%, #F7EBDA 55%, #F2E1CA 100%);
+  --adm-surface: #FFFDF8;
+  --adm-surface-alt: #FAF0E1;
+  --adm-surface-glass: rgba(255, 252, 245, 0.92);
+  --adm-surface-hover: #FFF5E6;
+  --adm-card-kpi: linear-gradient(135deg, #FFFDF9 0%, #F8E8D2 100%);
+  --adm-header-bg: rgba(255, 252, 246, 0.95);
+  --adm-header-border: rgba(201, 149, 78, 0.25);
+  --adm-sidebar-bg: linear-gradient(180deg, #2D180C 0%, #1F1007 58%, #150A04 100%);
+  --adm-sidebar-text: #F2DEC4;
+  --adm-sidebar-muted: #BDA082;
+  --adm-sidebar-hover: rgba(230, 190, 122, 0.14);
+  --adm-text: #3A2013;
+  --adm-text-strong: #271309;
+  --adm-muted: #7C604D;
+  --adm-border: #E8D2B5;
+  --adm-border-strong: rgba(201, 149, 78, 0.45);
+  --adm-input-bg: #FFFBF4;
+  --adm-table-head: linear-gradient(180deg, #3D2112 0%, #2B150A 100%);
+  --adm-table-head-text: #F9E5C8;
+  --adm-table-row-hover: #FFF7EA;
+  --adm-shadow: 0 10px 30px rgba(75, 36, 21, 0.08);
+  --adm-shadow-hover: 0 16px 38px rgba(157, 105, 42, 0.18);
+  --adm-badge-bg: #F3E2CA;
+  --adm-badge-text: #6B3F1B;
+  --adm-success-bg: #E5F3E4;
+  --adm-success-text: #276329;
+  --adm-danger-bg: #FCE8E8;
+  --adm-danger-text: #B42318;
+  --adm-warn-bg: #FEF1D8;
+  --adm-warn-text: #925614;
+  --adm-scroll-track: #F3E5D1;
+  --adm-scroll-thumb: #C9954E;
+}
+
+/* ---------------- DARK THEME TOKENS ---------------- */
+html[data-theme="dark"] .admin-layout {
+  --adm-bg: #120904;
+  --adm-bg-gradient: radial-gradient(circle at top right, #26140A 0%, #170B05 55%, #0F0703 100%);
+  --adm-surface: #1E1008;
+  --adm-surface-alt: #28160C;
+  --adm-surface-glass: rgba(34, 18, 10, 0.9);
+  --adm-surface-hover: #311B0F;
+  --adm-card-kpi: linear-gradient(135deg, #2D180C 0%, #1E0F07 100%);
+  --adm-header-bg: rgba(24, 12, 6, 0.94);
+  --adm-header-border: rgba(214, 163, 84, 0.24);
+  --adm-sidebar-bg: linear-gradient(180deg, #241208 0%, #170B04 58%, #0E0602 100%);
+  --adm-sidebar-text: #F4E0C5;
+  --adm-sidebar-muted: #B8997A;
+  --adm-sidebar-hover: rgba(230, 190, 122, 0.16);
+  --adm-text: #F3DFC3;
+  --adm-text-strong: #FFF4E4;
+  --adm-muted: #BD9E80;
+  --adm-border: rgba(214, 163, 84, 0.24);
+  --adm-border-strong: rgba(230, 190, 122, 0.5);
+  --adm-input-bg: #29160C;
+  --adm-table-head: linear-gradient(180deg, #3A2011 0%, #271308 100%);
+  --adm-table-head-text: #F7DEB8;
+  --adm-table-row-hover: rgba(214, 163, 84, 0.08);
+  --adm-shadow: 0 12px 32px rgba(0, 0, 0, 0.42);
+  --adm-shadow-hover: 0 18px 42px rgba(214, 163, 84, 0.16);
+  --adm-badge-bg: rgba(214, 163, 84, 0.16);
+  --adm-badge-text: #F2CC8A;
+  --adm-success-bg: rgba(46, 125, 50, 0.24);
+  --adm-success-text: #8AE38F;
+  --adm-danger-bg: rgba(198, 40, 40, 0.24);
+  --adm-danger-text: #FF9494;
+  --adm-warn-bg: rgba(214, 163, 84, 0.22);
+  --adm-warn-text: #F6CB7A;
+  --adm-scroll-track: #1B0E07;
+  --adm-scroll-thumb: #9D692A;
+}
+
+/* ---------------- GLOBAL ADMIN LAYOUT SMOOTHING ---------------- */
+.admin-layout {
+  background: var(--adm-bg-gradient);
+  color: var(--adm-text);
+  font-family: "Plus Jakarta Sans", "Inter", system-ui, -apple-system, sans-serif;
+  transition: background 0.35s ease, color 0.35s ease;
+  scroll-behavior: smooth;
+}
+
+.admin-layout * {
+  scrollbar-width: thin;
+  scrollbar-color: var(--adm-scroll-thumb) var(--adm-scroll-track);
+}
+
+.admin-layout ::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+.admin-layout ::-webkit-scrollbar-track {
+  background: var(--adm-scroll-track);
+  border-radius: 999px;
+}
+
+.admin-layout ::-webkit-scrollbar-thumb {
+  background: var(--adm-scroll-thumb);
+  border-radius: 999px;
+}
+
+.admin-layout ::-webkit-scrollbar-thumb:hover {
+  background: var(--elora-gold-bright);
+}
+
+/* Serif Headings */
+.adm-serif {
+  font-family: "Cormorant Garamond", "Playfair Display", Georgia, serif;
+  letter-spacing: -0.01em;
+}
+
+/* Subtle Animations */
+@keyframes admFadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.adm-fade-up {
+  animation: admFadeUp 0.48s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.adm-stagger-1 { animation-delay: 0.04s; }
+.adm-stagger-2 { animation-delay: 0.09s; }
+.adm-stagger-3 { animation-delay: 0.14s; }
+.adm-stagger-4 { animation-delay: 0.19s; }
+
+/* ---------------- GLOBAL THEME COVERAGE FOR ALL SUBPAGES ---------------- */
+/* Ensures ManageServices, ManageCourses, ManageCategories, ManageAppointments,
+   ManageUsers, ManageBeauticians, ManagePayments, AdminProfile, and Add/Edit pages
+   automatically follow Light & Dark modes consistently. */
+
+.admin-layout .manage-services,
+.admin-layout .manage-services-page,
+.admin-layout .manage-courses,
+.admin-layout .manage-categories,
+.admin-layout .manage-appointments,
+.admin-layout .manage-users,
+.admin-layout .manage-users-page,
+.admin-layout .manage-beauticians,
+.admin-layout .manage-students,
+.admin-layout .manage-payments,
+.admin-layout .admin-profile,
+.admin-layout .admin-profile-page,
+.admin-layout .admin-page-container {
+  background: transparent !important;
+  color: var(--adm-text) !important;
+  transition: color 0.35s ease;
+}
+
+/* Headings & Paragraphs inside Admin subpages */
+.admin-layout .manage-services h2,
+.admin-layout .manage-services-page h2,
+.admin-layout .manage-courses h2,
+.admin-layout .manage-categories h2,
+.admin-layout .manage-appointments h2,
+.admin-layout .manage-users h2,
+.admin-layout .manage-users-page h2,
+.admin-layout .manage-beauticians h2,
+.admin-layout .manage-students h2,
+.admin-layout .manage-payments h2,
+.admin-layout .admin-profile h2,
+.admin-layout .admin-profile-page h2,
+.admin-layout .manage-services h3,
+.admin-layout .manage-services-page h3,
+.admin-layout .manage-courses h3,
+.admin-layout .manage-categories h3,
+.admin-layout .manage-appointments h3,
+.admin-layout .manage-users h3,
+.admin-layout .manage-users-page h3,
+.admin-layout .manage-beauticians h3,
+.admin-layout .manage-payments h3,
+.admin-layout .admin-profile h3,
+.admin-layout .admin-profile-page h3 {
+  color: var(--adm-text-strong) !important;
+  font-family: "Cormorant Garamond", "Playfair Display", Georgia, serif;
+}
+
+.admin-layout .manage-services p,
+.admin-layout .manage-services-page p,
+.admin-layout .manage-courses p,
+.admin-layout .manage-categories p,
+.admin-layout .manage-appointments p,
+.admin-layout .manage-users p,
+.admin-layout .manage-users-page p,
+.admin-layout .manage-beauticians p,
+.admin-layout .manage-students p,
+.admin-layout .manage-payments p,
+.admin-layout .admin-profile p,
+.admin-layout .admin-profile-page p {
+  color: var(--adm-muted) !important;
+}
+
+/* Stat cards, wrapper panels & modals across Admin subpages */
+html[data-theme="dark"] .admin-layout .stat-card,
+html[data-theme="dark"] .admin-layout .service-stat-card,
+html[data-theme="dark"] .admin-layout .course-stat-card,
+html[data-theme="dark"] .admin-layout .cat-stat-card,
+html[data-theme="dark"] .admin-layout .apt-stat-card,
+html[data-theme="dark"] .admin-layout .user-stat-card,
+html[data-theme="dark"] .admin-layout .beautician-stat-card,
+html[data-theme="dark"] .admin-layout .student-stat-card,
+html[data-theme="dark"] .admin-layout .pay-stat-card,
+html[data-theme="dark"] .admin-layout .service-table-wrapper,
+html[data-theme="dark"] .admin-layout .course-table-wrapper,
+html[data-theme="dark"] .admin-layout .cat-table-wrapper,
+html[data-theme="dark"] .admin-layout .apt-table-wrapper,
+html[data-theme="dark"] .admin-layout .user-table-wrapper,
+html[data-theme="dark"] .admin-layout .beautician-table-wrapper,
+html[data-theme="dark"] .admin-layout .student-table-wrapper,
+html[data-theme="dark"] .admin-layout .pay-table-wrapper,
+html[data-theme="dark"] .admin-layout .table-wrapper,
+html[data-theme="dark"] .admin-layout .profile-card,
+html[data-theme="dark"] .admin-layout .details-modal,
+html[data-theme="dark"] .admin-layout .delete-modal,
+html[data-theme="dark"] .admin-layout .student-details-modal,
+html[data-theme="dark"] .admin-layout .student-delete-modal,
+html[data-theme="dark"] .admin-layout .apt-details-modal,
+html[data-theme="dark"] .admin-layout .cat-modal,
+html[data-theme="dark"] .admin-layout .form-card,
+html[data-theme="dark"] .admin-layout .add-form-card {
+  background: var(--adm-surface) !important;
+  border-color: var(--adm-border) !important;
+  color: var(--adm-text) !important;
+  box-shadow: var(--adm-shadow) !important;
+}
+
+/* Info boxes inside modals */
+html[data-theme="dark"] .admin-layout .student-profile-card,
+html[data-theme="dark"] .admin-layout .student-info-box,
+html[data-theme="dark"] .admin-layout .info-box,
+html[data-theme="dark"] .admin-layout .detail-box {
+  background: var(--adm-surface-alt) !important;
+  border-color: var(--adm-border) !important;
+  color: var(--adm-text) !important;
+}
+
+html[data-theme="dark"] .admin-layout .student-info-box h4,
+html[data-theme="dark"] .admin-layout .student-profile-card h3 {
+  color: var(--adm-text-strong) !important;
+}
+
+/* Tables across subpages */
+.admin-layout table {
+  border-collapse: collapse;
+}
+
+.admin-layout .service-table-wrapper,
+.admin-layout .course-table-wrapper,
+.admin-layout .cat-table-wrapper,
+.admin-layout .apt-table-wrapper,
+.admin-layout .user-table-wrapper,
+.admin-layout .beautician-table-wrapper,
+.admin-layout .student-table-wrapper,
+.admin-layout .pay-table-wrapper {
+  border-radius: 16px !important;
+  border: 1px solid var(--adm-border) !important;
+  box-shadow: var(--adm-shadow) !important;
+}
+
+.admin-layout .service-table thead th,
+.admin-layout .course-table thead th,
+.admin-layout .cat-table thead th,
+.admin-layout .apt-table thead th,
+.admin-layout .user-table thead th,
+.admin-layout .beautician-table thead th,
+.admin-layout .student-table thead th,
+.admin-layout .pay-table thead th {
+  background: #3B2010 !important;
+  color: #F9E5C8 !important;
+  border-bottom: 1px solid var(--adm-border-strong) !important;
+}
+
+html[data-theme="dark"] .admin-layout table td,
+html[data-theme="dark"] .admin-layout table th {
+  border-color: rgba(214, 163, 84, 0.14) !important;
+}
+
+html[data-theme="dark"] .admin-layout table tbody td {
+  color: var(--adm-text) !important;
+}
+
+html[data-theme="dark"] .admin-layout table tbody tr:hover {
+  background: var(--adm-table-row-hover) !important;
+}
+
+/* Inputs, Selects & Textareas across Admin subpages */
+html[data-theme="dark"] .admin-layout input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+html[data-theme="dark"] .admin-layout select,
+html[data-theme="dark"] .admin-layout textarea {
+  background: var(--adm-input-bg) !important;
+  color: var(--adm-text-strong) !important;
+  border-color: var(--adm-border) !important;
+}
+
+html[data-theme="dark"] .admin-layout input::placeholder,
+html[data-theme="dark"] .admin-layout textarea::placeholder {
+  color: var(--adm-muted) !important;
+}
+
+html[data-theme="dark"] .admin-layout select option {
+  background: #1E1008;
+  color: #F3DFC3;
+}
+
+/* Reduced Motion Accessibility */
+@media (prefers-reduced-motion: reduce) {
+  .admin-layout,
+  .admin-layout *,
+  .adm-fade-up {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

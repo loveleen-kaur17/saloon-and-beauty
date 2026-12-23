@@ -1,13 +1,32 @@
-
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Outlet } from "react-router-dom";
 import AdminHeader from "./AdminHeader";
 import AdminSidebar from "./AdminSidebar";
 import AdminFooter from "./AdminFooter";
+import "../../styles/admin-panel.css";
 
 export default function AdminLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
+
+  useEffect(() => {
+    const applyTheme = (themeValue) => {
+      const resolved = themeValue === "dark" ? "dark" : "light";
+      document.documentElement.setAttribute("data-theme", resolved);
+    };
+
+    const storedTheme = localStorage.getItem("site-theme") || "light";
+    applyTheme(storedTheme);
+
+    const handleThemeChanged = (event) => {
+      applyTheme(event?.detail || localStorage.getItem("site-theme") || "light");
+    };
+
+    window.addEventListener("themeChanged", handleThemeChanged);
+    return () => {
+      window.removeEventListener("themeChanged", handleThemeChanged);
+    };
+  }, []);
 
   const toggleSidebar = () => {
     if (window.innerWidth <= 768) {
@@ -22,11 +41,6 @@ export default function AdminLayout() {
   return (
     <>
       <div className={`admin-layout ${collapsed ? "collapsed" : ""}`}>
-        <div
-          className={`sidebar-overlay ${sidebarOpen ? "show" : ""}`}
-          onClick={closeSidebar}
-        />
-
         <aside className={`admin-sidebar-wrapper ${sidebarOpen ? "open" : ""}`}>
           <AdminSidebar
             closeSidebar={closeSidebar}
@@ -34,8 +48,18 @@ export default function AdminLayout() {
           />
         </aside>
 
+        {sidebarOpen && (
+          <div
+            className="admin-sidebar-backdrop"
+            onClick={closeSidebar}
+          />
+        )}
+
         <div className="admin-main">
-          <AdminHeader onMenuClick={toggleSidebar} />
+          <AdminHeader
+            onMenuClick={toggleSidebar}
+            isCollapsed={collapsed}
+          />
 
           <main className="admin-content">
             <Outlet />
@@ -46,78 +70,86 @@ export default function AdminLayout() {
       </div>
 
       <style>{`
-        * { box-sizing: border-box; }
+        :root {
+          --sidebar-width: 262px;
+        }
+
+        .admin-layout.collapsed {
+          --sidebar-width: 86px;
+        }
+
+        * {
+          box-sizing: border-box;
+        }
 
         .admin-layout {
-          --sidebar-width: 258px;
           display: flex;
           min-height: 100vh;
           width: 100%;
-          background: #f4f3f0;
+          position: relative;
+          overflow-x: hidden;
         }
 
         .admin-sidebar-wrapper {
           width: var(--sidebar-width);
-          flex: 0 0 var(--sidebar-width);
-          min-height: 100vh;
-          transition: width .3s ease, flex-basis .3s ease;
-        }
-
-        .admin-layout.collapsed {
-          --sidebar-width: 82px;
+          flex-shrink: 0;
+          position: fixed;
+          top: 0;
+          left: 0;
+          bottom: 0;
+          z-index: 1200;
+          transition: width 0.32s cubic-bezier(0.22, 1, 0.36, 1), transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+          box-shadow: 6px 0 30px rgba(22, 10, 4, 0.35);
+          border-right: 1px solid rgba(214, 163, 84, 0.22);
         }
 
         .admin-main {
-          flex: 1;
-          min-width: 0;
+          margin-left: var(--sidebar-width);
+          width: calc(100% - var(--sidebar-width));
+          min-height: 100vh;
           display: flex;
           flex-direction: column;
+          transition: margin-left 0.32s cubic-bezier(0.22, 1, 0.36, 1), width 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+          min-width: 0;
         }
 
         .admin-content {
           flex: 1;
+          padding: 0;
           min-width: 0;
-          padding: 26px;
-          background: #f4f3f0;
         }
 
-        .sidebar-overlay { display: none; }
+        .admin-sidebar-backdrop {
+          display: none;
+        }
 
-        @media(max-width:768px) {
+        @media (max-width: 768px) {
+          .admin-layout {
+            --sidebar-width: 262px;
+          }
+
           .admin-sidebar-wrapper {
-            position: fixed;
-            top: 0;
-            left: 0;
-            bottom: 0;
-            width: 258px;
-            z-index: 1002;
             transform: translateX(-100%);
-            transition: transform .3s ease;
+            width: 262px;
           }
 
           .admin-sidebar-wrapper.open {
             transform: translateX(0);
           }
 
-          .admin-layout.collapsed {
-            --sidebar-width: 0px;
+          .admin-main {
+            margin-left: 0 !important;
+            width: 100% !important;
           }
 
-          .admin-main { width: 100%; }
-
-          .sidebar-overlay.show {
+          .admin-sidebar-backdrop {
             display: block;
             position: fixed;
             inset: 0;
-            background: rgba(0,0,0,.5);
-            z-index: 1001;
+            background: rgba(12, 6, 3, 0.62);
+            backdrop-filter: blur(4px);
+            z-index: 1150;
           }
-
-          .admin-content { padding: 15px; }
-        }
-
-        @media(max-width:480px) {
-          .admin-content { padding: 10px; }
         }
       `}</style>
     </>

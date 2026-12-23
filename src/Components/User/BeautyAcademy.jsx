@@ -4,6 +4,7 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { toast } from "react-toastify";
 import {
+  ArrowLeft,
   ArrowRight,
   Award,
   BookOpen,
@@ -14,6 +15,7 @@ import {
   Crown,
   Hand,
   Play,
+  RotateCcw,
   Search,
   Sparkles,
   X,
@@ -71,6 +73,50 @@ const academyFeatures = [
   },
 ];
 
+const ALL_COURSE_FILTERS = [
+  "All Courses",
+  "Hair",
+  "Makeup",
+  "Skin Care",
+  "Nails",
+  "Bridal",
+];
+
+function matchesCourseFilter(course, filter, getCatLabel) {
+  if (!filter || filter === "All Courses") return true;
+  const key = filter.toLowerCase();
+  const cat = getCatLabel(course?.category).toLowerCase();
+  const title = (course?.courseName || "").toLowerCase();
+  const desc = (course?.description || "").toLowerCase();
+
+  if (key === "skin care") {
+    return (
+      cat.includes("skin") ||
+      cat.includes("facial") ||
+      title.includes("skin") ||
+      title.includes("facial")
+    );
+  }
+  if (key === "nails") {
+    return (
+      cat.includes("nail") ||
+      title.includes("nail") ||
+      desc.includes("manicure") ||
+      desc.includes("pedicure")
+    );
+  }
+  if (key === "hair") {
+    return cat.includes("hair") || title.includes("hair");
+  }
+  if (key === "makeup") {
+    return cat.includes("makeup") || title.includes("makeup");
+  }
+  if (key === "bridal") {
+    return cat.includes("bridal") || title.includes("bridal");
+  }
+  return cat === key || title.includes(key);
+}
+
 export default function BeautyAcademy() {
   const pageRef = useRef(null);
   const courseTouchStartX = useRef(null);
@@ -78,10 +124,17 @@ export default function BeautyAcademy() {
   const [courses, setCourses] = useState([]);
   const [experts, setExperts] = useState([]);
   const [loadingCourses, setLoadingCourses] = useState(true);
+  const [coursesError, setCoursesError] = useState(false);
   const [loadingExperts, setLoadingExperts] = useState(true);
 
   const [search, setSearch] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("All");
+  const [showAllCourses, setShowAllCourses] = useState(() =>
+    typeof window !== "undefined" && window.location.hash === "#all-courses"
+  );
+  const [allCoursesSearch, setAllCoursesSearch] = useState("");
+  const [allCoursesFilter, setAllCoursesFilter] = useState("All Courses");
+
   const [activeExpert, setActiveExpert] = useState(null);
   const [showAllTrainers, setShowAllTrainers] = useState(false);
   const [activeVideoIdx, setActiveVideoIdx] = useState(0);
@@ -116,14 +169,17 @@ export default function BeautyAcademy() {
   const fetchCourses = useCallback(async () => {
     try {
       setLoadingCourses(true);
+      setCoursesError(false);
       const res = await AllCourse({});
       if (res.data?.status === true || res.data?.success === true) {
         setCourses(getArray(res).filter((c) => c.isDelete !== true));
       } else {
         setCourses([]);
+        setCoursesError(true);
       }
     } catch (error) {
       console.log("Course Error:", error);
+      setCoursesError(true);
       toast.error("Unable to load courses");
     } finally {
       setLoadingCourses(false);
@@ -268,6 +324,36 @@ export default function BeautyAcademy() {
     });
   }, [courses, search, selectedCategory]);
 
+  const directoryFilterTabs = useMemo(() => {
+    const extras = courses
+      .map((c) => getCategoryLabel(c.category))
+      .filter(
+        (cat) =>
+          cat &&
+          !ALL_COURSE_FILTERS.some(
+            (base) => base.toLowerCase() === cat.toLowerCase()
+          )
+      );
+    return [...ALL_COURSE_FILTERS, ...new Set(extras)];
+  }, [courses]);
+
+  const directoryCourses = useMemo(() => {
+    const q = allCoursesSearch.trim().toLowerCase();
+    return courses.filter((course) => {
+      const matchesCat = matchesCourseFilter(
+        course,
+        allCoursesFilter,
+        getCategoryLabel
+      );
+      const matchesQuery =
+        !q ||
+        (course.courseName || "").toLowerCase().includes(q) ||
+        (course.description || "").toLowerCase().includes(q) ||
+        getCategoryLabel(course.category).toLowerCase().includes(q);
+      return matchesCat && matchesQuery;
+    });
+  }, [courses, allCoursesSearch, allCoursesFilter]);
+
   // IntersectionObserver for scroll reveal across sections & cards
   useEffect(() => {
     const root = pageRef.current;
@@ -335,6 +421,35 @@ export default function BeautyAcademy() {
       `${window.location.pathname}#${id}`
     );
     document.getElementById(id)?.scrollIntoView({
+      behavior: "smooth",
+      block: "start",
+    });
+  };
+
+  const handleOpenAllCourses = () => {
+    setShowAllCourses(true);
+    window.history.replaceState(
+      null,
+      "",
+      `${window.location.pathname}#all-courses`
+    );
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        document.getElementById("all-courses")?.scrollIntoView({
+          behavior: "smooth",
+          block: "start",
+        });
+      });
+    });
+  };
+
+  const handleBackToFeatured = () => {
+    window.history.replaceState(
+      null,
+      "",
+      `${window.location.pathname}#courses`
+    );
+    document.getElementById("courses")?.scrollIntoView({
       behavior: "smooth",
       block: "start",
     });
@@ -530,11 +645,7 @@ export default function BeautyAcademy() {
               <button
                 type="button"
                 className="acad-view-courses-pill"
-                onClick={() => {
-                  setSearch("");
-                  setSelectedCategory("All");
-                  setCourseIndex(0);
-                }}
+                onClick={handleOpenAllCourses}
               >
                 <span>View All Courses ({courses.length})</span>
                 <ArrowRight size={14} />
@@ -739,6 +850,245 @@ export default function BeautyAcademy() {
           </div>
         </div>
       </section>
+
+      {/* ====================================================================
+          2B. COMPLETE VIEW ALL COURSES DIRECTORY SECTION (ALL LIVE COURSES)
+         ==================================================================== */}
+      {showAllCourses && (
+        <section className="acad-all-courses-section" id="all-courses">
+          <div className="up-container">
+            <div className="acad-all-header">
+              <div>
+                <div className="acad-eyebrow-row">
+                  <span className="acad-line" />
+                  <span>Complete Course Catalog</span>
+                  <span className="acad-line" />
+                </div>
+                <h2>
+                  All Beauty Academy <em>Courses</em>
+                </h2>
+                <p>
+                  {loadingCourses
+                    ? "Loading complete beauty academy curriculum..."
+                    : coursesError
+                      ? "Unable to fetch courses from the server."
+                      : `Showing ${directoryCourses.length} of ${courses.length} ${
+                          courses.length === 1 ? "course" : "courses"
+                        } available for enrollment.`}
+                </p>
+              </div>
+
+              <button
+                type="button"
+                className="acad-back-featured-btn"
+                onClick={handleBackToFeatured}
+              >
+                <ArrowLeft size={15} />
+                <span>Back to Featured Courses</span>
+              </button>
+            </div>
+
+            {/* SEARCH BAR & CATEGORY FILTERS */}
+            <div className="acad-all-toolbar">
+              <div className="acad-all-search">
+                <Search size={17} className="acad-all-search-icon" />
+                <input
+                  type="text"
+                  placeholder="Search courses by name..."
+                  value={allCoursesSearch}
+                  onChange={(e) => setAllCoursesSearch(e.target.value)}
+                  aria-label="Search all beauty academy courses"
+                />
+                {allCoursesSearch && (
+                  <button
+                    type="button"
+                    className="acad-all-clear-btn"
+                    onClick={() => setAllCoursesSearch("")}
+                    aria-label="Clear search"
+                  >
+                    <X size={15} />
+                  </button>
+                )}
+              </div>
+
+              <div
+                className="acad-all-filters"
+                role="tablist"
+                aria-label="Filter courses by category"
+              >
+                {directoryFilterTabs.map((tab) => (
+                  <button
+                    key={tab}
+                    type="button"
+                    role="tab"
+                    aria-selected={allCoursesFilter === tab}
+                    className={`acad-all-filter-pill ${
+                      allCoursesFilter === tab ? "active" : ""
+                    }`}
+                    onClick={() => setAllCoursesFilter(tab)}
+                  >
+                    {tab}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* CONTENT STATES: SKELETON -> ERROR -> EMPTY -> NO MATCH -> FULL GRID */}
+            {loadingCourses ? (
+              <div
+                className="acad-all-grid"
+                aria-label="Loading all academy courses"
+              >
+                {Array.from({ length: 4 }).map((_, idx) => (
+                  <div key={idx} className="acad-skeleton-card">
+                    <div className="acad-skeleton-img" />
+                    <div className="acad-skeleton-body">
+                      <div className="acad-skeleton-line wide" />
+                      <div className="acad-skeleton-line" />
+                      <div className="acad-skeleton-line short" />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : coursesError ? (
+              <div className="acad-state">
+                <Sparkles size={26} />
+                <h3>Unable to Load Courses</h3>
+                <p>
+                  There was an issue reaching the course database. Please try
+                  again.
+                </p>
+                <button
+                  type="button"
+                  className="acad-btn-gold-shimmer"
+                  onClick={fetchCourses}
+                >
+                  <RotateCcw size={15} />
+                  <span>Retry</span>
+                </button>
+              </div>
+            ) : courses.length === 0 ? (
+              <div className="acad-state">
+                <Sparkles size={26} />
+                <h3>No Courses Available Right Now</h3>
+                <p>
+                  New beauty academy programs will appear here once published.
+                </p>
+              </div>
+            ) : directoryCourses.length === 0 ? (
+              <div className="acad-state acad-no-match">
+                <Sparkles size={26} />
+                <h3>No Matching Courses Found</h3>
+                <p>
+                  No courses matched{" "}
+                  {allCoursesSearch ? `"${allCoursesSearch}"` : allCoursesFilter}
+                  . Try another keyword or reset your filters.
+                </p>
+                <button
+                  type="button"
+                  className="acad-btn-gold-shimmer"
+                  onClick={() => {
+                    setAllCoursesSearch("");
+                    setAllCoursesFilter("All Courses");
+                  }}
+                >
+                  <RotateCcw size={14} />
+                  <span>Clear Search &amp; Filters</span>
+                </button>
+              </div>
+            ) : (
+              <div
+                className="acad-all-grid"
+                key={`${allCoursesFilter}-${allCoursesSearch}`}
+              >
+                {directoryCourses.map((course, index) => {
+                  const catLabel = getCategoryLabel(course.category);
+                  return (
+                    <article
+                      key={course._id || index}
+                      className="acad-all-card"
+                      style={{ animationDelay: `${(index % 8) * 55}ms` }}
+                    >
+                      <div className="acad-all-card-thumb">
+                        <Link
+                          to={`/coursedetails/${course._id}`}
+                          className="acad-course-img-link"
+                        >
+                          <img
+                            src={
+                              course.image ||
+                              fallbackCourseImages[
+                                index % fallbackCourseImages.length
+                              ]
+                            }
+                            alt={course.courseName}
+                            loading="lazy"
+                            onError={(e) => {
+                              e.currentTarget.onerror = null;
+                              e.currentTarget.src =
+                                fallbackCourseImages[
+                                  index % fallbackCourseImages.length
+                                ];
+                            }}
+                          />
+                        </Link>
+                        {catLabel && (
+                          <span className="acad-course-cat-tag">
+                            {catLabel}
+                          </span>
+                        )}
+                      </div>
+
+                      <div className="acad-all-card-body">
+                        <Link
+                          to={`/coursedetails/${course._id}`}
+                          className="acad-course-name-link"
+                        >
+                          <h3>{course.courseName}</h3>
+                        </Link>
+
+                        <p className="acad-all-card-desc">
+                          {course.description ||
+                            "Professional hands-on training crafted by Elora experts."}
+                        </p>
+
+                        <div className="acad-all-card-meta">
+                          <span className="acad-all-dur">
+                            <Clock size={13} />
+                            {course.duration || "Flexible"}
+                          </span>
+
+                          {course.fee != null && course.fee !== "" && (
+                            <strong className="acad-all-price">
+                              ₹{Number(course.fee).toLocaleString("en-IN")}
+                            </strong>
+                          )}
+                        </div>
+
+                        <div className="acad-all-card-actions">
+                          <Link
+                            to={`/enrollstudent/${course._id}`}
+                            className="acad-all-enroll-btn"
+                          >
+                            <span>Enroll Now</span>
+                            <ArrowRight size={14} />
+                          </Link>
+                          <Link
+                            to={`/coursedetails/${course._id}`}
+                            className="acad-all-details-btn"
+                          >
+                            Details
+                          </Link>
+                        </div>
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        </section>
+      )}
 
       {/* ====================================================================
           3. CINEMATIC VIDEO + ABOUT OUR ACADEMY SPLIT
@@ -2386,8 +2736,394 @@ export default function BeautyAcademy() {
         }
 
         /* ================================================================
+           2B. VIEW ALL COURSES DIRECTORY SECTION
+           ================================================================ */
+        .acad-all-courses-section {
+          padding: clamp(46px, 5vw, 72px) 0;
+          background: linear-gradient(180deg, var(--acad-ivory) 0%, var(--acad-beige) 100%);
+          border-top: 1px solid var(--acad-border);
+          border-bottom: 1px solid var(--acad-border);
+          animation: acadCatalogFadeIn 0.45s ease both;
+        }
+
+        @keyframes acadCatalogFadeIn {
+          from {
+            opacity: 0;
+            transform: translateY(14px);
+          }
+          to {
+            opacity: 1;
+            transform: translateY(0);
+          }
+        }
+
+        .acad-all-header {
+          display: flex;
+          align-items: flex-end;
+          justify-content: space-between;
+          flex-wrap: wrap;
+          gap: 18px;
+          margin-bottom: 24px;
+        }
+
+        .acad-all-header h2 {
+          font-family: var(--font-serif);
+          color: var(--acad-brown);
+          font-size: clamp(28px, 3.2vw, 40px);
+          font-weight: 600;
+          margin: 4px 0 6px;
+        }
+
+        .acad-all-header h2 em {
+          font-style: italic;
+          color: var(--acad-gold);
+        }
+
+        .acad-all-header p {
+          margin: 0;
+          color: var(--acad-muted);
+          font-size: 14.5px;
+        }
+
+        .acad-back-featured-btn {
+          display: inline-flex;
+          align-items: center;
+          gap: 8px;
+          padding: 10px 20px;
+          border-radius: 999px;
+          border: 1.5px solid var(--acad-gold);
+          background: var(--acad-surface);
+          color: var(--acad-brown);
+          font-size: 13.5px;
+          font-weight: 600;
+          cursor: pointer;
+          box-shadow: 0 8px 20px rgba(53, 32, 20, 0.08);
+          transition: all 0.28s ease;
+        }
+
+        .acad-back-featured-btn:hover {
+          background: var(--acad-gold);
+          color: #100B08;
+          transform: translateY(-2px);
+        }
+
+        .acad-all-toolbar {
+          display: flex;
+          flex-direction: column;
+          gap: 16px;
+          margin-bottom: 28px;
+        }
+
+        .acad-all-search {
+          position: relative;
+          display: flex;
+          align-items: center;
+          max-width: 460px;
+          width: 100%;
+          background: var(--acad-surface);
+          border: 1.5px solid var(--acad-border);
+          border-radius: 999px;
+          padding: 0 14px 0 16px;
+          box-shadow: 0 6px 18px rgba(53, 32, 20, 0.06);
+          transition: border-color 0.25s ease, box-shadow 0.25s ease;
+        }
+
+        .acad-all-search:focus-within {
+          border-color: var(--acad-gold);
+          box-shadow: 0 0 0 3px rgba(201, 149, 78, 0.22);
+        }
+
+        .acad-all-search-icon {
+          color: var(--acad-gold);
+          flex-shrink: 0;
+        }
+
+        .acad-all-search input {
+          width: 100%;
+          height: 44px;
+          border: none;
+          outline: none;
+          background: transparent;
+          color: var(--acad-brown);
+          font-size: 14.5px;
+          padding: 0 10px;
+        }
+
+        .acad-all-search input::placeholder {
+          color: var(--acad-muted);
+        }
+
+        .acad-all-clear-btn {
+          width: 26px;
+          height: 26px;
+          border-radius: 50%;
+          border: 1px solid var(--acad-border);
+          background: var(--acad-beige);
+          color: var(--acad-brown);
+          display: grid;
+          place-items: center;
+          cursor: pointer;
+          flex-shrink: 0;
+          transition: all 0.2s ease;
+        }
+
+        .acad-all-clear-btn:hover {
+          background: var(--acad-gold);
+          color: #100B08;
+        }
+
+        .acad-all-filters {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 9px;
+        }
+
+        .acad-all-filter-pill {
+          padding: 8px 18px;
+          border-radius: 999px;
+          border: 1px solid var(--acad-border);
+          background: var(--acad-surface);
+          color: var(--acad-brown);
+          font-size: 13.5px;
+          font-weight: 600;
+          cursor: pointer;
+          transition: all 0.25s ease;
+        }
+
+        .acad-all-filter-pill:hover {
+          border-color: var(--acad-gold);
+          transform: translateY(-1px);
+        }
+
+        .acad-all-filter-pill.active {
+          background: linear-gradient(135deg, #4B2415 0%, #21150E 100%);
+          color: #FFF6EA;
+          border-color: var(--acad-gold);
+          box-shadow: 0 8px 20px rgba(53, 32, 20, 0.22);
+        }
+
+        html[data-theme="dark"] .acad-all-filter-pill.active {
+          background: linear-gradient(135deg, #E2B46E 0%, #C9954E 100%);
+          color: #100B08;
+        }
+
+        .acad-all-grid {
+          display: grid;
+          grid-template-columns: repeat(4, minmax(0, 1fr));
+          gap: 20px;
+        }
+
+        @keyframes acadCardStaggerIn {
+          from {
+            opacity: 0;
+            transform: translateY(18px);
+          }
+          to {
+            opacity: 1;
+            transform: translateY(0);
+          }
+        }
+
+        .acad-all-card {
+          display: flex;
+          flex-direction: column;
+          border-radius: 18px;
+          overflow: hidden;
+          border: 1px solid var(--acad-border);
+          background: var(--acad-surface);
+          box-shadow: var(--acad-shadow);
+          transition: transform 0.35s ease, border-color 0.35s ease, box-shadow 0.35s ease;
+          animation: acadCardStaggerIn 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+        }
+
+        .acad-all-card:hover {
+          transform: translateY(-6px);
+          border-color: var(--acad-gold);
+          box-shadow: 0 20px 44px rgba(201, 149, 78, 0.28);
+        }
+
+        .acad-all-card-thumb {
+          position: relative;
+          height: 182px;
+          overflow: hidden;
+          background: var(--acad-beige);
+        }
+
+        .acad-all-card:hover .acad-all-card-thumb img {
+          transform: scale(1.07);
+        }
+
+        .acad-all-card-body {
+          padding: 16px 17px 18px;
+          display: flex;
+          flex-direction: column;
+          flex: 1;
+        }
+
+        .acad-all-card-body h3 {
+          font-family: var(--font-serif);
+          color: var(--acad-brown);
+          font-size: 19.5px;
+          font-weight: 600;
+          line-height: 1.28;
+          margin: 0 0 7px;
+        }
+
+        .acad-all-card-desc {
+          color: var(--acad-muted);
+          font-size: 13.5px;
+          line-height: 1.55;
+          margin: 0 0 12px;
+          display: -webkit-box;
+          -webkit-line-clamp: 2;
+          -webkit-box-orient: vertical;
+          overflow: hidden;
+        }
+
+        .acad-all-card-meta {
+          margin-top: auto;
+          padding-top: 11px;
+          border-top: 1px solid var(--acad-border);
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 8px;
+          margin-bottom: 13px;
+        }
+
+        .acad-all-dur {
+          display: inline-flex;
+          align-items: center;
+          gap: 5px;
+          color: var(--acad-muted);
+          font-size: 12.5px;
+        }
+
+        .acad-all-price {
+          font-family: var(--font-serif);
+          color: var(--acad-gold);
+          font-size: 18.5px;
+          font-weight: 700;
+        }
+
+        .acad-all-card-actions {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+        }
+
+        .acad-all-enroll-btn {
+          position: relative;
+          overflow: hidden;
+          flex: 1;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          gap: 6px;
+          padding: 9px 14px;
+          border-radius: 999px;
+          background: linear-gradient(135deg, #4B2415 0%, #21150E 100%);
+          color: #FFF6EA;
+          border: 1px solid rgba(213, 164, 92, 0.55);
+          font-size: 13px;
+          font-weight: 700;
+          text-decoration: none;
+          transition: transform 0.25s ease, box-shadow 0.25s ease;
+        }
+
+        .acad-all-enroll-btn::before {
+          content: "";
+          position: absolute;
+          top: 0;
+          left: -120%;
+          width: 65%;
+          height: 100%;
+          background: linear-gradient(90deg, transparent, rgba(255, 246, 234, 0.28), transparent);
+          transform: skewX(-20deg);
+          transition: left 0.55s ease;
+        }
+
+        .acad-all-enroll-btn:hover::before {
+          left: 140%;
+        }
+
+        .acad-all-enroll-btn:hover {
+          transform: translateY(-1px);
+          box-shadow: 0 8px 20px rgba(201, 149, 78, 0.34);
+        }
+
+        html[data-theme="dark"] .acad-all-enroll-btn {
+          background: linear-gradient(135deg, #E2B46E 0%, #C9954E 100%);
+          color: #100B08;
+        }
+
+        .acad-all-details-btn {
+          padding: 8px 13px;
+          border-radius: 999px;
+          border: 1px solid var(--acad-border);
+          color: var(--acad-brown);
+          font-size: 12.5px;
+          font-weight: 600;
+          text-decoration: none;
+          transition: all 0.25s ease;
+        }
+
+        .acad-all-details-btn:hover {
+          border-color: var(--acad-gold);
+          background: var(--acad-beige);
+        }
+
+        /* LOADING SKELETON */
+        .acad-skeleton-card {
+          border-radius: 18px;
+          overflow: hidden;
+          border: 1px solid var(--acad-border);
+          background: var(--acad-surface);
+        }
+
+        .acad-skeleton-img {
+          height: 182px;
+          background: var(--acad-beige);
+          animation: acadPulse 1.4s ease-in-out infinite;
+        }
+
+        .acad-skeleton-body {
+          padding: 18px;
+          display: flex;
+          flex-direction: column;
+          gap: 10px;
+        }
+
+        .acad-skeleton-line {
+          height: 13px;
+          border-radius: 999px;
+          background: var(--acad-beige);
+          animation: acadPulse 1.4s ease-in-out infinite;
+        }
+
+        .acad-skeleton-line.wide {
+          height: 18px;
+          width: 75%;
+        }
+
+        .acad-skeleton-line.short {
+          width: 48%;
+        }
+
+        @keyframes acadPulse {
+          0%, 100% { opacity: 0.55; }
+          50% { opacity: 0.95; }
+        }
+
+        /* ================================================================
            RESPONSIVE BREAKPOINTS
            ================================================================ */
+        @media (max-width: 1180px) {
+          .acad-all-grid {
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+          }
+        }
+
         @media (max-width: 1080px) {
           .acad-hero-stage {
             grid-template-columns: 1fr;
@@ -2427,6 +3163,12 @@ export default function BeautyAcademy() {
           }
         }
 
+        @media (max-width: 900px) {
+          .acad-all-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+          }
+        }
+
         @media (max-width: 720px) {
           .acad-features-row,
           .acad-phil-drawer {
@@ -2462,6 +3204,12 @@ export default function BeautyAcademy() {
           }
         }
 
+        @media (max-width: 580px) {
+          .acad-all-grid {
+            grid-template-columns: 1fr;
+          }
+        }
+
         @media (prefers-reduced-motion: reduce) {
           .acad-reveal {
             opacity: 1;
@@ -2471,6 +3219,11 @@ export default function BeautyAcademy() {
 
           .acad-carousel-track {
             transition: none;
+          }
+
+          .acad-all-courses-section,
+          .acad-all-card {
+            animation: none;
           }
         }
       `}</style>
