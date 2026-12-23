@@ -43,7 +43,7 @@ function AdminSidebar({ closeSidebar, isCollapsed }) {
     { to: "/admin/beauticians", label: "Beauticians", icon: UserRound },
     { to: "/admin/students", label: "Students", icon: GraduationCap },
     { to: "/admin/payments", label: "Payments", icon: CreditCard },
-    { to: "/admin/enquiries", label: "Enquiries", icon: MessageSquare },
+    
     { to: "/admin/profile", label: "My Profile", icon: UserRound }
   ];
 

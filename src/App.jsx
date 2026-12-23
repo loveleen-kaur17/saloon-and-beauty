@@ -40,7 +40,7 @@ import ManageAppointments from "./Components/Admin/ManageAppointments";
 import ManagePayments from "./Components/Admin/ManagePayments";
 import ManageBeauticians from "./Components/Admin/ManageBeauticians";
 import ManageStudents from "./Components/Admin/ManageStudents";
-import ManageEnquiries from "./Components/Admin/ManageEnquiries";
+
 import ManageCategories from "./Components/Admin/ManageCategories";
 import AdminProfile from "./Components/Admin/AdminProfile";
 
@@ -175,7 +175,7 @@ export default function App() {
 
           <Route path="students" element={<ManageStudents />} />
 
-          <Route path="enquiries" element={<ManageEnquiries />} />
+         
 
           <Route path="profile" element={<AdminProfile />} />
 
