@@ -1369,7 +1369,7 @@ export default function ManageStudents() {
                           <div className="student-actions">
                             <button
                               type="button"
-                              className="student-icon-btn"
+                              className="student-icon-btn student-view-btn"
                               title="View Student Details"
                               aria-label="View Student"
                               onClick={() => setSelectedStudent(student)}
@@ -1379,7 +1379,7 @@ export default function ManageStudents() {
 
                             <Link
                               to={`/admin/editstudent/${student._id}`}
-                              className="student-icon-btn"
+                              className="student-icon-btn student-edit-btn"
                               title="Edit Student"
                               aria-label="Edit Student"
                             >

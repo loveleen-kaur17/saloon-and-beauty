@@ -160,7 +160,7 @@ function AdminSidebar({ closeSidebar, isCollapsed }) {
           width: 100%;
           display: flex;
           flex-direction: column;
-          background: linear-gradient(180deg, #2D180C 0%, #1C0E06 60%, #120703 100%);
+          background: linear-gradient(180deg, #321707 0%, #48240D 52%, #241005 100%);
           color: #F4E0C5;
           position: relative;
           overflow: hidden;

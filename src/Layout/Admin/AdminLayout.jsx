@@ -56,6 +56,47 @@ export default function AdminLayout() {
         )}
 
         <div className="admin-main">
+          {/* Subtle Champagne Gold Wave & Corner Botanical Decoration */}
+          <div className="adm-bg-decor" aria-hidden="true">
+            <svg
+              className="adm-wave-top"
+              viewBox="0 0 900 220"
+              fill="none"
+              preserveAspectRatio="none"
+            >
+              <path
+                d="M0 40 C220 120, 480 -10, 900 95"
+                stroke="#D6A04B"
+                strokeWidth="1.4"
+                strokeOpacity="0.22"
+              />
+              <path
+                d="M120 10 C380 140, 620 20, 900 135"
+                stroke="#D6A04B"
+                strokeWidth="0.9"
+                strokeOpacity="0.16"
+              />
+            </svg>
+            <svg className="adm-floral-corner" viewBox="0 0 180 180" fill="none">
+              <path
+                d="M170 10 C130 40, 110 80, 95 140"
+                stroke="#D6A04B"
+                strokeWidth="1.2"
+                strokeOpacity="0.28"
+              />
+              <path
+                d="M135 55 C115 45, 95 55, 98 75 C118 75, 132 68, 135 55 Z"
+                fill="#D6A04B"
+                fillOpacity="0.11"
+              />
+              <path
+                d="M115 95 C92 85, 76 98, 82 115 C100 116, 112 108, 115 95 Z"
+                fill="#FCE5E5"
+                fillOpacity="0.26"
+              />
+            </svg>
+          </div>
+
           <AdminHeader
             onMenuClick={toggleSidebar}
             isCollapsed={collapsed}
@@ -111,12 +152,40 @@ export default function AdminLayout() {
           flex-direction: column;
           transition: margin-left 0.32s cubic-bezier(0.22, 1, 0.36, 1), width 0.32s cubic-bezier(0.22, 1, 0.36, 1);
           min-width: 0;
+          position: relative;
+        }
+
+        .adm-bg-decor {
+          position: fixed;
+          inset: 0;
+          left: var(--sidebar-width);
+          pointer-events: none;
+          z-index: 0;
+          overflow: hidden;
+        }
+
+        .adm-wave-top {
+          position: absolute;
+          top: 52px;
+          right: 0;
+          width: 72%;
+          height: 190px;
+        }
+
+        .adm-floral-corner {
+          position: absolute;
+          bottom: 24px;
+          right: 10px;
+          width: 170px;
+          height: 170px;
         }
 
         .admin-content {
           flex: 1;
           padding: 0;
           min-width: 0;
+          position: relative;
+          z-index: 1;
         }
 
         .admin-sidebar-backdrop {

@@ -1,30 +1,59 @@
-
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Outlet } from "react-router-dom";
 import BeauticianHeader from "./BeauticianHeader";
 import BeauticianSidebar from "./BeauticianSidebar";
 import BeauticianFooter from "./BeauticianFooter";
+import "../../styles/beautician-panel.css";
 
 export default function BeauticianLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
+
+  useEffect(() => {
+    const applyTheme = (value) => {
+      const resolved = value === "dark" ? "dark" : "light";
+      document.documentElement.setAttribute("data-theme", resolved);
+    };
+
+    applyTheme(localStorage.getItem("site-theme") || "light");
+
+    const onThemeChanged = (event) => {
+      applyTheme(event?.detail || localStorage.getItem("site-theme") || "light");
+    };
+
+    window.addEventListener("themeChanged", onThemeChanged);
+    return () => window.removeEventListener("themeChanged", onThemeChanged);
+  }, []);
+
+  const toggleSidebar = () => {
+    if (window.innerWidth <= 768) {
+      setSidebarOpen((prev) => !prev);
+    } else {
+      setCollapsed((prev) => !prev);
+    }
+  };
 
   return (
     <>
-      <div className="beautician-layout">
-        <BeauticianSidebar
-          sidebarOpen={sidebarOpen}
-          setSidebarOpen={setSidebarOpen}
-        />
+      <div className={`beautician-layout ${collapsed ? "collapsed" : ""}`}>
+        <aside className={`bp-sidebar-shell ${sidebarOpen ? "open" : ""}`}>
+          <BeauticianSidebar
+            sidebarOpen={sidebarOpen}
+            setSidebarOpen={setSidebarOpen}
+            isCollapsed={collapsed}
+          />
+        </aside>
 
         {sidebarOpen && (
           <div
             className="beautician-overlay"
             onClick={() => setSidebarOpen(false)}
-          ></div>
+          />
         )}
 
         <div className="beautician-main">
           <BeauticianHeader
+            onMenuClick={toggleSidebar}
             setSidebarOpen={setSidebarOpen}
           />
 
@@ -37,28 +66,51 @@ export default function BeauticianLayout() {
       </div>
 
       <style>{`
+        :root {
+          --bp-sidebar-w: 256px;
+        }
+
+        .beautician-layout.collapsed {
+          --bp-sidebar-w: 84px;
+        }
+
         * {
           box-sizing: border-box;
         }
 
         .beautician-layout {
           min-height: 100vh;
+          width: 100%;
           display: flex;
-          background: var(--elora-cream, #f8f3eb);
-          font-family: var(--font-sans);
+          position: relative;
+          overflow-x: hidden;
+        }
+
+        .bp-sidebar-shell {
+          width: var(--bp-sidebar-w);
+          position: fixed;
+          top: 0;
+          left: 0;
+          bottom: 0;
+          z-index: 1200;
+          transition: width 0.32s cubic-bezier(0.22, 1, 0.36, 1), transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+          border-right: 1px solid var(--bp-sidebar-border);
+          box-shadow: 6px 0 28px rgba(32, 15, 6, 0.14);
         }
 
         .beautician-main {
-          flex: 1;
-          min-width: 0;
+          margin-left: var(--bp-sidebar-w);
+          width: calc(100% - var(--bp-sidebar-w));
           min-height: 100vh;
           display: flex;
           flex-direction: column;
+          min-width: 0;
+          transition: margin-left 0.32s cubic-bezier(0.22, 1, 0.36, 1), width 0.32s cubic-bezier(0.22, 1, 0.36, 1);
         }
 
         .beautician-content {
           flex: 1;
-          padding: 30px;
+          padding: 24px 26px 34px;
           min-width: 0;
         }
 
@@ -66,105 +118,36 @@ export default function BeauticianLayout() {
           display: none;
         }
 
-        .beautician-title {
-          font: 500 30px var(--font-serif);
-          color: #654735;
-          margin: 0 0 8px;
-        }
-
-        .beautician-subtitle {
-          color: #8b7b6e;
-          font-size: 14px;
-          margin: 0 0 25px;
-        }
-
-        .beautician-card {
-          background: #fff;
-          border: 1px solid #eee3d7;
-          border-radius: 13px;
-          padding: 22px;
-          box-shadow: 0 5px 20px #6547350a;
-        }
-
-        .beautician-grid {
-          display: grid;
-          grid-template-columns: repeat(4, minmax(0, 1fr));
-          gap: 18px;
-          margin-bottom: 25px;
-        }
-
-        .beautician-card h3 {
-          color: #8b7b6e;
-          font-size: 14px;
-          font-weight: 500;
-        }
-
-        .beautician-card h2 {
-          color: #654735;
-          font: 400 29px Georgia, serif;
-          margin: 12px 0 5px;
-        }
-
-        .beautician-table-wrap {
-          width: 100%;
-          overflow-x: auto;
-        }
-
-        .beautician-table {
-          width: 100%;
-          min-width: 600px;
-          border-collapse: collapse;
-          margin-top: 15px;
-        }
-
-        .beautician-table th,
-        .beautician-table td {
-          padding: 14px 12px;
-          text-align: left;
-          border-bottom: 1px solid #eee6dd;
-          font-size: 13px;
-        }
-
-        .beautician-table th {
-          color: #76543e;
-          background: #faf6f0;
-        }
-
-        .beautician-btn {
-          background: #76543e;
-          color: white;
-          border: none;
-          padding: 9px 15px;
-          border-radius: 6px;
-          cursor: pointer;
-        }
-
-        @media(max-width: 1100px) {
-          .beautician-grid {
-            grid-template-columns: repeat(2, minmax(0, 1fr));
+        @media (max-width: 768px) {
+          .beautician-layout {
+            --bp-sidebar-w: 256px;
           }
-        }
 
-        @media(max-width: 700px) {
+          .bp-sidebar-shell {
+            width: 256px;
+            transform: translateX(-100%);
+          }
+
+          .bp-sidebar-shell.open {
+            transform: translateX(0);
+          }
+
+          .beautician-main {
+            margin-left: 0 !important;
+            width: 100% !important;
+          }
+
           .beautician-content {
-            padding: 20px 14px;
-          }
-
-          .beautician-title {
-            font-size: 25px;
-          }
-
-          .beautician-grid {
-            grid-template-columns: 1fr;
-            gap: 12px;
+            padding: 16px 14px 26px;
           }
 
           .beautician-overlay {
             display: block;
             position: fixed;
             inset: 0;
-            background: #0007;
-            z-index: 90;
+            background: rgba(12, 6, 3, 0.6);
+            backdrop-filter: blur(4px);
+            z-index: 1150;
           }
         }
       `}</style>

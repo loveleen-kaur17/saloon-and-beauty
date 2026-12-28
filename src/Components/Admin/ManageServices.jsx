@@ -2,16 +2,30 @@
 import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import {
+  BriefcaseBusiness,
+  Zap,
+  LayoutGrid,
+  Search,
+  Eye,
+  Pencil,
+  Trash2,
+  Plus,
+  Sparkles
+} from "lucide-react";
+import {
   AllServices,
   SoftDeleteService,
   ToggleServiceStatus
 } from "../../services/AdminService";
+import Pagination from "../Common/Pagination";
 import { toast } from "react-toastify";
 
 export default function ManageServices() {
   const [services, setServices] = useState([]);
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("All");
+  const [currentPage, setCurrentPage] = useState(1);
+  const pageSize = 8;
   const [loading, setLoading] = useState(false);
   const [updatingId, setUpdatingId] = useState(null);
   const [selectedService, setSelectedService] = useState(null);
@@ -239,28 +253,6 @@ export default function ManageServices() {
       setDeleting(false);
     }
   };
-
-  // EYE ICON
-  const EyeIcon = () => (
-    <svg width="21" height="21" viewBox="0 0 24 24"
-      fill="none" stroke="currentColor" strokeWidth="2"
-      strokeLinecap="round" strokeLinejoin="round">
-      <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" />
-      <circle cx="12" cy="12" r="3" />
-    </svg>
-  );
-
-  // DELETE ICON
-  const TrashIcon = () => (
-    <svg width="21" height="21" viewBox="0 0 24 24"
-      fill="none" stroke="currentColor" strokeWidth="2"
-      strokeLinecap="round" strokeLinejoin="round">
-      <path d="M3 6h18" />
-      <path d="M8 6V4h8v2" />
-      <path d="m19 6-1 14H6L5 6" />
-      <path d="M10 11v5M14 11v5" />
-    </svg>
-  );
 
   return (
     <>
@@ -951,45 +943,70 @@ export default function ManageServices() {
         {/* HEADER */}
         <div className="service-page-header">
           <div>
-            <h2>Manage Services</h2>
             <p>Manage your salon services here.</p>
+            <h2>Services</h2>
           </div>
 
           <Link to="/admin/add" className="service-add-btn">
-            + Add Service
+            <Plus size={16} />
+            <span>Add Service</span>
           </Link>
         </div>
 
         {/* STATISTICS */}
         <div className="service-stats">
-          <div className="service-stat-card">
-            <h3>{services.length}</h3>
-            <p>Total Services</p>
+          <div className="service-stat-card elora-stat-row">
+            <div className="elora-stat-icon gold">
+              <BriefcaseBusiness size={22} />
+            </div>
+            <div>
+              <h3>{services.length}</h3>
+              <p>Total Services</p>
+            </div>
           </div>
 
-          <div className="service-stat-card">
-            <h3>{activeServices}</h3>
-            <p>Active Services</p>
+          <div className="service-stat-card elora-stat-row">
+            <div className="elora-stat-icon green">
+              <Zap size={22} />
+            </div>
+            <div>
+              <h3>{activeServices}</h3>
+              <p>Active Services</p>
+            </div>
           </div>
 
-          <div className="service-stat-card">
-            <h3>{categories.length}</h3>
-            <p>Total Categories</p>
+          <div className="service-stat-card elora-stat-row">
+            <div className="elora-stat-icon blush">
+              <LayoutGrid size={22} />
+            </div>
+            <div>
+              <h3>{categories.length}</h3>
+              <p>Total Categories</p>
+            </div>
           </div>
         </div>
 
         {/* SEARCH AND CATEGORY */}
         <div className="service-filter-bar">
-          <input
-            type="text"
-            placeholder="Search services or category..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
+          <div className="service-search-wrap">
+            <Search size={16} />
+            <input
+              type="text"
+              placeholder="Search services or category..."
+              value={search}
+              onChange={(e) => {
+                setSearch(e.target.value);
+                setCurrentPage(1);
+              }}
+            />
+          </div>
 
           <select
             value={category}
-            onChange={(e) => setCategory(e.target.value)}
+            onChange={(e) => {
+              setCategory(e.target.value);
+              setCurrentPage(1);
+            }}
           >
             <option value="All">All Categories</option>
 
@@ -1023,9 +1040,15 @@ export default function ManageServices() {
                   </td>
                 </tr>
               ) : filteredServices.length > 0 ? (
-                filteredServices.map((service, index) => (
+                filteredServices
+                  .slice((currentPage - 1) * pageSize, currentPage * pageSize)
+                  .map((service, index) => {
+                    const rowNum = (currentPage - 1) * pageSize + index + 1;
+                    const active = isActive(service.status);
+                    const toneIdx = index % 4;
+                    return (
                   <tr key={service._id}>
-                    <td>{index + 1}</td>
+                    <td>{rowNum}</td>
 
                     <td>
                       <button
@@ -1037,32 +1060,54 @@ export default function ManageServices() {
                       </button>
                     </td>
 
-                    <td>{service.category || "N/A"}</td>
+                    <td>
+                      <span className={`elora-cat-pill tone-${toneIdx}`}>
+                        <Sparkles size={12} />
+                        {service.category || "N/A"}
+                      </span>
+                    </td>
 
                     <td>
                       ₹{Number(service.price || 0).toLocaleString("en-IN")}
                     </td>
 
                     <td>
-                      <label className="service-toggle">
-                        <input
-                          type="checkbox"
-                          checked={isActive(service.status)}
-                          disabled={updatingId === service._id}
-                          onChange={() => toggleStatus(service)}
-                        />
-                        <span className="service-toggle-slider"></span>
-                      </label>
+                      <div className="elora-status-group">
+                        <label className="service-toggle">
+                          <input
+                            type="checkbox"
+                            checked={active}
+                            disabled={updatingId === service._id}
+                            onChange={() => toggleStatus(service)}
+                          />
+                          <span className="service-toggle-slider"></span>
+                        </label>
+                        <span className={`elora-active-pill ${active ? "is-on" : "is-off"}`}>
+                          <span className="elora-active-dot" />
+                          {active ? "Active" : "Inactive"}
+                        </span>
+                      </div>
                     </td>
 
                     <td>
                       <div className="service-actions">
+                        <button
+                          type="button"
+                          className="service-action-btn service-view-btn"
+                          onClick={() => setSelectedService(service)}
+                          title="View Service Details"
+                          aria-label="View Service Details"
+                        >
+                          <Eye size={15} />
+                        </button>
+
                         <Link
                           to={`/admin/editservice/${service._id}`}
                           className="service-action-btn service-edit-btn"
                           title="Edit Service"
+                          aria-label="Edit Service"
                         >
-                          <EyeIcon />
+                          <Pencil size={15} />
                         </Link>
 
                         <button
@@ -1070,13 +1115,15 @@ export default function ManageServices() {
                           className="service-action-btn service-delete-btn"
                           onClick={() => openDeleteModal(service)}
                           title="Delete Service"
+                          aria-label="Delete Service"
                         >
-                          <TrashIcon />
+                          <Trash2 size={15} />
                         </button>
                       </div>
                     </td>
                   </tr>
-                ))
+                    );
+                  })
               ) : (
                 <tr>
                   <td colSpan="6" className="service-no-data">
@@ -1089,6 +1136,14 @@ export default function ManageServices() {
             </tbody>
           </table>
         </div>
+
+        <Pagination
+          totalItems={filteredServices.length}
+          pageSize={pageSize}
+          currentPage={currentPage}
+          onPageChange={setCurrentPage}
+          label="services"
+        />
 
         {/* SERVICE DETAILS MODAL */}
         {selectedService && (

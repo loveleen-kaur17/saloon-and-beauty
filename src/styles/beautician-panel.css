@@ -1,0 +1,312 @@
+/* =========================================================
+   ELORA BEAUTY ACADEMY — BEAUTICIAN PANEL LUXURY DESIGN SYSTEM
+   Supports Light Theme (Ivory / Champagne / Golden Brown)
+   and Dark Theme (Deep Chocolate / Espresso / Champagne Gold)
+   Synced via html[data-theme="light" | "dark"] & localStorage("site-theme")
+   ========================================================= */
+
+:root {
+  --bp-gold: #C9954E;
+  --bp-gold-bright: #E6BE7A;
+  --bp-gold-deep: #9D692A;
+}
+
+/* ---------------- LIGHT THEME TOKENS ---------------- */
+.beautician-layout,
+html[data-theme="light"] .beautician-layout {
+  --bp-bg: #FBF4EA;
+  --bp-bg-gradient: radial-gradient(circle at top right, #FFF9F0 0%, #F7EBDA 55%, #F2E1CA 100%);
+  --bp-surface: #FFFDF8;
+  --bp-surface-alt: #FAF0E1;
+  --bp-card-kpi: linear-gradient(135deg, #FFFDF9 0%, #F8E8D2 100%);
+  --bp-header-bg: rgba(255, 252, 246, 0.95);
+  --bp-header-border: rgba(201, 149, 78, 0.25);
+  --bp-sidebar-bg: linear-gradient(180deg, #FBF2E5 0%, #F6E6CF 60%, #EFE0C7 100%);
+  --bp-sidebar-border: rgba(201, 149, 78, 0.28);
+  --bp-sidebar-text: #3A2013;
+  --bp-sidebar-muted: #7C604D;
+  --bp-text: #3A2013;
+  --bp-text-strong: #271309;
+  --bp-muted: #7C604D;
+  --bp-border: #E8D2B5;
+  --bp-border-strong: rgba(201, 149, 78, 0.45);
+  --bp-input-bg: #FFFBF4;
+  --bp-table-head: #3B2010;
+  --bp-table-head-text: #F9E5C8;
+  --bp-table-row-hover: #FFF7EA;
+  --bp-shadow: 0 10px 30px rgba(75, 36, 21, 0.08);
+  --bp-shadow-hover: 0 16px 38px rgba(157, 105, 42, 0.18);
+  --bp-badge-bg: #F3E2CA;
+  --bp-badge-text: #6B3F1B;
+  --bp-success-bg: #E5F3E4;
+  --bp-success-text: #276329;
+  --bp-warn-bg: #FEF1D8;
+  --bp-warn-text: #925614;
+  --bp-danger-bg: #FCE8E8;
+  --bp-danger-text: #B42318;
+  --bp-scroll-track: #F3E5D1;
+  --bp-scroll-thumb: #C9954E;
+}
+
+/* ---------------- DARK THEME TOKENS ---------------- */
+html[data-theme="dark"] .beautician-layout {
+  --bp-bg: #120904;
+  --bp-bg-gradient: radial-gradient(circle at top right, #26140A 0%, #170B05 55%, #0F0703 100%);
+  --bp-surface: #1E1008;
+  --bp-surface-alt: #28160C;
+  --bp-card-kpi: linear-gradient(135deg, #2D180C 0%, #1E0F07 100%);
+  --bp-header-bg: rgba(24, 12, 6, 0.94);
+  --bp-header-border: rgba(214, 163, 84, 0.24);
+  --bp-sidebar-bg: linear-gradient(180deg, #241208 0%, #170B04 58%, #0E0602 100%);
+  --bp-sidebar-border: rgba(214, 163, 84, 0.24);
+  --bp-sidebar-text: #F4E0C5;
+  --bp-sidebar-muted: #B8997A;
+  --bp-text: #F3DFC3;
+  --bp-text-strong: #FFF4E4;
+  --bp-muted: #BD9E80;
+  --bp-border: rgba(214, 163, 84, 0.24);
+  --bp-border-strong: rgba(230, 190, 122, 0.52);
+  --bp-input-bg: #29160C;
+  --bp-table-head: #3A2011;
+  --bp-table-head-text: #F7DEB8;
+  --bp-table-row-hover: rgba(214, 163, 84, 0.08);
+  --bp-shadow: 0 12px 32px rgba(0, 0, 0, 0.42);
+  --bp-shadow-hover: 0 18px 42px rgba(214, 163, 84, 0.16);
+  --bp-badge-bg: rgba(214, 163, 84, 0.16);
+  --bp-badge-text: #F2CC8A;
+  --bp-success-bg: rgba(46, 125, 50, 0.24);
+  --bp-success-text: #8AE38F;
+  --bp-warn-bg: rgba(214, 163, 84, 0.22);
+  --bp-warn-text: #F6CB7A;
+  --bp-danger-bg: rgba(198, 40, 40, 0.24);
+  --bp-danger-text: #FF9494;
+  --bp-scroll-track: #1B0E07;
+  --bp-scroll-thumb: #9D692A;
+}
+
+.beautician-layout {
+  background: var(--bp-bg-gradient);
+  color: var(--bp-text);
+  font-family: "Plus Jakarta Sans", "Inter", system-ui, -apple-system, sans-serif;
+  transition: background 0.35s ease, color 0.35s ease;
+  scroll-behavior: smooth;
+}
+
+.beautician-layout * {
+  scrollbar-width: thin;
+  scrollbar-color: var(--bp-scroll-thumb) var(--bp-scroll-track);
+}
+
+.beautician-layout ::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+.beautician-layout ::-webkit-scrollbar-track {
+  background: var(--bp-scroll-track);
+  border-radius: 999px;
+}
+
+.beautician-layout ::-webkit-scrollbar-thumb {
+  background: var(--bp-scroll-thumb);
+  border-radius: 999px;
+}
+
+.bp-serif {
+  font-family: "Cormorant Garamond", "Playfair Display", Georgia, serif;
+}
+
+@keyframes bpFadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.bp-fade-up {
+  animation: bpFadeUp 0.48s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* ---------------- GLOBAL THEME COVERAGE FOR ALL BEAUTICIAN SUBPAGES ---------------- */
+.beautician-layout .myappointment-page,
+.beautician-layout .ms-page,
+.beautician-layout .myclients-page,
+.beautician-layout .me-page,
+.beautician-layout .mp-page {
+  color: var(--bp-text) !important;
+  max-width: 1480px;
+  margin: 0 auto;
+  animation: bpFadeUp 0.42s ease both;
+}
+
+.beautician-layout .myappointment-title,
+.beautician-layout .ms-title,
+.beautician-layout .myclients-title,
+.beautician-layout .me-title,
+.beautician-layout .mp-heading,
+.beautician-layout .ms-stat h2,
+.beautician-layout .me-stat h2,
+.beautician-layout .mp-profile-name,
+.beautician-layout .myappointment-table-card h3,
+.beautician-layout .ms-table-card h3,
+.beautician-layout .ms-filter-card h3,
+.beautician-layout .me-card h3,
+.beautician-layout .mp-card h3 {
+  color: var(--bp-text-strong) !important;
+  font-family: "Cormorant Garamond", "Playfair Display", Georgia, serif !important;
+}
+
+.beautician-layout .myappointment-subtitle,
+.beautician-layout .ms-subtitle,
+.beautician-layout .myclients-subtitle,
+.beautician-layout .me-subtitle,
+.beautician-layout .mp-subtitle,
+.beautician-layout .ms-stat p,
+.beautician-layout .me-stat p,
+.beautician-layout .me-stat small,
+.beautician-layout .mp-profile-email,
+.beautician-layout .me-note {
+  color: var(--bp-muted) !important;
+}
+
+.beautician-layout .myappointment-table-card,
+.beautician-layout .ms-stat,
+.beautician-layout .ms-filter-card,
+.beautician-layout .ms-table-card,
+.beautician-layout .myclients-table-card,
+.beautician-layout .me-stat,
+.beautician-layout .me-card,
+.beautician-layout .mp-card {
+  background: var(--bp-surface) !important;
+  border: 1px solid var(--bp-border) !important;
+  border-radius: 16px !important;
+  box-shadow: var(--bp-shadow) !important;
+  transition: border-color 0.25s ease, box-shadow 0.25s ease, background 0.35s ease;
+}
+
+/* Subpage Tables */
+.beautician-layout .myappointment-table th,
+.beautician-layout .ms-table th,
+.beautician-layout .myclients-table th,
+.beautician-layout .me-table th {
+  background: var(--bp-table-head) !important;
+  color: var(--bp-table-head-text) !important;
+  border-bottom: 1px solid var(--bp-border-strong) !important;
+}
+
+.beautician-layout .myappointment-table td,
+.beautician-layout .ms-table td,
+.beautician-layout .myclients-table td,
+.beautician-layout .me-table td {
+  color: var(--bp-text) !important;
+  border-bottom-color: var(--bp-border) !important;
+}
+
+.beautician-layout .myappointment-table tbody tr:hover,
+.beautician-layout .ms-table tbody tr:hover,
+.beautician-layout .myclients-table tbody tr:hover,
+.beautician-layout .me-table tbody tr:hover {
+  background: var(--bp-table-row-hover) !important;
+}
+
+.beautician-layout .myclients-name,
+.beautician-layout .ms-client {
+  color: var(--bp-text-strong) !important;
+}
+
+/* Subpage Filter Pills & Refresh Buttons */
+.beautician-layout .myappointment-filter {
+  background: var(--bp-surface) !important;
+  border-color: var(--bp-border) !important;
+  color: var(--bp-text) !important;
+}
+
+.beautician-layout .myappointment-filter.active {
+  background: linear-gradient(135deg, #F0CB8B 0%, #C9954E 100%) !important;
+  color: #241106 !important;
+  border-color: rgba(255, 240, 206, 0.7) !important;
+  font-weight: 700;
+}
+
+.beautician-layout .myappointment-refresh,
+.beautician-layout .ms-refresh,
+.beautician-layout .myclients-refresh,
+.beautician-layout .me-refresh,
+.beautician-layout .mp-submit-btn {
+  background: linear-gradient(135deg, #F0CB8B 0%, #C9954E 100%) !important;
+  color: #241106 !important;
+  border: 1px solid rgba(255, 240, 206, 0.65) !important;
+  font-weight: 700 !important;
+  border-radius: 10px !important;
+}
+
+/* Inputs & Selects inside Beautician subpages */
+.beautician-layout input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+.beautician-layout select,
+.beautician-layout textarea,
+.beautician-layout .myappointment-search-box {
+  background: var(--bp-input-bg) !important;
+  color: var(--bp-text-strong) !important;
+  border-color: var(--bp-border) !important;
+}
+
+.beautician-layout input::placeholder,
+.beautician-layout textarea::placeholder {
+  color: var(--bp-muted) !important;
+}
+
+.beautician-layout .myappointment-search-box input {
+  background: transparent !important;
+  border: none !important;
+}
+
+/* Modals & Status Pills in dark/light mode inside subpages */
+html[data-theme="dark"] .beautician-layout .myappointment-modal,
+html[data-theme="dark"] .beautician-layout .myclients-modal,
+html[data-theme="dark"] .beautician-layout .apt-modal-card,
+html[data-theme="dark"] .beautician-layout .elora-modal-box {
+  background: var(--bp-surface) !important;
+  border-color: var(--bp-border-strong) !important;
+  color: var(--bp-text) !important;
+}
+
+html[data-theme="dark"] .beautician-layout .elora-modal-box h3 {
+  color: var(--bp-text-strong) !important;
+}
+
+html[data-theme="dark"] .beautician-layout .myappointment-btn.myappointment-view,
+html[data-theme="dark"] .beautician-layout .myappointment-btn.myappointment-approve {
+  background: rgba(214, 163, 84, 0.2) !important;
+  color: #F6CB7A !important;
+}
+
+html[data-theme="dark"] .beautician-layout .myappointment-btn.myappointment-reject {
+  background: rgba(198, 40, 40, 0.24) !important;
+  color: #FF9494 !important;
+}
+
+html[data-theme="dark"] .beautician-layout .myappointment-btn.myappointment-complete {
+  background: linear-gradient(135deg, #F0CB8B 0%, #C9954E 100%) !important;
+  color: #241106 !important;
+}
+
+html[data-theme="dark"] .beautician-layout .me-count,
+html[data-theme="dark"] .beautician-layout .myclients-count {
+  background: var(--bp-badge-bg) !important;
+  color: var(--bp-badge-text) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .beautician-layout,
+  .beautician-layout *,
+  .bp-fade-up {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

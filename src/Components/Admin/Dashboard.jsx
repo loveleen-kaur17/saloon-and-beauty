@@ -1096,7 +1096,7 @@ export default function Dashboard() {
 
                             <Link
                               to={`/admin/editstudent/${row._id}`}
-                              className="tbl-action-btn"
+                              className="tbl-action-btn edit"
                               title="Edit Student"
                               aria-label="Edit Student"
                             >
@@ -1873,8 +1873,8 @@ const dashboardCSS = `
   }
 
   .enrollment-table thead th {
-    background: #3B2010;
-    color: #F9E5C8;
+    background: linear-gradient(90deg, #321707 0%, #48240D 100%);
+    color: #FFF8ED;
     text-align: left;
     padding: 13px 14px;
     font-size: 12.5px;
@@ -2041,12 +2041,12 @@ const dashboardCSS = `
   }
 
   .tbl-action-btn {
-    width: 31px;
-    height: 31px;
-    border-radius: 8px;
-    border: 1px solid var(--adm-border);
-    background: var(--adm-surface-alt);
-    color: var(--adm-text-strong);
+    width: 34px;
+    height: 34px;
+    border-radius: 9px;
+    border: 1px solid #E7D2B5;
+    background: #F5E9D7;
+    color: #5C3618;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -2055,17 +2055,39 @@ const dashboardCSS = `
     transition: all 0.2s ease;
   }
 
-  .tbl-action-btn:hover {
-    border-color: var(--elora-gold);
-    background: rgba(201, 149, 78, 0.16);
-    color: var(--elora-gold);
-    transform: translateY(-1px);
+  .tbl-action-btn.edit {
+    background: #FCEFD7;
+    color: #8A5316;
+    border-color: #EDD3A5;
   }
 
-  .tbl-action-btn.danger:hover {
-    border-color: #D9534F;
-    background: var(--adm-danger-bg);
-    color: var(--adm-danger-text);
+  .tbl-action-btn.danger {
+    background: #FCE1E3;
+    color: #BA3740;
+    border-color: #F4C4C8;
+  }
+
+  html[data-theme="dark"] .tbl-action-btn {
+    background: rgba(214, 160, 75, 0.16);
+    color: #F2CC8A;
+    border-color: rgba(214, 160, 75, 0.3);
+  }
+
+  html[data-theme="dark"] .tbl-action-btn.edit {
+    background: rgba(234, 192, 117, 0.2);
+    color: #F6CB7A;
+    border-color: rgba(234, 192, 117, 0.35);
+  }
+
+  html[data-theme="dark"] .tbl-action-btn.danger {
+    background: rgba(208, 68, 72, 0.22);
+    color: #FF9A9E;
+    border-color: rgba(255, 130, 134, 0.32);
+  }
+
+  .tbl-action-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 5px 12px rgba(50, 23, 7, 0.14);
   }
 
   .table-empty-cell {

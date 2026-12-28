@@ -2,15 +2,29 @@
 import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import {
+  GraduationCap,
+  CheckCircle2,
+  LayoutGrid,
+  Search,
+  Eye,
+  Pencil,
+  Trash2,
+  Plus,
+  Sparkles
+} from "lucide-react";
+import {
   AllCourse,
   SoftDeletecourse,
   ToggleCourseStatus
 } from "../../services/AdminService";
+import Pagination from "../Common/Pagination";
 
 export default function ManageCourses() {
   const [courses, setCourses] = useState([]);
   const [search, setSearch] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("All");
+  const [currentPage, setCurrentPage] = useState(1);
+  const pageSize = 8;
   const [loading, setLoading] = useState(false);
   const [updatingId, setUpdatingId] = useState(null);
   const [selectedCourse, setSelectedCourse] = useState(null);
@@ -291,44 +305,6 @@ export default function ManageCourses() {
       setDeleting(false);
     }
   };
-
-  // ================= EYE ICON =================
-
-  const EyeIcon = () => (
-    <svg
-      width="21"
-      height="21"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" />
-      <circle cx="12" cy="12" r="3" />
-    </svg>
-  );
-
-  // ================= TRASH ICON =================
-
-  const TrashIcon = () => (
-    <svg
-      width="21"
-      height="21"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M3 6h18" />
-      <path d="M8 6V4h8v2" />
-      <path d="m19 6-1 14H6L5 6" />
-      <path d="M10 11v5M14 11v5" />
-    </svg>
-  );
 
   return (
     <>
@@ -1061,12 +1037,13 @@ export default function ManageCourses() {
 
         <div className="course-page-header">
           <div>
-            <h2>Manage Courses</h2>
             <p>Manage your beauty academy courses here.</p>
+            <h2>Courses</h2>
           </div>
 
           <Link to="/admin/addcourse" className="course-add-btn">
-            + Add Course
+            <Plus size={16} />
+            <span>Add Course</span>
           </Link>
         </div>
 
@@ -1074,19 +1051,34 @@ export default function ManageCourses() {
 
         <div className="course-stats">
 
-          <div className="course-stat-card">
-            <h3>{courses.length}</h3>
-            <p>Total Courses</p>
+          <div className="course-stat-card elora-stat-row">
+            <div className="elora-stat-icon gold">
+              <GraduationCap size={22} />
+            </div>
+            <div>
+              <h3>{courses.length}</h3>
+              <p>Total Courses</p>
+            </div>
           </div>
 
-          <div className="course-stat-card">
-            <h3>{activeCourses}</h3>
-            <p>Active Courses</p>
+          <div className="course-stat-card elora-stat-row">
+            <div className="elora-stat-icon green">
+              <CheckCircle2 size={22} />
+            </div>
+            <div>
+              <h3>{activeCourses}</h3>
+              <p>Active Courses</p>
+            </div>
           </div>
 
-          <div className="course-stat-card">
-            <h3>{courses.length - activeCourses}</h3>
-            <p>Inactive Courses</p>
+          <div className="course-stat-card elora-stat-row">
+            <div className="elora-stat-icon blush">
+              <LayoutGrid size={22} />
+            </div>
+            <div>
+              <h3>{courses.length - activeCourses}</h3>
+              <p>Inactive Courses</p>
+            </div>
           </div>
 
         </div>
@@ -1094,17 +1086,25 @@ export default function ManageCourses() {
         {/* SEARCH AND FILTER */}
 
         <div className="course-filter-bar">
-
-          <input
-            type="text"
-            placeholder="Search course or category..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
+          <div className="service-search-wrap">
+            <Search size={16} />
+            <input
+              type="text"
+              placeholder="Search course or category..."
+              value={search}
+              onChange={(e) => {
+                setSearch(e.target.value);
+                setCurrentPage(1);
+              }}
+            />
+          </div>
 
           <select
             value={selectedCategory}
-            onChange={(e) => setSelectedCategory(e.target.value)}
+            onChange={(e) => {
+              setSelectedCategory(e.target.value);
+              setCurrentPage(1);
+            }}
           >
             <option value="All">All Categories</option>
 
@@ -1148,13 +1148,16 @@ export default function ManageCourses() {
 
               ) : filteredCourses.length > 0 ? (
 
-                filteredCourses.map((course, index) => {
+                filteredCourses
+                  .slice((currentPage - 1) * pageSize, currentPage * pageSize)
+                  .map((course, index) => {
                   const active = isActive(course.status);
+                  const rowNum = (currentPage - 1) * pageSize + index + 1;
 
                   return (
                     <tr key={course._id}>
 
-                      <td>{index + 1}</td>
+                      <td>{rowNum}</td>
 
                       <td>
                         <button
@@ -1166,7 +1169,12 @@ export default function ManageCourses() {
                         </button>
                       </td>
 
-                      <td>{course.category || "N/A"}</td>
+                      <td>
+                        <span className={`elora-cat-pill tone-${index % 4}`}>
+                          <Sparkles size={12} />
+                          {course.category || "N/A"}
+                        </span>
+                      </td>
 
                       <td>{course.duration || "N/A"}</td>
 
@@ -1175,31 +1183,46 @@ export default function ManageCourses() {
                       </td>
 
                       <td>
-                        <div className="course-toggle-wrapper">
-                          <button
-                            type="button"
-                            className={`course-toggle ${
-                              active ? "is-active" : ""
-                            }`}
-                            role="switch"
-                            aria-checked={active}
-                            aria-label={`Change ${course.courseName} status`}
-                            disabled={updatingId === course._id}
-                            onClick={() => toggleStatus(course)}
-                          />
+                        <div className="elora-status-group">
+                          <div className="course-toggle-wrapper">
+                            <button
+                              type="button"
+                              className={`course-toggle ${
+                                active ? "is-active" : ""
+                              }`}
+                              role="switch"
+                              aria-checked={active}
+                              aria-label={`Change ${course.courseName} status`}
+                              disabled={updatingId === course._id}
+                              onClick={() => toggleStatus(course)}
+                            />
+                          </div>
+                          <span className={`elora-active-pill ${active ? "is-on" : "is-off"}`}>
+                            <span className="elora-active-dot" />
+                            {active ? "Active" : "Inactive"}
+                          </span>
                         </div>
                       </td>
 
                       <td>
                         <div className="course-actions">
+                          <button
+                            type="button"
+                            className="course-action-btn course-view-btn"
+                            onClick={() => setSelectedCourse(course)}
+                            title="View Course Details"
+                            aria-label="View Course Details"
+                          >
+                            <Eye size={15} />
+                          </button>
 
                           <Link
                             to={`/admin/editcourse/${course._id}`}
                             className="course-action-btn course-edit-btn"
-                            title="View / Edit Course"
-                            aria-label="View / Edit Course"
+                            title="Edit Course"
+                            aria-label="Edit Course"
                           >
-                            <EyeIcon />
+                            <Pencil size={15} />
                           </Link>
 
                           <button
@@ -1209,7 +1232,7 @@ export default function ManageCourses() {
                             title="Delete Course"
                             aria-label="Delete Course"
                           >
-                            <TrashIcon />
+                            <Trash2 size={15} />
                           </button>
 
                         </div>
@@ -1234,6 +1257,14 @@ export default function ManageCourses() {
           </table>
 
         </div>
+
+        <Pagination
+          totalItems={filteredCourses.length}
+          pageSize={pageSize}
+          currentPage={currentPage}
+          onPageChange={setCurrentPage}
+          label="courses"
+        />
 
         {/* COURSE DETAILS MODAL */}
 
@@ -1424,7 +1455,7 @@ export default function ManageCourses() {
             >
 
               <div className="course-delete-icon">
-                <TrashIcon />
+                <Trash2 size={22} />
               </div>
 
               <h3 id="course-delete-title">

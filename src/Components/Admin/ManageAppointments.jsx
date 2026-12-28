@@ -1,12 +1,22 @@
 import { useState, useEffect } from "react";
-import { Eye } from "lucide-react";
+import {
+  CalendarDays,
+  Clock,
+  CheckCircle2,
+  Search,
+  Eye,
+  Sparkles
+} from "lucide-react";
 import { allappointment } from "../../services/AdminService";
+import Pagination from "../Common/Pagination";
 import { toast } from "react-toastify";
 
 export default function ManageAppointments() {
   const [appointments, setAppointments] = useState([]);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("All");
+  const [currentPage, setCurrentPage] = useState(1);
+  const pageSize = 8;
   const [selectedAppointment, setSelectedAppointment] = useState(null);
   const [loading, setLoading] = useState(false);
 
@@ -54,6 +64,11 @@ export default function ManageAppointments() {
 
     return matchesSearch && matchesStatus;
   });
+
+  const paginatedAppointments = filteredAppointments.slice(
+    (currentPage - 1) * pageSize,
+    currentPage * pageSize
+  );
 
   // STATISTICS
   const pendingCount = appointments.filter(
@@ -604,124 +619,116 @@ export default function ManageAppointments() {
 
       `}</style>
 
-      <div className="manage-appointments">
+      <div className="manage-services-page">
 
-        {/* HEADER */}
-
-        <div className="appointment-header">
+        {/* HEADER — MATCHES SERVICES PAGE */}
+        <div className="service-page-header">
           <div>
-            <h2>Manage Appointments</h2>
             <p>View and manage your salon bookings.</p>
+            <h2>Appointments</h2>
           </div>
         </div>
 
-        {/* STATISTICS */}
-
-        <div className="appointment-stats">
-
-          <div className="appointment-stat">
-            <p>Total Appointments</p>
-            <h3>{appointments.length}</h3>
-          </div>
-
-          <div className="appointment-stat">
-            <p>Pending Appointments</p>
-            <h3>{pendingCount}</h3>
-          </div>
-
-          <div className="appointment-stat">
-            <p>Approved Appointments</p>
-            <h3>{approvedCount}</h3>
-          </div>
-
-        </div>
-
-        {/* APPOINTMENT TABLE CARD */}
-
-        <div className="appointment-card">
-
-          {/* TOOLBAR */}
-
-          <div className="appointment-toolbar">
-
-            <h3>All Appointments</h3>
-
-            <div className="appointment-toolbar-controls">
-
-              <div className="appointment-search-wrapper">
-
-                <span className="appointment-search-icon">
-                  ⌕
-                </span>
-
-                <input
-                  className="appointment-search"
-                  type="text"
-                  placeholder="Search customer, phone, service..."
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                />
-
-              </div>
-
-              <select
-                className="appointment-filter"
-                value={statusFilter}
-                onChange={(e) => setStatusFilter(e.target.value)}
-              >
-                <option value="All">All Statuses</option>
-                <option value="Pending">Pending</option>
-                <option value="Approved">Approved</option>
-                <option value="Rejected">Rejected</option>
-                <option value="Completed">Completed</option>
-                <option value="Cancelled">Cancelled</option>
-              </select>
-
+        {/* STATISTICS CARDS — MATCHES SERVICES PAGE */}
+        <div className="service-stats">
+          <div className="service-stat-card elora-stat-row">
+            <div className="elora-stat-icon gold">
+              <CalendarDays size={22} />
             </div>
-
+            <div>
+              <h3>{appointments.length}</h3>
+              <p>Total Appointments</p>
+            </div>
           </div>
 
-          {/* TABLE */}
+          <div className="service-stat-card elora-stat-row">
+            <div className="elora-stat-icon blush">
+              <Clock size={22} />
+            </div>
+            <div>
+              <h3>{pendingCount}</h3>
+              <p>Pending Appointments</p>
+            </div>
+          </div>
 
-          <div className="appointment-table-wrap">
+          <div className="service-stat-card elora-stat-row">
+            <div className="elora-stat-icon green">
+              <CheckCircle2 size={22} />
+            </div>
+            <div>
+              <h3>{approvedCount}</h3>
+              <p>Approved Appointments</p>
+            </div>
+          </div>
+        </div>
 
-            <table className="appointment-table">
+        {/* SEARCH AND STATUS FILTER — IDENTICAL TO SERVICES BAR */}
+        <div className="service-filter-bar">
+          <div className="service-search-wrap">
+            <Search size={16} />
+            <input
+              type="text"
+              placeholder="Search customer, phone, service..."
+              value={search}
+              onChange={(e) => {
+                setSearch(e.target.value);
+                setCurrentPage(1);
+              }}
+            />
+          </div>
 
-              <thead>
+          <select
+            value={statusFilter}
+            onChange={(e) => {
+              setStatusFilter(e.target.value);
+              setCurrentPage(1);
+            }}
+            aria-label="Filter appointments by status"
+          >
+            <option value="All">All Statuses</option>
+            <option value="Pending">Pending</option>
+            <option value="Approved">Approved</option>
+            <option value="Rejected">Rejected</option>
+            <option value="Completed">Completed</option>
+            <option value="Cancelled">Cancelled</option>
+          </select>
+        </div>
+
+        {/* APPOINTMENTS TABLE — IDENTICAL TO SERVICES TABLE */}
+        <div className="service-table-wrapper">
+          <table className="service-table" style={{ minWidth: "850px" }}>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Customer</th>
+                <th>Phone</th>
+                <th>Service</th>
+                <th>Date</th>
+                <th>Time</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+
+            <tbody>
+              {loading ? (
                 <tr>
-                  <th>No.</th>
-                  <th>Customer</th>
-                  <th>Phone</th>
-                  <th>Service</th>
-                  <th>Date</th>
-                  <th>Time</th>
-                  <th>Status</th>
-                  <th>Actions</th>
+                  <td colSpan="8" className="service-no-data">
+                    Loading appointments...
+                  </td>
                 </tr>
-              </thead>
-
-              <tbody>
-
-                {loading ? (
-
-                  <tr>
-                    <td colSpan="8" className="appointment-empty">
-                      Loading appointments...
-                    </td>
-                  </tr>
-
-                ) : filteredAppointments.length > 0 ? (
-
-                  filteredAppointments.map((item, index) => (
-
+              ) : paginatedAppointments.length > 0 ? (
+                paginatedAppointments.map((item, index) => {
+                  const rowNum = (currentPage - 1) * pageSize + index + 1;
+                  const toneIdx = index % 4;
+                  return (
                     <tr key={item._id}>
-
-                      <td>{index + 1}</td>
+                      <td>{rowNum}</td>
 
                       <td>
                         <button
                           type="button"
-                          className="appointment-customer-name"
+                          className="service-name-btn appointment-customer-name"
                           onClick={() => setSelectedAppointment(item)}
                         >
                           {item.name || "N/A"}
@@ -730,7 +737,12 @@ export default function ManageAppointments() {
 
                       <td>{item.phone || "N/A"}</td>
 
-                      <td>{item.serviceName || "N/A"}</td>
+                      <td>
+                        <span className={`elora-cat-pill tone-${toneIdx}`}>
+                          <Sparkles size={12} />
+                          {item.serviceName || "N/A"}
+                        </span>
+                      </td>
 
                       <td>{formatDate(item.date)}</td>
 
@@ -745,42 +757,39 @@ export default function ManageAppointments() {
                       </td>
 
                       <td>
-                        <div className="appointment-actions">
-
+                        <div className="service-actions">
                           <button
                             type="button"
-                            className="appointment-action-btn appointment-view"
+                            className="service-action-btn service-view-btn"
                             onClick={() => setSelectedAppointment(item)}
                             title="View Appointment"
                             aria-label="View Appointment"
                           >
-                            <Eye size={20} strokeWidth={2.2} />
+                            <Eye size={15} />
                           </button>
-
                         </div>
                       </td>
-
                     </tr>
-
-                  ))
-
-                ) : (
-
-                  <tr>
-                    <td colSpan="8" className="appointment-empty">
-                      No appointments found.
-                    </td>
-                  </tr>
-
-                )}
-
-              </tbody>
-
-            </table>
-
-          </div>
-
+                  );
+                })
+              ) : (
+                <tr>
+                  <td colSpan="8" className="service-no-data">
+                    No appointments found.
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
         </div>
+
+        <Pagination
+          totalItems={filteredAppointments.length}
+          pageSize={pageSize}
+          currentPage={currentPage}
+          onPageChange={setCurrentPage}
+          label="appointments"
+        />
 
         {/* APPOINTMENT DETAILS MODAL */}
 

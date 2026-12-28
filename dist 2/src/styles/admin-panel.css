@@ -1,0 +1,1121 @@
+/* =========================================================
+   ELORA BEAUTY ACADEMY — UNIFIED ADMIN PANEL DESIGN SYSTEM
+   Applies consistently across ALL 10 Admin Pages:
+   Dashboard, Services, Courses, Categories, Appointments,
+   Users, Beauticians, Students, Payments & My Profile.
+   Palette:
+   - Deep chocolate brown: #321707
+   - Dark coffee brown: #48240D
+   - Champagne gold: #D6A04B
+   - Warm cream: #FFF8ED
+   - Soft beige: #F5E9D7
+   - Blush pink: #FCE5E5
+   - White: #FFFFFF
+   ========================================================= */
+
+:root {
+  --elora-choc: #321707;
+  --elora-deep-brown: #48240D;
+  --elora-gold: #D6A04B;
+  --elora-gold-bright: #EAC075;
+  --elora-gold-deep: #9D692A;
+  --elora-cream: #FFF8ED;
+  --elora-beige: #F5E9D7;
+  --elora-blush: #FCE5E5;
+}
+
+/* ---------------- LIGHT THEME TOKENS (DEFAULT) ---------------- */
+.admin-layout,
+html[data-theme="light"] .admin-layout {
+  --adm-bg: #FFF8ED;
+  --adm-bg-gradient:
+    radial-gradient(circle at 92% 8%, rgba(245, 233, 215, 0.76) 0%, transparent 44%),
+    radial-gradient(circle at 12% 94%, rgba(252, 229, 229, 0.45) 0%, transparent 46%),
+    linear-gradient(180deg, #FFF8ED 0%, #FDF2E2 100%);
+  --adm-surface: #FFFFFF;
+  --adm-surface-alt: #FAF0E1;
+  --adm-surface-hover: #FFF6E8;
+  --adm-card-kpi: linear-gradient(145deg, #FFFFFF 0%, #FFF9F0 100%);
+  --adm-header-bg: rgba(255, 248, 237, 0.92);
+  --adm-header-border: rgba(214, 160, 75, 0.25);
+  --adm-sidebar-bg: linear-gradient(180deg, #321707 0%, #48240D 52%, #241005 100%);
+  --adm-text: #48240D;
+  --adm-text-strong: #321707;
+  --adm-muted: #8B6E59;
+  --adm-border: #EAD8C0;
+  --adm-border-strong: rgba(214, 160, 75, 0.55);
+  --adm-input-bg: #FFFFFF;
+  --adm-table-head: linear-gradient(90deg, #321707 0%, #48240D 100%);
+  --adm-table-head-text: #FFF8ED;
+  --adm-table-row-hover: #FFF9F0;
+  --adm-shadow: 0 8px 26px rgba(50, 23, 7, 0.06);
+  --adm-shadow-hover: 0 14px 34px rgba(50, 23, 7, 0.11);
+  --adm-primary-btn: linear-gradient(135deg, #48240D 0%, #321707 100%);
+  --adm-primary-btn-text: #FFF8ED;
+  --adm-badge-bg: #F5E9D7;
+  --adm-badge-text: #48240D;
+  --adm-success-bg: #E6F4E7;
+  --adm-success-text: #25682B;
+  --adm-danger-bg: #FCE5E5;
+  --adm-danger-text: #B83A3F;
+  --adm-warn-bg: #FEF1D8;
+  --adm-warn-text: #925614;
+  --adm-scroll-track: #F5E9D7;
+  --adm-scroll-thumb: #D6A04B;
+}
+
+/* ---------------- DARK THEME TOKENS ---------------- */
+html[data-theme="dark"] .admin-layout {
+  --adm-bg: #120904;
+  --adm-bg-gradient: radial-gradient(circle at top right, #26140A 0%, #170B05 55%, #0F0703 100%);
+  --adm-surface: #1E1008;
+  --adm-surface-alt: #28160C;
+  --adm-surface-hover: #311B0F;
+  --adm-card-kpi: linear-gradient(135deg, #2D180C 0%, #1E0F07 100%);
+  --adm-header-bg: rgba(24, 12, 6, 0.94);
+  --adm-header-border: rgba(214, 160, 75, 0.24);
+  --adm-sidebar-bg: linear-gradient(180deg, #2B1306 0%, #1C0C03 58%, #100602 100%);
+  --adm-text: #F3DFC3;
+  --adm-text-strong: #FFF4E4;
+  --adm-muted: #BD9E80;
+  --adm-border: rgba(214, 160, 75, 0.24);
+  --adm-border-strong: rgba(234, 192, 117, 0.52);
+  --adm-input-bg: #29160C;
+  --adm-table-head: linear-gradient(90deg, #3A2011 0%, #271308 100%);
+  --adm-table-head-text: #FFF4E4;
+  --adm-table-row-hover: rgba(214, 160, 75, 0.08);
+  --adm-shadow: 0 12px 32px rgba(0, 0, 0, 0.42);
+  --adm-shadow-hover: 0 18px 42px rgba(214, 160, 75, 0.16);
+  --adm-primary-btn: linear-gradient(135deg, #E8C078 0%, #D6A04B 100%);
+  --adm-primary-btn-text: #281306;
+  --adm-badge-bg: rgba(214, 160, 75, 0.16);
+  --adm-badge-text: #F2CC8A;
+  --adm-success-bg: rgba(46, 125, 50, 0.24);
+  --adm-success-text: #8AE38F;
+  --adm-danger-bg: rgba(198, 40, 40, 0.24);
+  --adm-danger-text: #FF9494;
+  --adm-warn-bg: rgba(214, 160, 75, 0.22);
+  --adm-warn-text: #F6CB7A;
+  --adm-scroll-track: #1B0E07;
+  --adm-scroll-thumb: #9D692A;
+}
+
+/* ---------------- GLOBAL SMOOTH SCROLL & BASE ---------------- */
+.admin-layout {
+  background: var(--adm-bg-gradient);
+  color: var(--adm-text);
+  font-family: "Plus Jakarta Sans", "Inter", system-ui, -apple-system, sans-serif;
+  transition: background 0.35s ease, color 0.35s ease;
+  scroll-behavior: smooth;
+}
+
+.admin-layout * {
+  scrollbar-width: thin;
+  scrollbar-color: var(--adm-scroll-thumb) var(--adm-scroll-track);
+}
+
+.admin-layout ::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+.admin-layout ::-webkit-scrollbar-track {
+  background: var(--adm-scroll-track);
+  border-radius: 999px;
+}
+
+.admin-layout ::-webkit-scrollbar-thumb {
+  background: var(--adm-scroll-thumb);
+  border-radius: 999px;
+}
+
+.adm-serif {
+  font-family: "Cormorant Garamond", "Playfair Display", Georgia, serif;
+  letter-spacing: -0.01em;
+}
+
+@keyframes admFadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.adm-fade-up {
+  animation: admFadeUp 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* =========================================================
+   UNIFIED PAGE CONTAINERS (ALL 10 PAGES + ADD/EDIT FORMS)
+   ========================================================= */
+.admin-layout .manage-services-page,
+.admin-layout .manage-services,
+.admin-layout .manage-courses,
+.admin-layout .category-page,
+.admin-layout .manage-appointments,
+.admin-layout .manage-users-page,
+.admin-layout .manage-beauticians,
+.admin-layout .manage-students,
+.admin-layout .payment-page,
+.admin-layout .admin-profile-page,
+.admin-layout .add-beautician-page,
+.admin-layout .add-service-page,
+.admin-layout .add-course-page,
+.admin-layout .add-student-page {
+  background: transparent !important;
+  color: var(--adm-text) !important;
+  padding: 24px 28px 36px !important;
+  max-width: 1520px;
+  margin: 0 auto !important;
+  min-height: auto !important;
+  font-family: "Plus Jakarta Sans", "Inter", system-ui, sans-serif !important;
+  animation: admFadeUp 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Page Headings: Serif H2, Uppercase Tracked Subtitle, Thin Gold Line */
+.admin-layout .service-page-header,
+.admin-layout .course-page-header,
+.admin-layout .category-header,
+.admin-layout .appointment-header,
+.admin-layout .users-header,
+.admin-layout .beautician-header,
+.admin-layout .student-header,
+.admin-layout .payment-heading,
+.admin-layout .profile-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-bottom: 24px !important;
+  padding-bottom: 14px;
+  border-bottom: 1px solid rgba(214, 160, 75, 0.25);
+  position: relative;
+}
+
+.admin-layout .service-page-header::after,
+.admin-layout .course-page-header::after,
+.admin-layout .category-header::after,
+.admin-layout .appointment-header::after,
+.admin-layout .users-header::after,
+.admin-layout .beautician-header::after,
+.admin-layout .student-header::after,
+.admin-layout .payment-heading::after,
+.admin-layout .profile-heading::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: -1px;
+  width: 78px;
+  height: 2px;
+  background: linear-gradient(90deg, #D6A04B 0%, rgba(214, 160, 75, 0.1) 100%);
+}
+
+.admin-layout .service-page-header h2,
+.admin-layout .course-page-header h2,
+.admin-layout .category-header h2,
+.admin-layout .appointment-header h2,
+.admin-layout .users-header h2,
+.admin-layout .beautician-header h2,
+.admin-layout .student-header h2,
+.admin-layout .payment-heading h2,
+.admin-layout .profile-heading h2 {
+  margin: 0 !important;
+  font-size: 31px !important;
+  font-weight: 700 !important;
+  color: var(--adm-text-strong) !important;
+  font-family: "Cormorant Garamond", "Playfair Display", Georgia, serif !important;
+  line-height: 1.1;
+}
+
+.admin-layout .service-page-header p,
+.admin-layout .course-page-header p,
+.admin-layout .category-header p,
+.admin-layout .appointment-header p,
+.admin-layout .users-header p,
+.admin-layout .beautician-header p,
+.admin-layout .student-header p,
+.admin-layout .payment-heading p,
+.admin-layout .profile-heading p {
+  margin: 0 0 5px !important;
+  font-size: 11.5px !important;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  font-weight: 700;
+  color: var(--elora-gold-deep) !important;
+}
+
+html[data-theme="dark"] .admin-layout .service-page-header p,
+html[data-theme="dark"] .admin-layout .course-page-header p,
+html[data-theme="dark"] .admin-layout .category-header p,
+html[data-theme="dark"] .admin-layout .appointment-header p,
+html[data-theme="dark"] .admin-layout .users-header p,
+html[data-theme="dark"] .admin-layout .beautician-header p,
+html[data-theme="dark"] .admin-layout .student-header p,
+html[data-theme="dark"] .admin-layout .payment-heading p,
+html[data-theme="dark"] .admin-layout .profile-heading p {
+  color: var(--elora-gold-bright) !important;
+}
+
+/* Primary Action Buttons (Dark Chocolate + Gold Accent) */
+.admin-layout .service-add-btn,
+.admin-layout .course-add-btn,
+.admin-layout .add-category-btn,
+.admin-layout .beautician-add-btn,
+.admin-layout .student-add-btn,
+.admin-layout .edit-profile-btn,
+.admin-layout .save-profile-btn,
+.admin-layout .password-toggle-btn {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 8px !important;
+  height: 42px !important;
+  padding: 0 20px !important;
+  border-radius: 12px !important;
+  background: var(--adm-primary-btn) !important;
+  color: var(--adm-primary-btn-text) !important;
+  border: 1px solid rgba(214, 160, 75, 0.52) !important;
+  font-size: 13.5px !important;
+  font-weight: 700 !important;
+  text-decoration: none !important;
+  box-shadow: 0 6px 18px rgba(50, 23, 7, 0.16), inset 0 1px 0 rgba(234, 192, 117, 0.25) !important;
+  transition: transform 0.25s ease, box-shadow 0.25s ease, filter 0.25s ease !important;
+  cursor: pointer;
+}
+
+.admin-layout .service-add-btn:hover,
+.admin-layout .course-add-btn:hover,
+.admin-layout .add-category-btn:hover,
+.admin-layout .beautician-add-btn:hover,
+.admin-layout .student-add-btn:hover,
+.admin-layout .edit-profile-btn:hover,
+.admin-layout .save-profile-btn:hover,
+.admin-layout .password-toggle-btn:hover {
+  transform: translateY(-2px) !important;
+  box-shadow: 0 10px 24px rgba(214, 160, 75, 0.34) !important;
+  filter: brightness(1.06);
+}
+
+/* =========================================================
+   LUXURY STAT CARDS (GOLD, SOFT GREEN & BLUSH PINK ACCENTS)
+   ========================================================= */
+.admin-layout .service-stat-card,
+.admin-layout .course-stat-card,
+.admin-layout .category-stats,
+.admin-layout .appointment-stat,
+.admin-layout .users-stat-card,
+.admin-layout .beautician-stat-card,
+.admin-layout .student-stat-card,
+.admin-layout .payment-stat {
+  background: var(--adm-card-kpi) !important;
+  border: 1px solid var(--adm-border) !important;
+  border-radius: 18px !important;
+  padding: 20px 22px !important;
+  box-shadow: var(--adm-shadow) !important;
+  position: relative;
+  overflow: hidden;
+  transition: transform 0.28s ease, box-shadow 0.28s ease, border-color 0.28s ease !important;
+}
+
+/* Subtle Floral Leaf / Wave Corner Motif on Stat Cards */
+.admin-layout .service-stat-card::after,
+.admin-layout .course-stat-card::after,
+.admin-layout .category-stats::after,
+.admin-layout .appointment-stat::after,
+.admin-layout .users-stat-card::after,
+.admin-layout .beautician-stat-card::after,
+.admin-layout .student-stat-card::after,
+.admin-layout .payment-stat::after {
+  content: "";
+  position: absolute;
+  right: -18px;
+  bottom: -24px;
+  width: 118px;
+  height: 76px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(245, 233, 215, 0.85) 0%, rgba(252, 229, 229, 0.36) 60%, transparent 100%);
+  pointer-events: none;
+}
+
+.admin-layout .service-stat-card:nth-child(2)::after,
+.admin-layout .course-stat-card:nth-child(2)::after,
+.admin-layout .appointment-stat:nth-child(2)::after {
+  background: radial-gradient(circle, rgba(230, 244, 231, 0.9) 0%, transparent 72%);
+}
+
+.admin-layout .service-stat-card:nth-child(3)::after,
+.admin-layout .course-stat-card:nth-child(3)::after,
+.admin-layout .appointment-stat:nth-child(3)::after {
+  background: radial-gradient(circle, rgba(252, 229, 229, 0.9) 0%, transparent 72%);
+}
+
+html[data-theme="dark"] .admin-layout .service-stat-card::after,
+html[data-theme="dark"] .admin-layout .course-stat-card::after,
+html[data-theme="dark"] .admin-layout .category-stats::after,
+html[data-theme="dark"] .admin-layout .appointment-stat::after,
+html[data-theme="dark"] .admin-layout .users-stat-card::after,
+html[data-theme="dark"] .admin-layout .beautician-stat-card::after,
+html[data-theme="dark"] .admin-layout .student-stat-card::after,
+html[data-theme="dark"] .admin-layout .payment-stat::after {
+  background: radial-gradient(circle, rgba(214, 160, 75, 0.16) 0%, transparent 75%);
+}
+
+.admin-layout .service-stat-card:hover,
+.admin-layout .course-stat-card:hover,
+.admin-layout .category-stats:hover,
+.admin-layout .appointment-stat:hover,
+.admin-layout .users-stat-card:hover,
+.admin-layout .beautician-stat-card:hover,
+.admin-layout .student-stat-card:hover,
+.admin-layout .payment-stat:hover {
+  transform: translateY(-4px);
+  border-color: var(--elora-gold) !important;
+  box-shadow: var(--adm-shadow-hover) !important;
+}
+
+.admin-layout .service-stat-card h3,
+.admin-layout .course-stat-card h3,
+.admin-layout .category-stats h3,
+.admin-layout .appointment-stat h3,
+.admin-layout .users-stat-card h3,
+.admin-layout .beautician-stat-card h3,
+.admin-layout .student-stat-card h3,
+.admin-layout .payment-stat h3 {
+  font-family: "Plus Jakarta Sans", sans-serif !important;
+  font-size: 29px !important;
+  font-weight: 800 !important;
+  color: var(--adm-text-strong) !important;
+  margin: 0 0 4px !important;
+  position: relative;
+  z-index: 1;
+}
+
+.admin-layout .service-stat-card p,
+.admin-layout .course-stat-card p,
+.admin-layout .category-stats p,
+.admin-layout .appointment-stat p,
+.admin-layout .users-stat-card p,
+.admin-layout .beautician-stat-card p,
+.admin-layout .student-stat-card p,
+.admin-layout .payment-stat span {
+  font-size: 13px !important;
+  color: var(--adm-muted) !important;
+  font-weight: 500;
+  position: relative;
+  z-index: 1;
+}
+
+/* Stat Row + Icon Circles */
+.admin-layout .elora-stat-row {
+  display: flex !important;
+  align-items: center !important;
+  gap: 16px !important;
+}
+
+.admin-layout .elora-stat-icon {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border: 1px solid rgba(214, 160, 75, 0.3);
+}
+
+.admin-layout .elora-stat-icon.beige,
+.admin-layout .elora-stat-icon.gold {
+  background: linear-gradient(135deg, #FDF0D6 0%, #F5E0BB 100%);
+  color: #6B3F1B;
+}
+
+.admin-layout .elora-stat-icon.green {
+  background: linear-gradient(135deg, #E6F4E7 0%, #D2EBD5 100%);
+  color: #25682B;
+  border-color: rgba(46, 125, 50, 0.25);
+}
+
+.admin-layout .elora-stat-icon.blush {
+  background: linear-gradient(135deg, #FCE5E5 0%, #F9D2D5 100%);
+  color: #9E3F47;
+  border-color: rgba(184, 58, 63, 0.24);
+}
+
+html[data-theme="dark"] .admin-layout .elora-stat-icon.beige,
+html[data-theme="dark"] .admin-layout .elora-stat-icon.gold {
+  background: rgba(214, 160, 75, 0.18);
+  color: #EAC075;
+}
+
+html[data-theme="dark"] .admin-layout .elora-stat-icon.green {
+  background: rgba(46, 125, 50, 0.24);
+  color: #8AE38F;
+}
+
+html[data-theme="dark"] .admin-layout .elora-stat-icon.blush {
+  background: rgba(208, 68, 72, 0.24);
+  color: #FF9A9E;
+}
+
+/* Panels / Card Containers */
+.admin-layout .category-card,
+.admin-layout .appointment-card,
+.admin-layout .users-list-card,
+.admin-layout .payment-panel,
+.admin-layout .profile-card,
+.admin-layout .profile-details-card,
+.admin-layout .password-card,
+.admin-layout .add-beautician-card {
+  background: var(--adm-surface) !important;
+  border: 1px solid var(--adm-border) !important;
+  border-radius: 18px !important;
+  box-shadow: var(--adm-shadow) !important;
+  color: var(--adm-text) !important;
+}
+
+.admin-layout .category-card-header h3,
+.admin-layout .appointment-toolbar h3,
+.admin-layout .users-list-top h3,
+.admin-layout .section-heading h3,
+.admin-layout .password-card h3,
+.admin-layout .profile-card-top h3 {
+  color: var(--adm-text-strong) !important;
+  font-family: "Cormorant Garamond", "Playfair Display", Georgia, serif !important;
+}
+
+/* =========================================================
+   UNIFIED ROUNDED SEARCH & GOLD-BORDER DROPDOWNS
+   ========================================================= */
+.admin-layout .service-filter-bar,
+.admin-layout .course-filter-bar,
+.admin-layout .course-filters,
+.admin-layout .beautician-filters,
+.admin-layout .student-filters,
+.admin-layout .users-filters,
+.admin-layout .payment-toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 18px !important;
+}
+
+.admin-layout .service-search-wrap {
+  flex: 1;
+  min-width: 240px;
+  height: 44px;
+  padding: 0 15px;
+  border-radius: 999px;
+  border: 1px solid rgba(214, 160, 75, 0.45);
+  background: var(--adm-input-bg);
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--elora-gold-deep);
+  transition: border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.admin-layout .service-search-wrap:focus-within {
+  border-color: var(--elora-gold);
+  box-shadow: 0 0 0 3px rgba(214, 160, 75, 0.2);
+}
+
+.admin-layout .service-search-wrap input {
+  border: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  height: 100% !important;
+  width: 100%;
+  outline: none !important;
+  padding: 0 !important;
+}
+
+/* Shared Services/Categories Grid, Toggles & Action Layout */
+.admin-layout .service-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+  margin-bottom: 24px;
+}
+
+.admin-layout .service-toggle {
+  position: relative;
+  display: inline-block;
+  width: 44px;
+  height: 24px;
+  cursor: pointer;
+  user-select: none;
+  flex-shrink: 0;
+}
+
+.admin-layout .service-toggle input {
+  display: none;
+}
+
+.admin-layout .service-toggle-slider {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  transition: 0.25s ease;
+}
+
+.admin-layout .service-toggle-slider::before {
+  content: "";
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  left: 3px;
+  top: 3px;
+  background: #ffffff;
+  border-radius: 50%;
+  transition: 0.25s ease;
+}
+
+.admin-layout .service-toggle input:checked + .service-toggle-slider::before {
+  transform: translateX(20px);
+}
+
+.admin-layout .service-toggle input:disabled + .service-toggle-slider {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.admin-layout .service-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.admin-layout .service-no-data {
+  text-align: center !important;
+  padding: 38px 16px !important;
+  color: var(--adm-muted) !important;
+}
+
+@media (max-width: 1024px) {
+  .admin-layout .service-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .admin-layout .service-stats {
+    grid-template-columns: 1fr;
+  }
+}
+
+.admin-layout .service-filter-bar select,
+.admin-layout .course-filter-bar select,
+.admin-layout .course-filters select,
+.admin-layout .beautician-filters select,
+.admin-layout .student-filters select,
+.admin-layout .users-filter,
+.admin-layout .appointment-filter,
+.admin-layout .payment-toolbar select {
+  height: 44px;
+  min-width: 195px;
+  padding: 0 16px !important;
+  border-radius: 999px !important;
+  border: 1px solid rgba(214, 160, 75, 0.45) !important;
+  background: var(--adm-input-bg) !important;
+  color: var(--adm-text-strong) !important;
+  font-size: 13.5px !important;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.25s ease, box-shadow 0.25s ease !important;
+}
+
+.admin-layout .service-filter-bar input,
+.admin-layout .course-filter-bar input,
+.admin-layout .course-filters input,
+.admin-layout .beautician-filters input,
+.admin-layout .student-filters input,
+.admin-layout .users-search,
+.admin-layout .appointment-search,
+.admin-layout .payment-toolbar input,
+.admin-layout .category-search input {
+  height: 44px;
+  border-radius: 999px !important;
+  border: 1px solid rgba(214, 160, 75, 0.42) !important;
+  background: var(--adm-input-bg) !important;
+  color: var(--adm-text-strong) !important;
+  font-size: 13.5px !important;
+  transition: border-color 0.25s ease, box-shadow 0.25s ease !important;
+}
+
+.admin-layout .profile-field input,
+.admin-layout .profile-field select,
+.admin-layout .add-beautician-field input,
+.admin-layout .add-beautician-field select,
+.admin-layout .add-beautician-field textarea {
+  height: 44px;
+  border-radius: 12px !important;
+  border: 1px solid var(--adm-border) !important;
+  background: var(--adm-input-bg) !important;
+  color: var(--adm-text-strong) !important;
+  font-size: 13.5px !important;
+}
+
+.admin-layout .add-beautician-field textarea {
+  height: auto;
+  min-height: 92px;
+}
+
+.admin-layout .service-filter-bar input:focus,
+.admin-layout .service-filter-bar select:focus,
+.admin-layout .course-filter-bar input:focus,
+.admin-layout .course-filter-bar select:focus,
+.admin-layout .course-filters input:focus,
+.admin-layout .course-filters select:focus,
+.admin-layout .beautician-filters input:focus,
+.admin-layout .beautician-filters select:focus,
+.admin-layout .student-filters select:focus,
+.admin-layout .users-search:focus,
+.admin-layout .users-filter:focus,
+.admin-layout .appointment-search:focus,
+.admin-layout .appointment-filter:focus,
+.admin-layout .payment-toolbar input:focus,
+.admin-layout .payment-toolbar select:focus,
+.admin-layout .category-search input:focus,
+.admin-layout .profile-field input:focus,
+.admin-layout .profile-field select:focus {
+  border-color: var(--elora-gold) !important;
+  box-shadow: 0 0 0 3px rgba(214, 160, 75, 0.2) !important;
+  outline: none !important;
+}
+
+.admin-layout input::placeholder,
+.admin-layout textarea::placeholder {
+  color: var(--adm-muted) !important;
+}
+
+html[data-theme="dark"] .admin-layout select option {
+  background: #1E1008;
+  color: #F3DFC3;
+}
+
+/* =========================================================
+   UNIFIED LUXURY TABLES (DEEP CHOCOLATE HEADER + WHITE BODY)
+   ========================================================= */
+.admin-layout .service-table-wrapper,
+.admin-layout .course-table-wrapper,
+.admin-layout .category-table-wrapper,
+.admin-layout .appointment-table-wrap,
+.admin-layout .users-table-wrapper,
+.admin-layout .beautician-table-wrapper,
+.admin-layout .student-table-wrapper,
+.admin-layout .payment-table-wrap {
+  background: var(--adm-surface) !important;
+  border: 1px solid var(--adm-border) !important;
+  border-radius: 18px !important;
+  box-shadow: var(--adm-shadow) !important;
+  overflow-x: auto !important;
+  overflow-y: hidden;
+}
+
+.admin-layout .service-table,
+.admin-layout .course-table,
+.admin-layout .category-table,
+.admin-layout .appointment-table,
+.admin-layout .users-table,
+.admin-layout .beautician-table,
+.admin-layout .student-table,
+.admin-layout .payment-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.admin-layout .service-table thead,
+.admin-layout .course-table thead,
+.admin-layout .category-table thead,
+.admin-layout .appointment-table thead,
+.admin-layout .users-table thead,
+.admin-layout .beautician-table thead,
+.admin-layout .student-table thead,
+.admin-layout .payment-table thead {
+  background: var(--adm-table-head) !important;
+}
+
+.admin-layout .service-table thead th,
+.admin-layout .course-table thead th,
+.admin-layout .category-table thead th,
+.admin-layout .appointment-table thead th,
+.admin-layout .users-table thead th,
+.admin-layout .beautician-table thead th,
+.admin-layout .student-table thead th,
+.admin-layout .payment-table thead th {
+  background: transparent !important;
+  color: var(--adm-table-head-text) !important;
+  padding: 15px 16px !important;
+  font-size: 13px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.03em;
+  text-align: left;
+  border-bottom: none !important;
+  white-space: nowrap;
+}
+
+.admin-layout .service-table tbody td,
+.admin-layout .course-table tbody td,
+.admin-layout .category-table tbody td,
+.admin-layout .appointment-table tbody td,
+.admin-layout .users-table tbody td,
+.admin-layout .beautician-table tbody td,
+.admin-layout .student-table tbody td,
+.admin-layout .payment-table tbody td {
+  padding: 15px 16px !important;
+  color: var(--adm-text) !important;
+  border-bottom: 1px solid var(--adm-border) !important;
+  font-size: 13.5px !important;
+  vertical-align: middle;
+}
+
+.admin-layout .service-table tbody tr:last-child td,
+.admin-layout .course-table tbody tr:last-child td,
+.admin-layout .category-table tbody tr:last-child td,
+.admin-layout .appointment-table tbody tr:last-child td,
+.admin-layout .users-table tbody tr:last-child td,
+.admin-layout .beautician-table tbody tr:last-child td,
+.admin-layout .student-table tbody tr:last-child td,
+.admin-layout .payment-table tbody tr:last-child td {
+  border-bottom: none !important;
+}
+
+.admin-layout .service-table tbody tr:hover,
+.admin-layout .course-table tbody tr:hover,
+.admin-layout .category-table tbody tr:hover,
+.admin-layout .appointment-table tbody tr:hover,
+.admin-layout .users-table tbody tr:hover,
+.admin-layout .beautician-table tbody tr:hover,
+.admin-layout .student-table tbody tr:hover,
+.admin-layout .payment-table tbody tr:hover {
+  background: var(--adm-table-row-hover) !important;
+}
+
+/* Primary row title buttons */
+.admin-layout .service-name-btn,
+.admin-layout .course-name-btn,
+.admin-layout .appointment-customer-name,
+.admin-layout .user-name-btn,
+.admin-layout .beautician-name-btn {
+  color: var(--adm-text-strong) !important;
+  font-weight: 700 !important;
+}
+
+.admin-layout .service-name-btn:hover,
+.admin-layout .course-name-btn:hover,
+.admin-layout .appointment-customer-name:hover,
+.admin-layout .user-name-btn:hover,
+.admin-layout .beautician-name-btn:hover {
+  color: var(--elora-gold-deep) !important;
+}
+
+/* Colorful Pastel Category Pills */
+.admin-layout .elora-cat-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  border: 1px solid transparent;
+}
+
+.admin-layout .elora-cat-pill.tone-0 {
+  background: #FCE5E5;
+  color: #963842;
+  border-color: #F4C7C9;
+}
+
+.admin-layout .elora-cat-pill.tone-1 {
+  background: #ECE4FA;
+  color: #553488;
+  border-color: #D8CBF2;
+}
+
+.admin-layout .elora-cat-pill.tone-2 {
+  background: #E6F4E7;
+  color: #25682B;
+  border-color: #C7E4CA;
+}
+
+.admin-layout .elora-cat-pill.tone-3 {
+  background: #FDF0D6;
+  color: #824E12;
+  border-color: #EDD2A3;
+}
+
+html[data-theme="dark"] .admin-layout .elora-cat-pill {
+  background: rgba(214, 160, 75, 0.16);
+  color: #F2CC8A;
+  border-color: rgba(214, 160, 75, 0.3);
+}
+
+/* Gold & Brown Status Toggles + Green Active Indicators */
+.admin-layout .elora-status-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.admin-layout .elora-active-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.admin-layout .elora-active-pill.is-on {
+  background: var(--adm-success-bg);
+  color: var(--adm-success-text);
+}
+
+.admin-layout .elora-active-pill.is-off {
+  background: var(--adm-danger-bg);
+  color: var(--adm-danger-text);
+}
+
+.admin-layout .elora-active-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.admin-layout .service-toggle-slider,
+.admin-layout .category-slider,
+.admin-layout .user-toggle-slider,
+.admin-layout .beautician-toggle-slider,
+.admin-layout .student-slider {
+  background-color: #D9C6AF !important;
+}
+
+.admin-layout .service-toggle input:checked + .service-toggle-slider,
+.admin-layout .category-switch input:checked + .category-slider,
+.admin-layout .user-toggle input:checked + .user-toggle-slider,
+.admin-layout .beautician-toggle input:checked + .beautician-toggle-slider,
+.admin-layout .student-switch input:checked + .student-slider,
+.admin-layout .course-toggle.is-active {
+  background: linear-gradient(135deg, #D6A04B 0%, #48240D 100%) !important;
+}
+
+/* =========================================================
+   ROUNDED ACTION BUTTONS (GOLD VIEW / CHAMPAGNE EDIT / BLUSH DELETE)
+   ========================================================= */
+.admin-layout .service-action-btn,
+.admin-layout .course-action-btn,
+.admin-layout .category-delete-btn,
+.admin-layout .appointment-action-btn,
+.admin-layout .user-action-btn,
+.admin-layout .beautician-action-btn,
+.admin-layout .student-icon-btn,
+.admin-layout .payment-action {
+  width: 35px !important;
+  height: 35px !important;
+  border-radius: 10px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  box-shadow: 0 3px 9px rgba(50, 23, 7, 0.08) !important;
+  transition: transform 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease !important;
+}
+
+/* Gold for View */
+.admin-layout .service-view-btn,
+.admin-layout .course-view-btn,
+.admin-layout .appointment-view,
+.admin-layout .user-view-btn,
+.admin-layout .beautician-view-btn,
+.admin-layout .student-view-btn,
+.admin-layout .payment-action {
+  background: linear-gradient(135deg, #F3CF8D 0%, #D6A04B 100%) !important;
+  color: #321707 !important;
+  border: 1px solid rgba(255, 240, 206, 0.7) !important;
+}
+
+/* Champagne for Edit */
+.admin-layout .service-edit-btn,
+.admin-layout .course-edit-btn,
+.admin-layout .beautician-edit-btn,
+.admin-layout .student-edit-btn {
+  background: #F5E9D7 !important;
+  color: #48240D !important;
+  border: 1px solid rgba(214, 160, 75, 0.45) !important;
+}
+
+/* Soft Blush Pink for Delete */
+.admin-layout .service-delete-btn,
+.admin-layout .course-delete-btn,
+.admin-layout .category-delete-btn,
+.admin-layout .user-delete-btn,
+.admin-layout .beautician-delete-btn,
+.admin-layout .student-delete-btn {
+  background: #FCE5E5 !important;
+  color: #B83A3F !important;
+  border: 1px solid #F4C4C8 !important;
+}
+
+html[data-theme="dark"] .admin-layout .service-edit-btn,
+html[data-theme="dark"] .admin-layout .course-edit-btn,
+html[data-theme="dark"] .admin-layout .beautician-edit-btn,
+html[data-theme="dark"] .admin-layout .student-edit-btn {
+  background: rgba(214, 160, 75, 0.18) !important;
+  color: #F2CC8A !important;
+  border-color: rgba(214, 160, 75, 0.32) !important;
+}
+
+html[data-theme="dark"] .admin-layout .service-delete-btn,
+html[data-theme="dark"] .admin-layout .course-delete-btn,
+html[data-theme="dark"] .admin-layout .category-delete-btn,
+html[data-theme="dark"] .admin-layout .user-delete-btn,
+html[data-theme="dark"] .admin-layout .beautician-delete-btn,
+html[data-theme="dark"] .admin-layout .student-delete-btn {
+  background: rgba(208, 68, 72, 0.22) !important;
+  color: #FF9A9E !important;
+  border-color: rgba(255, 130, 134, 0.32) !important;
+}
+
+.admin-layout .service-action-btn:hover,
+.admin-layout .course-action-btn:hover,
+.admin-layout .category-delete-btn:hover,
+.admin-layout .appointment-action-btn:hover,
+.admin-layout .user-action-btn:hover,
+.admin-layout .beautician-action-btn:hover,
+.admin-layout .student-icon-btn:hover,
+.admin-layout .payment-action:hover {
+  transform: translateY(-2px) !important;
+  box-shadow: 0 7px 15px rgba(50, 23, 7, 0.16) !important;
+}
+
+/* =========================================================
+   UNIFIED LUXURY PAGINATION
+   ========================================================= */
+.admin-layout .elora-pagination {
+  margin-top: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.admin-layout .elora-pagination-info {
+  font-size: 13px;
+  color: var(--adm-muted);
+  font-weight: 500;
+}
+
+.admin-layout .elora-pagination-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.admin-layout .elora-page-btn {
+  min-width: 34px;
+  height: 34px;
+  padding: 0 10px;
+  border-radius: 10px;
+  border: 1px solid var(--adm-border);
+  background: var(--adm-surface);
+  color: var(--adm-text-strong);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s ease;
+}
+
+.admin-layout .elora-page-btn:hover:not(:disabled):not(.active) {
+  border-color: var(--elora-gold);
+  background: var(--adm-surface-alt);
+}
+
+.admin-layout .elora-page-btn.active {
+  background: linear-gradient(135deg, #48240D 0%, #321707 100%);
+  color: #FFF8ED;
+  border-color: rgba(214, 160, 75, 0.45);
+}
+
+html[data-theme="dark"] .admin-layout .elora-page-btn.active {
+  background: linear-gradient(135deg, #EAC075 0%, #D6A04B 100%);
+  color: #241106;
+}
+
+.admin-layout .elora-page-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* =========================================================
+   MODALS ACROSS ALL ADMIN PAGES
+   ========================================================= */
+.admin-layout .service-details-modal,
+.admin-layout .delete-confirm-modal,
+.admin-layout .course-details-modal,
+.admin-layout .category-modal,
+.admin-layout .category-delete-modal,
+.admin-layout .appointment-modal,
+.admin-layout .student-details-modal,
+.admin-layout .student-delete-modal,
+.admin-layout .payment-modal {
+  background: var(--adm-surface) !important;
+  border: 1px solid var(--adm-border-strong) !important;
+  border-radius: 18px !important;
+  color: var(--adm-text) !important;
+  box-shadow: 0 24px 60px rgba(24, 10, 3, 0.28) !important;
+}
+
+html[data-theme="dark"] .admin-layout .service-modal-detail,
+html[data-theme="dark"] .admin-layout .student-profile-card,
+html[data-theme="dark"] .admin-layout .student-info-box,
+html[data-theme="dark"] .admin-layout .profile-info {
+  background: var(--adm-surface-alt) !important;
+  border-color: var(--adm-border) !important;
+}
+
+html[data-theme="dark"] .admin-layout .service-modal-value,
+html[data-theme="dark"] .admin-layout .service-modal-heading,
+html[data-theme="dark"] .admin-layout .payment-modal-header h3,
+html[data-theme="dark"] .admin-layout .payment-detail-row strong,
+html[data-theme="dark"] .admin-layout .category-delete-modal h3,
+html[data-theme="dark"] .admin-layout .student-info-box h4 {
+  color: var(--adm-text-strong) !important;
+}
+
+@media (max-width: 768px) {
+  .admin-layout .manage-services-page,
+  .admin-layout .manage-courses,
+  .admin-layout .category-page,
+  .admin-layout .manage-appointments,
+  .admin-layout .manage-users-page,
+  .admin-layout .manage-beauticians,
+  .admin-layout .manage-students,
+  .admin-layout .payment-page,
+  .admin-layout .admin-profile-page {
+    padding: 16px 14px 26px !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .admin-layout,
+  .admin-layout *,
+  .adm-fade-up {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
