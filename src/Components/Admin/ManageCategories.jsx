@@ -26,7 +26,7 @@ export default function ManageCategories() {
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
-  const pageSize = 8;
+  const pageSize = 5;
   const [updatingIds, setUpdatingIds] = useState([]);
 
   // Add category states
@@ -648,6 +648,7 @@ export default function ManageCategories() {
           currentPage={currentPage}
           onPageChange={setCurrentPage}
           label="categories"
+          alwaysShow
         />
       </div>
 

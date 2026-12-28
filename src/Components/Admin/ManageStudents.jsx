@@ -1,40 +1,36 @@
-import { useState, useEffect, useMemo, useRef } from "react";
+import { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import { Link } from "react-router-dom";
 import {
-  GraduationCap,
   Search,
   Eye,
   Pencil,
   Trash2,
-  ChevronLeft,
-  ChevronRight,
   Plus,
   Users,
   CheckCircle2,
-  Clock,
-  CreditCard,
-  X
+  XCircle,
+  X,
+  Sparkles
 } from "lucide-react";
 import {
   GetAllUsers,
+  GetAllEnrollments,
+  GetAllInstructors,
   AllCourse,
   GetAllPayments,
   ToggleUserStatus,
-  DeleteUser
+  ToggleEnrollmentStatus,
+  DeleteUser,
+  DeleteEnrollment
 } from "../../services/AdminService";
+import {
+  mergeAdminEnrollments,
+  notifyEnrollmentSync,
+  subscribeEnrollmentSync
+} from "../../utils/enrollmentSync";
+import Pagination from "../Common/Pagination";
 
-const ROWS_PER_PAGE = 8;
-
-const formatDate = (date) => {
-  if (!date) return "N/A";
-  const parsedDate = new Date(date);
-  if (Number.isNaN(parsedDate.getTime())) return "N/A";
-  return parsedDate.toLocaleDateString("en-IN", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric"
-  });
-};
+const ROWS_PER_PAGE = 5;
 
 const isWithinDateFilter = (dateString, filterKey) => {
   if (filterKey === "all") return true;
@@ -56,7 +52,8 @@ const isWithinDateFilter = (dateString, filterKey) => {
 };
 
 export default function ManageStudents() {
-  const [students, setStudents] = useState([]);
+  const [enrollmentsList, setEnrollmentsList] = useState([]);
+  const [allUsers, setAllUsers] = useState([]);
   const [coursesList, setCoursesList] = useState([]);
   const [trainersList, setTrainersList] = useState([]);
   const [paymentsList, setPaymentsList] = useState([]);
@@ -113,41 +110,40 @@ export default function ManageStudents() {
     };
   }, []);
 
-  // ================= GET ALL STUDENTS & RELATED ENROLLMENT DATA =================
+  // ================= GET ALL STUDENTS & ACADEMY ENROLLMENTS =================
 
-  const getStudents = async () => {
+  const getStudents = useCallback(async ({ silent = false } = {}) => {
     try {
-      setLoading(true);
-      setError("");
+      if (!silent) {
+        setLoading(true);
+        setError("");
+      }
 
-      const [userRes, courseRes, payRes] = await Promise.allSettled([
+      const [enrollRes, userRes, courseRes, payRes, instrRes] = await Promise.allSettled([
+        GetAllEnrollments({}),
         GetAllUsers(),
         AllCourse({}),
-        GetAllPayments()
+        GetAllPayments(),
+        GetAllInstructors()
       ]);
 
-      if (userRes.status === "fulfilled" && userRes.value?.data?.success) {
-        const allUsers = userRes.value.data.data || [];
+      const fetchedEnrollments =
+        enrollRes.status === "fulfilled" && enrollRes.value?.data?.success
+          ? enrollRes.value.data.data || []
+          : null;
 
-        const studentData = allUsers
-          .filter((item) => Number(item.userType) === 3)
-          .sort(
-            (a, b) =>
-              new Date(b.createdAt || 0).getTime() -
-              new Date(a.createdAt || 0).getTime()
-          )
-          .map((item) => ({
-            ...item,
-            course: item.course || "N/A",
-            enrollmentDate: formatDate(item.createdAt),
-            status: item.status === true || item.status === "true"
-          }));
+      if (fetchedEnrollments) {
+        setEnrollmentsList(fetchedEnrollments);
+      }
 
-        setStudents(studentData);
-        setTrainersList(allUsers.filter((item) => Number(item.userType) === 4));
-      } else if (userRes.status === "fulfilled") {
-        setError(userRes.value?.data?.message || "Students not found");
-      } else {
+      const fetchedUsers =
+        userRes.status === "fulfilled" && userRes.value?.data?.success
+          ? userRes.value.data.data || []
+          : null;
+
+      if (fetchedUsers) {
+        setAllUsers(fetchedUsers);
+      } else if (!silent && !fetchedEnrollments && payRes.status !== "fulfilled") {
         setError("Failed to load students");
       }
 
@@ -160,139 +156,180 @@ export default function ManageStudents() {
       if (payRes.status === "fulfilled" && payRes.value?.data?.status) {
         setPaymentsList(payRes.value.data.data || []);
       }
+
+      const trainerMap = new Map();
+      if (fetchedUsers) {
+        fetchedUsers
+          .filter((item) => Number(item.userType) === 4)
+          .forEach((t) => trainerMap.set(String(t._id), t));
+      }
+      if (instrRes.status === "fulfilled") {
+        const instrData =
+          instrRes.value?.data?.data || instrRes.value?.data?.result || [];
+        if (Array.isArray(instrData)) {
+          instrData.forEach((t) => {
+            if (t?._id) trainerMap.set(String(t._id), t);
+          });
+        }
+      }
+      if (trainerMap.size > 0) {
+        setTrainersList(Array.from(trainerMap.values()));
+      }
     } catch (err) {
       console.error("Get Students Error:", err);
-      setError(err.response?.data?.message || "Failed to load students");
+      if (!silent) {
+        setError(err.response?.data?.message || "Failed to load students");
+      }
     } finally {
-      setLoading(false);
+      if (!silent) {
+        setLoading(false);
+      }
     }
-  };
+  }, []);
 
   useEffect(() => {
     getStudents();
-  }, []);
+    return subscribeEnrollmentSync(() => {
+      getStudents({ silent: true });
+    }, 5000);
+  }, [getStudents]);
 
-  // ================= ENRICH ENROLLMENTS WITH COURSE / TRAINER / PAYMENT =================
+  // ================= MERGED ENROLLMENTS FROM MONGODB =================
 
-  const courseByNameMap = useMemo(() => {
-    const map = new Map();
-    coursesList.forEach((c) => {
-      if (c.courseName) {
-        map.set(c.courseName.trim().toLowerCase(), c);
-      }
-    });
-    return map;
-  }, [coursesList]);
+  const enrichedStudents = useMemo(
+    () =>
+      mergeAdminEnrollments({
+        enrollmentsList,
+        allUsers,
+        coursesList,
+        trainersList,
+        paymentsList
+      }),
+    [enrollmentsList, allUsers, coursesList, trainersList, paymentsList]
+  );
 
-  const enrichedStudents = useMemo(() => {
-    return students.map((student) => {
-      const courseName = (student.course || "").trim();
-      const matchedCourse =
-        courseName && courseName !== "N/A"
-          ? courseByNameMap.get(courseName.toLowerCase())
-          : null;
-
-      const matchedPayment = paymentsList.find((pay) => {
-        const payUserId = pay?.userId?._id || pay?.userId;
-        const payEnrollId = pay?.enrollmentId?._id || pay?.enrollmentId;
-        const payEmail =
-          pay?.userId?.email || pay?.enrollmentId?.email || pay?.email || "";
-        return (
-          (payUserId && payUserId === student._id) ||
-          (payEnrollId && payEnrollId === student._id) ||
-          (payEmail &&
-            student.email &&
-            payEmail.toLowerCase() === student.email.toLowerCase())
-        );
-      });
-
-      const matchedTrainerObj =
-        (typeof matchedCourse?.instructor === "object"
-          ? matchedCourse.instructor
-          : trainersList.find((t) => t._id === matchedCourse?.instructor)) ||
-        trainersList.find((t) => t.name === matchedCourse?.trainerName) ||
-        null;
-
-      const trainerName =
-        matchedTrainerObj?.name ||
-        matchedCourse?.instructorName ||
-        matchedCourse?.trainerName ||
-        "Elora Faculty";
-
-      const amountValue =
-        matchedPayment?.paidAmount ??
-        matchedPayment?.totalAmount ??
-        matchedCourse?.fee ??
-        null;
-
-      return {
-        ...student,
-        courseImage: matchedCourse?.image || "",
-        trainerName,
-        trainerImage: matchedTrainerObj?.profileImage || "",
-        amountValue,
-        paymentStatus: matchedPayment?.paymentStatus || null
-      };
-    });
-  }, [students, courseByNameMap, paymentsList, trainersList]);
+  const students = enrichedStudents;
 
   // ================= TOGGLE STATUS =================
 
-  const toggleStatus = async (id) => {
-    if (updatingIds.includes(id)) return;
+  const toggleStatus = async (studentRow) => {
+    const targetEnrollmentId = studentRow?.enrollmentId;
+    const targetUserId = studentRow?.userId;
+    if (!targetEnrollmentId && !targetUserId) {
+      showToast("No enrollment or user record found.", "error");
+      return;
+    }
 
-    const currentStudent = students.find((item) => item._id === id);
-    if (!currentStudent) return;
+    if (updatingIds.includes(studentRow._id)) return;
 
-    const previousStatus = currentStudent.status;
+    const previousStatus = Boolean(studentRow.status);
 
-    setStudents((previous) =>
-      previous.map((item) =>
-        item._id === id ? { ...item, status: !previousStatus } : item
-      )
-    );
-
-    setUpdatingIds((previous) => [...previous, id]);
-
-    try {
-      const response = await ToggleUserStatus({ _id: id });
-
-      if (!response.data?.success) {
-        throw new Error(response.data?.message || "Unable to update student status");
-      }
-
-      const updatedStudent = response.data.data;
-      const finalStatus =
-        updatedStudent?.status !== undefined
-          ? updatedStudent.status === true || updatedStudent.status === "true"
-          : !previousStatus;
-
-      setStudents((previous) =>
+    if (targetEnrollmentId) {
+      setEnrollmentsList((previous) =>
         previous.map((item) =>
-          item._id === id
-            ? { ...item, ...updatedStudent, status: finalStatus }
+          String(item._id) === String(targetEnrollmentId)
+            ? { ...item, status: previousStatus ? "Inactive" : "Enrolled" }
             : item
         )
       );
-
-      setSelectedStudent((previous) =>
-        previous?._id === id
-          ? { ...previous, ...updatedStudent, status: finalStatus }
-          : previous
+    } else if (targetUserId) {
+      setAllUsers((previous) =>
+        previous.map((item) =>
+          String(item._id) === String(targetUserId)
+            ? { ...item, status: !previousStatus }
+            : item
+        )
       );
+    }
 
+    setUpdatingIds((previous) => [...previous, studentRow._id]);
+
+    try {
+      if (targetEnrollmentId) {
+        const response = await ToggleEnrollmentStatus({ _id: targetEnrollmentId });
+
+        if (!response.data?.success) {
+          throw new Error(
+            response.data?.message || "Unable to update enrollment status"
+          );
+        }
+
+        const updatedEnrollment = response.data.data;
+        const nextStatusStr =
+          updatedEnrollment?.status || (previousStatus ? "Inactive" : "Enrolled");
+        const finalStatus =
+          nextStatusStr !== "Inactive" && nextStatusStr !== "Cancelled";
+
+        setEnrollmentsList((previous) =>
+          previous.map((item) =>
+            String(item._id) === String(targetEnrollmentId)
+              ? { ...item, status: nextStatusStr }
+              : item
+          )
+        );
+
+        setSelectedStudent((previous) =>
+          previous?._id === studentRow._id
+            ? { ...previous, status: finalStatus, statusLabel: nextStatusStr }
+            : previous
+        );
+      } else {
+        const response = await ToggleUserStatus({ _id: targetUserId });
+
+        if (!response.data?.success) {
+          throw new Error(
+            response.data?.message || "Unable to update student status"
+          );
+        }
+
+        const updatedStudent = response.data.data;
+        const finalStatus =
+          updatedStudent?.status !== undefined
+            ? updatedStudent.status === true || updatedStudent.status === "true"
+            : !previousStatus;
+
+        setAllUsers((previous) =>
+          previous.map((item) =>
+            String(item._id) === String(targetUserId)
+              ? { ...item, ...updatedStudent, status: finalStatus }
+              : item
+          )
+        );
+
+        setSelectedStudent((previous) =>
+          previous?._id === studentRow._id
+            ? { ...previous, ...updatedStudent, status: finalStatus }
+            : previous
+        );
+      }
+
+      notifyEnrollmentSync({ stage: "status_updated" });
       showToast("Student status updated successfully", "success");
     } catch (err) {
       console.error("Student Status Error:", err);
 
-      setStudents((previous) =>
-        previous.map((item) =>
-          item._id === id ? { ...item, status: previousStatus } : item
-        )
-      );
+      if (targetEnrollmentId) {
+        setEnrollmentsList((previous) =>
+          previous.map((item) =>
+            String(item._id) === String(targetEnrollmentId)
+              ? { ...item, status: previousStatus ? "Enrolled" : "Inactive" }
+              : item
+          )
+        );
+      } else if (targetUserId) {
+        setAllUsers((previous) =>
+          previous.map((item) =>
+            String(item._id) === String(targetUserId)
+              ? { ...item, status: previousStatus }
+              : item
+          )
+        );
+      }
 
       setSelectedStudent((previous) =>
-        previous?._id === id ? { ...previous, status: previousStatus } : previous
+        previous?._id === studentRow._id
+          ? { ...previous, status: previousStatus }
+          : previous
       );
 
       showToast(
@@ -302,7 +339,9 @@ export default function ManageStudents() {
         "error"
       );
     } finally {
-      setUpdatingIds((previous) => previous.filter((item) => item !== id));
+      setUpdatingIds((previous) =>
+        previous.filter((item) => item !== studentRow._id)
+      );
     }
   };
 
@@ -311,31 +350,47 @@ export default function ManageStudents() {
   const deleteStudent = async () => {
     if (!deleteTarget || deleting) return;
 
-    const id = deleteTarget._id;
+    const targetEnrollmentId = deleteTarget.enrollmentId;
+    const targetUserId = deleteTarget.userId;
+    if (!targetEnrollmentId && !targetUserId) {
+      showToast("No enrollment or user record found to delete.", "error");
+      setDeleteTarget(null);
+      return;
+    }
 
     try {
       setDeleting(true);
 
-      const response = await DeleteUser({ _id: id });
+      if (targetEnrollmentId) {
+        const response = await DeleteEnrollment({ _id: targetEnrollmentId });
 
-      if (!response.data?.success) {
-        throw new Error(response.data?.message || "Unable to delete student");
+        if (!response.data?.success) {
+          throw new Error(response.data?.message || "Unable to delete enrollment");
+        }
+
+        setEnrollmentsList((previous) =>
+          previous.filter((item) => String(item._id) !== String(targetEnrollmentId))
+        );
+      } else {
+        const response = await DeleteUser({ _id: targetUserId });
+
+        if (!response.data?.success) {
+          throw new Error(response.data?.message || "Unable to delete student");
+        }
+
+        setAllUsers((previous) =>
+          previous.filter((user) => String(user._id) !== String(targetUserId))
+        );
       }
 
-      setStudents((previous) =>
-        previous.filter((student) => student._id !== id)
-      );
-
-      if (selectedStudent?._id === id) {
+      if (selectedStudent?._id === deleteTarget._id) {
         setSelectedStudent(null);
       }
 
       setDeleteTarget(null);
+      notifyEnrollmentSync({ stage: "deleted" });
 
-      showToast(
-        response.data.message || "Student deleted successfully",
-        "success"
-      );
+      showToast("Enrollment deleted successfully", "success");
     } catch (err) {
       console.error("Student Delete Error:", err);
 
@@ -397,9 +452,8 @@ export default function ManageStudents() {
     return filteredStudents.slice(start, start + ROWS_PER_PAGE);
   }, [filteredStudents, safePage]);
 
-  const startEntry =
-    filteredStudents.length === 0 ? 0 : (safePage - 1) * ROWS_PER_PAGE + 1;
-  const endEntry = Math.min(safePage * ROWS_PER_PAGE, filteredStudents.length);
+  const activeStudentsCount = students.filter((item) => item.status).length;
+  const inactiveStudentsCount = students.length - activeStudentsCount;
 
   return (
     <>
@@ -1126,25 +1180,25 @@ export default function ManageStudents() {
         }
       `}</style>
 
-      <div className="manage-students adm-fade-up">
-        {/* HEADER */}
-        <div className="student-header">
+      <div className="manage-services-page">
+        {/* HEADER — IDENTICAL TO SERVICES PAGE */}
+        <div className="service-page-header">
           <div>
-            <h2 className="adm-serif">Enrollment Management</h2>
             <p>Manage Elora Beauty Academy students, enrollments, and records.</p>
+            <h2>Students</h2>
           </div>
 
-          <Link to="/admin/addstudent" className="student-add-btn">
+          <Link to="/admin/addstudent" className="service-add-btn">
             <Plus size={16} />
             <span>Add Student</span>
           </Link>
         </div>
 
-        {/* STATS */}
-        <div className="student-stats">
-          <div className="student-stat-card">
-            <div className="stat-icon-box">
-              <Users size={20} />
+        {/* STATISTICS CARDS — IDENTICAL TO SERVICES PAGE */}
+        <div className="service-stats">
+          <div className="service-stat-card elora-stat-row">
+            <div className="elora-stat-icon gold">
+              <Users size={22} />
             </div>
             <div>
               <h3>{students.length}</h3>
@@ -1152,306 +1206,256 @@ export default function ManageStudents() {
             </div>
           </div>
 
-          <div className="student-stat-card">
-            <div className="stat-icon-box">
-              <CheckCircle2 size={20} />
+          <div className="service-stat-card elora-stat-row">
+            <div className="elora-stat-icon green">
+              <CheckCircle2 size={22} />
             </div>
             <div>
-              <h3>{students.filter((item) => item.status).length}</h3>
+              <h3>{activeStudentsCount}</h3>
               <p>Accepted / Enrolled</p>
             </div>
           </div>
 
-          <div className="student-stat-card">
-            <div className="stat-icon-box">
-              <Clock size={20} />
+          <div className="service-stat-card elora-stat-row">
+            <div className="elora-stat-icon blush">
+              <XCircle size={22} />
             </div>
             <div>
-              <h3>{students.filter((item) => !item.status).length}</h3>
+              <h3>{inactiveStudentsCount}</h3>
               <p>Inactive Students</p>
             </div>
           </div>
-
-          <div className="student-stat-card">
-            <div className="stat-icon-box">
-              <CreditCard size={20} />
-            </div>
-            <div>
-              <h3>{paymentsList.length}</h3>
-              <p>Payment Records</p>
-            </div>
-          </div>
         </div>
 
-        {/* SEARCH, FILTERS & TABLE */}
-        <div className="enrollment-card">
-          <div className="student-filters">
-            <div className="filter-search-box">
-              <Search size={16} />
-              <input
-                type="text"
-                placeholder="Search by student name, email, course or trainer..."
-                value={search}
-                onChange={(e) => {
-                  setSearch(e.target.value);
-                  setCurrentPage(1);
-                }}
-              />
-            </div>
-
-            <select
-              value={selectedCourse}
+        {/* SEARCH AND FILTERS — IDENTICAL TO SERVICES BAR */}
+        <div className="service-filter-bar">
+          <div className="service-search-wrap">
+            <Search size={16} />
+            <input
+              type="text"
+              placeholder="Search by student name, email, course or trainer..."
+              value={search}
               onChange={(e) => {
-                setSelectedCourse(e.target.value);
+                setSearch(e.target.value);
                 setCurrentPage(1);
               }}
-              aria-label="Filter by course"
-            >
-              <option value="All">All Courses</option>
-              {courses.map((course) => (
-                <option key={course} value={course}>
-                  {course}
-                </option>
-              ))}
-            </select>
-
-            <select
-              value={dateFilter}
-              onChange={(e) => {
-                setDateFilter(e.target.value);
-                setCurrentPage(1);
-              }}
-              aria-label="Filter by date"
-            >
-              <option value="all">All Dates</option>
-              <option value="today">Today</option>
-              <option value="7days">Last 7 Days</option>
-              <option value="30days">Last 30 Days</option>
-            </select>
-
-            <select
-              value={statusFilter}
-              onChange={(e) => {
-                setStatusFilter(e.target.value);
-                setCurrentPage(1);
-              }}
-              aria-label="Filter by status"
-            >
-              <option value="All">All Status</option>
-              <option value="Active">Enrolled</option>
-              <option value="Inactive">Inactive</option>
-            </select>
+            />
           </div>
 
-          <div className="student-table-wrapper">
-            <table className="student-table">
-              <thead>
+          <select
+            value={selectedCourse}
+            onChange={(e) => {
+              setSelectedCourse(e.target.value);
+              setCurrentPage(1);
+            }}
+            aria-label="Filter by course"
+          >
+            <option value="All">All Courses</option>
+            {courses.map((course) => (
+              <option key={course} value={course}>
+                {course}
+              </option>
+            ))}
+          </select>
+
+          <select
+            value={dateFilter}
+            onChange={(e) => {
+              setDateFilter(e.target.value);
+              setCurrentPage(1);
+            }}
+            aria-label="Filter by date"
+          >
+            <option value="all">All Dates</option>
+            <option value="today">Today</option>
+            <option value="7days">Last 7 Days</option>
+            <option value="30days">Last 30 Days</option>
+          </select>
+
+          <select
+            value={statusFilter}
+            onChange={(e) => {
+              setStatusFilter(e.target.value);
+              setCurrentPage(1);
+            }}
+            aria-label="Filter by status"
+          >
+            <option value="All">All Status</option>
+            <option value="Active">Enrolled</option>
+            <option value="Inactive">Inactive</option>
+          </select>
+        </div>
+
+        {/* STUDENTS TABLE — IDENTICAL TO SERVICES TABLE */}
+        <div className="service-table-wrapper">
+          <table className="service-table" style={{ minWidth: "900px" }}>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Student</th>
+                <th>Course</th>
+                <th>Trainer</th>
+                <th>Enrollment Date</th>
+                <th>Status</th>
+                <th>Amount</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+
+            <tbody>
+              {loading ? (
                 <tr>
-                  <th>#</th>
-                  <th>Student</th>
-                  <th>Course</th>
-                  <th>Trainer</th>
-                  <th>Enrollment Date</th>
-                  <th>Status</th>
-                  <th>Amount</th>
-                  <th>Actions</th>
+                  <td colSpan="8" className="service-no-data">
+                    Loading enrollments...
+                  </td>
                 </tr>
-              </thead>
+              ) : error ? (
+                <tr>
+                  <td colSpan="8" className="service-no-data">
+                    {error}
+                  </td>
+                </tr>
+              ) : paginatedStudents.length > 0 ? (
+                paginatedStudents.map((student, index) => {
+                  const rowIndex = (safePage - 1) * ROWS_PER_PAGE + index + 1;
+                  const active = Boolean(student.status);
+                  const toneIdx = index % 4;
+                  return (
+                    <tr key={student._id}>
+                      <td>{rowIndex}</td>
 
-              <tbody>
-                {loading ? (
-                  <tr>
-                    <td colSpan="8" className="student-empty">
-                      Loading enrollments...
-                    </td>
-                  </tr>
-                ) : error ? (
-                  <tr>
-                    <td colSpan="8" className="student-empty">
-                      {error}
-                    </td>
-                  </tr>
-                ) : paginatedStudents.length > 0 ? (
-                  paginatedStudents.map((student, index) => {
-                    const rowIndex = (safePage - 1) * ROWS_PER_PAGE + index + 1;
-                    return (
-                      <tr key={student._id}>
-                        <td>{rowIndex}</td>
+                      <td>
+                        <button
+                          type="button"
+                          className="student-name-btn"
+                          onClick={() => setSelectedStudent(student)}
+                        >
+                          {student.profileImage ? (
+                            <img
+                              src={student.profileImage}
+                              alt={student.name || "Student"}
+                            />
+                          ) : (
+                            <span className="student-avatar-sm">
+                              {(student.name || "S").charAt(0).toUpperCase()}
+                            </span>
+                          )}
+                          <span className="student-name-meta">
+                            <strong>{student.name || "N/A"}</strong>
+                            <small>{student.email || "N/A"}</small>
+                          </span>
+                        </button>
+                      </td>
 
-                        <td>
+                      <td>
+                        <span className={`elora-cat-pill tone-${toneIdx}`}>
+                          <Sparkles size={12} />
+                          {student.course || "N/A"}
+                        </span>
+                      </td>
+
+                      <td>
+                        <div className="trainer-cell">
+                          {student.trainerImage ? (
+                            <img
+                              src={student.trainerImage}
+                              alt={student.trainerName}
+                              className="trainer-avatar-sm"
+                            />
+                          ) : (
+                            <span className="trainer-fallback-sm">
+                              {student.trainerName.charAt(0).toUpperCase()}
+                            </span>
+                          )}
+                          <span>{student.trainerName}</span>
+                        </div>
+                      </td>
+
+                      <td>{student.enrollmentDate}</td>
+
+                      <td>
+                        <div className="elora-status-group">
+                          <label className="service-toggle">
+                            <input
+                              type="checkbox"
+                              checked={active}
+                              disabled={updatingIds.includes(student._id)}
+                              onChange={() => toggleStatus(student)}
+                            />
+                            <span className="service-toggle-slider" />
+                          </label>
+                          <span
+                            className={`elora-active-pill ${
+                              active ? "is-on" : "is-off"
+                            }`}
+                          >
+                            <span className="elora-active-dot" />
+                            {active ? "Enrolled" : "Inactive"}
+                          </span>
+                        </div>
+                      </td>
+
+                      <td>
+                        {student.amountValue !== null &&
+                        student.amountValue !== undefined
+                          ? `₹${Number(student.amountValue).toLocaleString("en-IN")}`
+                          : "—"}
+                      </td>
+
+                      <td>
+                        <div className="service-actions">
                           <button
                             type="button"
-                            className="student-name-btn"
+                            className="service-action-btn service-view-btn"
+                            title="View Student Details"
+                            aria-label="View Student"
                             onClick={() => setSelectedStudent(student)}
                           >
-                            {student.profileImage ? (
-                              <img
-                                src={student.profileImage}
-                                alt={student.name || "Student"}
-                              />
-                            ) : (
-                              <span className="student-avatar-sm">
-                                {(student.name || "S").charAt(0).toUpperCase()}
-                              </span>
-                            )}
-                            <span className="student-name-meta">
-                              <strong>{student.name || "N/A"}</strong>
-                              <small>{student.email || "N/A"}</small>
-                            </span>
+                            <Eye size={15} />
                           </button>
-                        </td>
 
-                        <td>
-                          <div className="course-cell">
-                            {student.courseImage ? (
-                              <img
-                                src={student.courseImage}
-                                alt={student.course}
-                                className="course-thumb-sm"
-                              />
-                            ) : (
-                              <span className="course-thumb-fallback">
-                                <GraduationCap size={14} />
-                              </span>
-                            )}
-                            <span>{student.course}</span>
-                          </div>
-                        </td>
+                          <Link
+                            to={`/admin/editstudent/${student._id}`}
+                            className="service-action-btn service-edit-btn"
+                            title="Edit Student"
+                            aria-label="Edit Student"
+                          >
+                            <Pencil size={15} />
+                          </Link>
 
-                        <td>
-                          <div className="trainer-cell">
-                            {student.trainerImage ? (
-                              <img
-                                src={student.trainerImage}
-                                alt={student.trainerName}
-                                className="trainer-avatar-sm"
-                              />
-                            ) : (
-                              <span className="trainer-fallback-sm">
-                                {student.trainerName.charAt(0).toUpperCase()}
-                              </span>
-                            )}
-                            <span>{student.trainerName}</span>
-                          </div>
-                        </td>
-
-                        <td>{student.enrollmentDate}</td>
-
-                        <td>
-                          <div className="status-toggle-wrap">
-                            <label className="student-switch">
-                              <input
-                                type="checkbox"
-                                checked={student.status}
-                                disabled={updatingIds.includes(student._id)}
-                                onChange={() => toggleStatus(student._id)}
-                              />
-                              <span className="student-slider" />
-                            </label>
-                            <span
-                              className={`student-status-pill ${
-                                student.status ? "active" : "inactive"
-                              }`}
-                            >
-                              {student.status ? "Enrolled" : "Inactive"}
-                            </span>
-                          </div>
-                        </td>
-
-                        <td>
-                          {student.amountValue !== null &&
-                          student.amountValue !== undefined
-                            ? `₹${Number(student.amountValue).toLocaleString("en-IN")}`
-                            : "—"}
-                        </td>
-
-                        <td>
-                          <div className="student-actions">
-                            <button
-                              type="button"
-                              className="student-icon-btn student-view-btn"
-                              title="View Student Details"
-                              aria-label="View Student"
-                              onClick={() => setSelectedStudent(student)}
-                            >
-                              <Eye size={16} />
-                            </button>
-
-                            <Link
-                              to={`/admin/editstudent/${student._id}`}
-                              className="student-icon-btn student-edit-btn"
-                              title="Edit Student"
-                              aria-label="Edit Student"
-                            >
-                              <Pencil size={15} />
-                            </Link>
-
-                            <button
-                              type="button"
-                              className="student-icon-btn student-delete-btn"
-                              title="Delete Student"
-                              aria-label="Delete Student"
-                              onClick={() => setDeleteTarget(student)}
-                            >
-                              <Trash2 size={16} />
-                            </button>
-                          </div>
-                        </td>
-                      </tr>
-                    );
-                  })
-                ) : (
-                  <tr>
-                    <td colSpan="8" className="student-empty">
-                      No matching student enrollments found.
-                    </td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
-          </div>
-
-          <div className="student-pagination">
-            <span className="entries-info">
-              Showing {startEntry} to {endEntry} of {filteredStudents.length} entries
-            </span>
-
-            <div className="pagination-controls">
-              <button
-                type="button"
-                className="page-nav-btn"
-                disabled={safePage === 1}
-                onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-              >
-                <ChevronLeft size={14} /> Previous
-              </button>
-
-              {Array.from({ length: totalPages }, (_, i) => i + 1)
-                .slice(Math.max(0, safePage - 3), Math.min(totalPages, safePage + 2))
-                .map((pageNum) => (
-                  <button
-                    key={pageNum}
-                    type="button"
-                    className={`page-num-btn ${safePage === pageNum ? "active" : ""}`}
-                    onClick={() => setCurrentPage(pageNum)}
-                  >
-                    {pageNum}
-                  </button>
-                ))}
-
-              <button
-                type="button"
-                className="page-nav-btn"
-                disabled={safePage === totalPages}
-                onClick={() =>
-                  setCurrentPage((p) => Math.min(totalPages, p + 1))
-                }
-              >
-                Next <ChevronRight size={14} />
-              </button>
-            </div>
-          </div>
+                          <button
+                            type="button"
+                            className="service-action-btn service-delete-btn"
+                            title="Delete Student"
+                            aria-label="Delete Student"
+                            onClick={() => setDeleteTarget(student)}
+                          >
+                            <Trash2 size={15} />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })
+              ) : (
+                <tr>
+                  <td colSpan="8" className="service-no-data">
+                    No matching student enrollments found.
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
         </div>
+
+        <Pagination
+          totalItems={filteredStudents.length}
+          pageSize={ROWS_PER_PAGE}
+          currentPage={safePage}
+          onPageChange={setCurrentPage}
+          label="students"
+          alwaysShow
+        />
 
         {/* STUDENT DETAILS MODAL */}
         {selectedStudent && (
@@ -1539,7 +1543,7 @@ export default function ManageStudents() {
 
                 <div className="student-info-box">
                   <label>JOINED DATE</label>
-                  <h4>{formatDate(selectedStudent.createdAt)}</h4>
+                  <h4>{selectedStudent.enrollmentDate || "N/A"}</h4>
                 </div>
 
                 <div className="student-info-box">

@@ -506,7 +506,7 @@ export default function ContactUs() {
         }
 
         .bg-contact-shell {
-          max-width: 1120px;
+          max-width: 1360px;
         }
 
         .contact-lotus-svg {

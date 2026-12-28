@@ -389,7 +389,8 @@ const profileStyles = `
   }
 
   .profile-container {
-    max-width: 1050px;
+    width: min(94%, 1320px);
+    max-width: 1320px;
     margin: 0 auto;
     display: grid;
     grid-template-columns: 310px 1fr;

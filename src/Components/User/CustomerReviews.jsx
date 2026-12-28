@@ -194,7 +194,7 @@ export default function CustomerReviews() {
         }
 
         .elora-reviews-stage {
-          max-width: 820px;
+          max-width: 1040px;
           margin: 0 auto;
           display: flex;
           align-items: center;

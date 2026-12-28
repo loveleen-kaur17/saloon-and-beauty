@@ -204,10 +204,24 @@ export default function Home() {
     };
   }, []);
 
-  // Scroll reveal for homepage sections & cards
+  // Scroll reveal for homepage sections & cards (fast-scroll safe: never leaves sections blank)
   useEffect(() => {
-    const items = document.querySelectorAll(".home-reveal");
+    const items = Array.from(document.querySelectorAll(".home-reveal"));
     if (!items.length) return undefined;
+
+    const revealVisible = () => {
+      const limit = window.innerHeight + 180;
+      items.forEach((el) => {
+        if (!el.classList.contains("is-visible")) {
+          const rect = el.getBoundingClientRect();
+          if (rect.top <= limit) {
+            el.classList.add("is-visible");
+          }
+        }
+      });
+    };
+
+    revealVisible();
 
     const observer = new IntersectionObserver(
       (entries) => {
@@ -218,11 +232,15 @@ export default function Home() {
           }
         });
       },
-      { threshold: 0.08 }
+      { threshold: 0, rootMargin: "160px 0px 160px 0px" }
     );
 
     items.forEach((el) => observer.observe(el));
-    return () => observer.disconnect();
+    window.addEventListener("scroll", revealVisible, { passive: true });
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("scroll", revealVisible);
+    };
   }, [services.length, courses.length, trainers.length]);
 
   const getCategoryLabel = (cat) => {
@@ -1380,8 +1398,7 @@ export default function Home() {
 
         /* ACADEMY + TRAINERS LAYOUT */
         .elora-home-academy .up-container {
-          max-width: 1460px;
-          padding-inline: clamp(16px, 3vw, 40px);
+          max-width: 1540px;
         }
 
         .elora-academy-layout {
@@ -1787,12 +1804,8 @@ export default function Home() {
           padding-block: clamp(48px, 5.6vw, 80px);
         }
 
-        .elora-booking-cta-section .up-container {
-          max-width: 1380px;
-        }
-
         .elora-booking-cta-card {
-          max-width: 1260px;
+          width: 100%;
           margin: 0 auto;
           background: var(--up-coffee-grad);
           border-radius: 25px;

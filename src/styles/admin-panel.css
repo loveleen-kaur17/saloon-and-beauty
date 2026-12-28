@@ -101,12 +101,45 @@ html[data-theme="dark"] .admin-layout {
 }
 
 /* ---------------- GLOBAL SMOOTH SCROLL & BASE ---------------- */
+html {
+  min-height: 100%;
+  scroll-behavior: smooth;
+  scroll-padding-top: 90px;
+  overscroll-behavior-y: none;
+}
+
+html.lenis {
+  scroll-behavior: auto;
+}
+
 .admin-layout {
+  min-height: 100vh;
+  min-height: 100dvh;
   background: var(--adm-bg-gradient);
   color: var(--adm-text);
   font-family: "Plus Jakarta Sans", "Inter", system-ui, -apple-system, sans-serif;
   transition: background 0.35s ease, color 0.35s ease;
   scroll-behavior: smooth;
+  overscroll-behavior-y: none;
+}
+
+.admin-layout .edit-service-page,
+.admin-layout .edit-course-page,
+.admin-layout .edit-student-page,
+.admin-layout .edit-beautician-page {
+  scroll-behavior: smooth;
+}
+
+.admin-layout .edit-service-page input,
+.admin-layout .edit-service-page select,
+.admin-layout .edit-service-page textarea,
+.admin-layout .edit-course-page input,
+.admin-layout .edit-course-page select,
+.admin-layout .edit-course-page textarea,
+.admin-layout .edit-student-page input,
+.admin-layout .edit-student-page select,
+.admin-layout .edit-student-page textarea {
+  scroll-margin-top: 108px;
 }
 
 .admin-layout * {
@@ -168,8 +201,8 @@ html[data-theme="dark"] .admin-layout {
 .admin-layout .add-student-page {
   background: transparent !important;
   color: var(--adm-text) !important;
-  padding: 24px 28px 36px !important;
-  max-width: 1520px;
+  padding: 22px clamp(16px, 2vw, 28px) 34px !important;
+  max-width: 1680px;
   margin: 0 auto !important;
   min-height: auto !important;
   font-family: "Plus Jakarta Sans", "Inter", system-ui, sans-serif !important;
@@ -525,10 +558,16 @@ html[data-theme="dark"] .admin-layout .elora-stat-icon.blush {
   box-shadow: 0 0 0 3px rgba(214, 160, 75, 0.2);
 }
 
-.admin-layout .service-search-wrap input {
+.admin-layout .service-filter-bar .service-search-wrap input,
+.admin-layout .course-filter-bar .service-search-wrap input,
+.admin-layout .service-search-wrap input,
+.admin-layout .service-filter-bar .service-search-wrap input:focus,
+.admin-layout .course-filter-bar .service-search-wrap input:focus,
+.admin-layout .service-search-wrap input:focus {
   border: none !important;
   background: transparent !important;
   box-shadow: none !important;
+  border-radius: 0 !important;
   height: 100% !important;
   width: 100%;
   outline: none !important;
@@ -630,11 +669,11 @@ html[data-theme="dark"] .admin-layout .elora-stat-icon.blush {
   transition: border-color 0.25s ease, box-shadow 0.25s ease !important;
 }
 
-.admin-layout .service-filter-bar input,
-.admin-layout .course-filter-bar input,
-.admin-layout .course-filters input,
-.admin-layout .beautician-filters input,
-.admin-layout .student-filters input,
+.admin-layout .service-filter-bar > input,
+.admin-layout .course-filter-bar > input,
+.admin-layout .course-filters > input,
+.admin-layout .beautician-filters > input,
+.admin-layout .student-filters > input,
 .admin-layout .users-search,
 .admin-layout .appointment-search,
 .admin-layout .payment-toolbar input,
@@ -666,11 +705,11 @@ html[data-theme="dark"] .admin-layout .elora-stat-icon.blush {
   min-height: 92px;
 }
 
-.admin-layout .service-filter-bar input:focus,
+.admin-layout .service-filter-bar > input:focus,
 .admin-layout .service-filter-bar select:focus,
-.admin-layout .course-filter-bar input:focus,
+.admin-layout .course-filter-bar > input:focus,
 .admin-layout .course-filter-bar select:focus,
-.admin-layout .course-filters input:focus,
+.admin-layout .course-filters > input:focus,
 .admin-layout .course-filters select:focus,
 .admin-layout .beautician-filters input:focus,
 .admin-layout .beautician-filters select:focus,
@@ -1035,7 +1074,12 @@ html[data-theme="dark"] .admin-layout .student-delete-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  gap: 5px;
   transition: all 0.2s ease;
+}
+
+.admin-layout .elora-page-nav {
+  padding: 0 12px;
 }
 
 .admin-layout .elora-page-btn:hover:not(:disabled):not(.active) {

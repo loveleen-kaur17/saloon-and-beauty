@@ -198,6 +198,9 @@ export default function UserFooter() {
       <style>{`
         .elora-footer {
           position: relative;
+          margin-top: auto;
+          flex-shrink: 0;
+          width: 100%;
           background: var(--up-footer-bg);
           color: var(--up-footer-text);
           font-family: var(--font-sans);
@@ -219,9 +222,10 @@ export default function UserFooter() {
         .elora-footer-inner {
           position: relative;
           z-index: 1;
-          max-width: 1340px;
+          width: min(95%, 1540px);
+          max-width: 1540px;
           margin: 0 auto;
-          padding: 58px clamp(18px, 5vw, 56px) 24px;
+          padding: 58px clamp(14px, 1.8vw, 24px) 24px;
         }
 
         .elora-footer-grid {

@@ -19,6 +19,12 @@ export const setData = (data) => {
   localStorage.setItem("email", data.email || "");
   localStorage.setItem("userType", data.userType ?? "");
   localStorage.setItem("name", data.name || "");
+  if (data.userId) {
+    localStorage.setItem("userId", data.userId);
+  }
+  if (data.autoId) {
+    localStorage.setItem("autoId", data.autoId);
+  }
 
   window.dispatchEvent(new Event("authChanged"));
 };

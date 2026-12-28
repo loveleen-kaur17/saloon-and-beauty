@@ -1,6 +1,15 @@
-
 import { useEffect, useState } from "react";
+import {
+  CreditCard,
+  IndianRupee,
+  Clock,
+  RefreshCw,
+  Search,
+  Eye,
+  Sparkles
+} from "lucide-react";
 import { GetAllPayments } from "../../services/AdminService";
+import Pagination from "../Common/Pagination";
 
 export default function ManagePayments() {
   const [payments, setPayments] = useState([]);
@@ -10,6 +19,8 @@ export default function ManagePayments() {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("All");
   const [methodFilter, setMethodFilter] = useState("All");
+  const [currentPage, setCurrentPage] = useState(1);
+  const pageSize = 5;
   const [selectedPayment, setSelectedPayment] = useState(null);
 
   // FETCH REAL PAYMENTS FROM BACKEND
@@ -25,12 +36,12 @@ export default function ManagePayments() {
       } else {
         setError(res.data.message || "Unable to fetch payments");
       }
-    } catch (error) {
-      console.log("Get Payments Error:", error);
+    } catch (err) {
+      console.log("Get Payments Error:", err);
 
       setError(
-        error.response?.data?.message ||
-        "Something went wrong while fetching payments."
+        err.response?.data?.message ||
+          "Something went wrong while fetching payments."
       );
     } finally {
       setLoading(false);
@@ -45,7 +56,7 @@ export default function ManagePayments() {
     new Intl.NumberFormat("en-IN", {
       style: "currency",
       currency: "INR",
-      maximumFractionDigits: 0,
+      maximumFractionDigits: 0
     }).format(Number(amount) || 0);
 
   const formatDate = (date) => {
@@ -54,7 +65,7 @@ export default function ManagePayments() {
     return new Date(date).toLocaleDateString("en-IN", {
       day: "2-digit",
       month: "short",
-      year: "numeric",
+      year: "numeric"
     });
   };
 
@@ -79,15 +90,10 @@ export default function ManagePayments() {
     const item =
       course.courseName ||
       appointment.serviceName ||
-      (payment.paymentFor === "Appointment"
-        ? "Appointment"
-        : "Course");
+      (payment.paymentFor === "Appointment" ? "Appointment" : "Course");
 
     return {
-      id:
-        payment.razorpayPaymentId ||
-        payment.razorpayOrderId ||
-        payment._id,
+      id: payment.razorpayPaymentId || payment.razorpayOrderId || payment._id,
       student,
       email,
       item,
@@ -100,7 +106,7 @@ export default function ManagePayments() {
       type: payment.paymentType || "—",
       paymentFor: payment.paymentFor || "—",
       orderId: payment.razorpayOrderId || "—",
-      paymentId: payment.razorpayPaymentId || "—",
+      paymentId: payment.razorpayPaymentId || "—"
     };
   };
 
@@ -108,7 +114,7 @@ export default function ManagePayments() {
 
   // SEARCH AND FILTER
   const filteredPayments = paymentRows.filter((payment) => {
-    const searchValue = search.toLowerCase();
+    const searchValue = search.toLowerCase().trim();
 
     const matchesSearch =
       String(payment.id).toLowerCase().includes(searchValue) ||
@@ -125,11 +131,14 @@ export default function ManagePayments() {
     return matchesSearch && matchesStatus && matchesMethod;
   });
 
+  const paginatedPayments = filteredPayments.slice(
+    (currentPage - 1) * pageSize,
+    currentPage * pageSize
+  );
+
   // VERIFIED AMOUNT RECEIVED
   const totalPaid = payments
-    .filter((p) =>
-      ["Paid", "Partially Paid"].includes(p.paymentStatus)
-    )
+    .filter((p) => ["Paid", "Partially Paid"].includes(p.paymentStatus))
     .reduce((sum, p) => sum + Number(p.paidAmount || 0), 0);
 
   // OUTSTANDING AMOUNT
@@ -163,422 +172,316 @@ export default function ManagePayments() {
   return (
     <>
       <style>{`
-        .payment-page {
-          padding: 28px;
-          min-height: 100vh;
-          background: #faf7f2;
-          color: #49352b;
-          font-family: Arial, sans-serif;
-        }
-
-        .payment-heading {
-          display: flex;
-          justify-content: space-between;
-          align-items: center;
-          gap: 16px;
-          flex-wrap: wrap;
-          margin-bottom: 24px;
-        }
-
-        .payment-heading h2 {
-          margin: 0 0 8px;
-          font-family: Georgia, serif;
-          font-size: 29px;
-          color: #49352b;
-        }
-
-        .payment-heading p {
-          margin: 0;
-          color: #8b786b;
-          font-size: 14px;
-        }
-
-        .payment-stats {
-          display: grid;
-          grid-template-columns: repeat(3, minmax(0, 1fr));
-          gap: 18px;
-          margin-bottom: 24px;
-        }
-
-        .payment-stat {
-          padding: 22px;
-          background: #fff;
-          border: 1px solid #eee2d5;
-          border-radius: 13px;
-        }
-
-        .payment-stat span {
-          display: block;
-          font-size: 13px;
-          color: #8b786b;
-          margin-bottom: 12px;
-        }
-
-        .payment-stat h3 {
-          margin: 0;
-          font-size: 25px;
-          color: #76513b;
-        }
-
-        .payment-panel {
-          background: white;
-          border: 1px solid #eee2d5;
-          border-radius: 13px;
-          overflow: hidden;
-        }
-
-        .payment-toolbar {
-          padding: 20px;
-          display: flex;
-          gap: 12px;
-          flex-wrap: wrap;
-          border-bottom: 1px solid #f0e7dd;
-        }
-
-        .payment-toolbar input,
-        .payment-toolbar select {
-          padding: 11px 13px;
-          border: 1px solid #e5d8ca;
-          border-radius: 8px;
-          outline: none;
-          background: #fffdfa;
-          color: #49352b;
-          font-size: 13px;
-        }
-
-        .payment-search {
-          flex: 1;
-          min-width: 200px;
-        }
-
-        .payment-toolbar input:focus,
-        .payment-toolbar select:focus {
-          border-color: #b18a58;
-        }
-
-        .payment-table-wrap {
-          width: 100%;
-          overflow-x: auto;
-        }
-
-        .payment-table {
-          width: 100%;
-          min-width: 950px;
-          border-collapse: collapse;
-          text-align: left;
-        }
-
-        .payment-table th {
-          padding: 15px;
-          background: #fdfaf5;
-          color: #8b786b;
-          font-size: 12px;
-          text-transform: uppercase;
-          letter-spacing: .4px;
-          white-space: nowrap;
-        }
-
-        .payment-table td {
-          padding: 16px 15px;
-          border-top: 1px solid #f2ebe4;
-          font-size: 13px;
-          vertical-align: middle;
-        }
-
-        .payment-table tbody tr:hover {
-          background: #fffdfa;
-        }
-
-        .payment-id {
-          color: #76513b;
-          font-weight: 700;
+        .payment-id-cell {
+          font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+          font-size: 12.5px;
+          font-weight: 600;
+          color: var(--adm-text-strong);
         }
 
         .payment-person {
-          font-weight: 600;
-          color: #49352b;
+          display: block;
+          font-weight: 700;
+          color: var(--adm-text-strong);
         }
 
         .payment-email {
           display: block;
-          color: #9b897d;
-          font-size: 12px;
-          margin-top: 5px;
+          font-size: 11.8px;
+          color: var(--adm-muted);
+          margin-top: 2px;
+        }
+
+        .payment-type-sub {
+          font-size: 11.5px;
+          color: var(--adm-muted);
+          margin-top: 2px;
         }
 
         .payment-status {
-          display: inline-block;
-          padding: 6px 10px;
-          border-radius: 20px;
-          font-size: 11px;
+          display: inline-flex;
+          align-items: center;
+          gap: 5px;
+          padding: 4px 11px;
+          border-radius: 999px;
+          font-size: 11.8px;
           font-weight: 700;
           white-space: nowrap;
         }
 
         .payment-paid {
-          color: #24734c;
-          background: #e8f6ed;
-        }
-
-        .payment-pending {
-          color: #946200;
-          background: #fff4d5;
+          background: var(--adm-success-bg);
+          color: var(--adm-success-text);
         }
 
         .payment-partial {
-          color: #76513b;
-          background: #f3e9dc;
+          background: var(--adm-badge-bg);
+          color: var(--adm-badge-text);
+        }
+
+        .payment-pending {
+          background: var(--adm-warn-bg);
+          color: var(--adm-warn-text);
         }
 
         .payment-failed {
-          color: #b42318;
-          background: #ffebe8;
-        }
-
-        .payment-action {
-          padding: 7px 12px;
-          border-radius: 6px;
-          cursor: pointer;
-          font-size: 12px;
-          font-weight: 600;
-          background: white;
-          border: 1px solid #d9c4ab;
-          color: #76513b;
-        }
-
-        .payment-empty {
-          text-align: center;
-          padding: 40px 20px;
-          color: #8b786b;
-        }
-
-        .payment-error {
-          text-align: center;
-          padding: 30px 20px;
-          color: #b42318;
+          background: var(--adm-danger-bg);
+          color: var(--adm-danger-text);
         }
 
         .payment-retry {
-          margin-top: 12px;
-          padding: 10px 18px;
-          background: #76513b;
-          color: white;
+          margin-top: 10px;
+          height: 36px;
+          padding: 0 18px;
+          border-radius: 9px;
           border: none;
-          border-radius: 7px;
+          background: var(--adm-primary-btn);
+          color: var(--adm-primary-btn-text);
+          font-weight: 700;
           cursor: pointer;
-        }
-
-        .payment-footer {
-          padding: 16px 20px;
-          color: #8b786b;
-          font-size: 13px;
-          border-top: 1px solid #f0e7dd;
         }
 
         .payment-modal-backdrop {
           position: fixed;
           inset: 0;
-          z-index: 1000;
-          background: #21170f80;
+          z-index: 9999;
           display: flex;
-          justify-content: center;
           align-items: center;
-          padding: 18px;
+          justify-content: center;
+          padding: 16px;
+          background: rgba(24, 12, 5, 0.56);
+          backdrop-filter: blur(5px);
         }
 
         .payment-modal {
           width: 100%;
-          max-width: 470px;
-          max-height: 90vh;
+          max-width: 500px;
+          max-height: 88vh;
           overflow-y: auto;
-          padding: 25px;
-          background: white;
-          border-radius: 14px;
-          box-shadow: 0 15px 50px #0002;
+          padding: 24px;
+          background: var(--adm-surface);
+          border: 1px solid var(--adm-border-strong);
+          border-radius: 18px;
+          box-shadow: 0 24px 60px rgba(24, 10, 3, 0.3);
+          color: var(--adm-text);
+          animation: admFadeUp 0.25s ease both;
         }
 
         .payment-modal-header {
           display: flex;
           justify-content: space-between;
           align-items: center;
-          gap: 12px;
-          margin-bottom: 20px;
+          margin-bottom: 16px;
+          padding-bottom: 10px;
+          border-bottom: 1px solid var(--adm-border);
         }
 
         .payment-modal-header h3 {
           margin: 0;
-          font-family: Georgia, serif;
-          font-size: 23px;
+          font-size: 22px;
+          color: var(--adm-text-strong);
         }
 
         .payment-modal-close {
-          border: none;
-          background: #f7f0e8;
-          color: #49352b;
-          border-radius: 7px;
           width: 34px;
           height: 34px;
-          cursor: pointer;
+          border: 1px solid var(--adm-border);
+          border-radius: 50%;
+          background: var(--adm-surface-alt);
+          color: var(--adm-text-strong);
           font-size: 20px;
+          cursor: pointer;
         }
 
         .payment-detail-row {
           display: flex;
           justify-content: space-between;
-          gap: 15px;
-          padding: 13px 0;
-          border-bottom: 1px solid #f0e7dd;
-          font-size: 13px;
+          align-items: center;
+          gap: 14px;
+          padding: 10px 0;
+          border-bottom: 1px solid var(--adm-border);
+          font-size: 13.5px;
         }
 
         .payment-detail-row span:first-child {
-          color: #8b786b;
+          color: var(--adm-muted);
         }
 
         .payment-detail-row strong {
+          color: var(--adm-text-strong);
           text-align: right;
-          overflow-wrap: anywhere;
+          word-break: break-word;
         }
 
         .payment-modal-done {
+          margin-top: 18px;
           width: 100%;
-          margin-top: 20px;
-          padding: 12px;
-          background: #76513b;
-          color: white;
+          height: 40px;
           border: none;
-          border-radius: 8px;
+          border-radius: 10px;
+          background: var(--adm-primary-btn);
+          color: var(--adm-primary-btn-text);
+          font-weight: 700;
+          font-size: 13.5px;
           cursor: pointer;
-          font-weight: 600;
         }
 
-        @media (max-width: 800px) {
-          .payment-page {
-            padding: 17px;
-          }
-
-          .payment-stats {
-            grid-template-columns: 1fr;
-            gap: 12px;
-          }
-
-          .payment-stat {
-            padding: 17px;
-          }
-
-          .payment-stat h3 {
-            font-size: 22px;
-          }
+        .pay-spin {
+          animation: paySpin 0.8s linear infinite;
         }
 
-        @media (max-width: 480px) {
-          .payment-heading h2 {
-            font-size: 25px;
-          }
-
-          .payment-toolbar {
-            padding: 14px;
-          }
-
-          .payment-search {
-            min-width: 100%;
-          }
-
-          .payment-toolbar select {
-            flex: 1;
-            min-width: 120px;
-          }
+        @keyframes paySpin {
+          to { transform: rotate(360deg); }
         }
       `}</style>
 
-      <div className="payment-page">
-        <div className="payment-heading">
+      <div className="manage-services-page">
+        {/* HEADER — IDENTICAL TO SERVICES PAGE */}
+        <div className="service-page-header">
           <div>
-            <h2>Manage Payments</h2>
             <p>Track student course and appointment payments.</p>
+            <h2>Payments</h2>
           </div>
 
           <button
-            className="payment-action"
             type="button"
+            className="service-add-btn"
             onClick={loadPayments}
+            disabled={loading}
           >
-            Refresh Payments
+            <RefreshCw size={15} className={loading ? "pay-spin" : ""} />
+            <span>{loading ? "Refreshing..." : "Refresh Payments"}</span>
           </button>
         </div>
 
-        <div className="payment-stats">
-          <div className="payment-stat">
-            <span>Total Payments</span>
-            <h3>{payments.length}</h3>
+        {/* STATISTICS CARDS — IDENTICAL TO SERVICES PAGE */}
+        <div className="service-stats">
+          <div className="service-stat-card elora-stat-row">
+            <div className="elora-stat-icon gold">
+              <CreditCard size={22} />
+            </div>
+            <div>
+              <h3>{payments.length}</h3>
+              <p>Total Payments</p>
+            </div>
           </div>
 
-          <div className="payment-stat">
-            <span>Total Amount Received</span>
-            <h3>{formatAmount(totalPaid)}</h3>
+          <div className="service-stat-card elora-stat-row">
+            <div className="elora-stat-icon green">
+              <IndianRupee size={22} />
+            </div>
+            <div>
+              <h3>{formatAmount(totalPaid)}</h3>
+              <p>Total Amount Received</p>
+            </div>
           </div>
 
-          <div className="payment-stat">
-            <span>Outstanding Amount</span>
-            <h3>{formatAmount(pendingAmount)}</h3>
+          <div className="service-stat-card elora-stat-row">
+            <div className="elora-stat-icon blush">
+              <Clock size={22} />
+            </div>
+            <div>
+              <h3>{formatAmount(pendingAmount)}</h3>
+              <p>Outstanding Amount</p>
+            </div>
           </div>
         </div>
 
-        <div className="payment-panel">
-          <div className="payment-toolbar">
+        {/* SEARCH AND FILTERS — IDENTICAL TO SERVICES BAR */}
+        <div className="service-filter-bar">
+          <div className="service-search-wrap">
+            <Search size={16} />
             <input
-              className="payment-search"
               type="text"
               placeholder="Search ID, student or course..."
               value={search}
-              onChange={(e) => setSearch(e.target.value)}
+              onChange={(e) => {
+                setSearch(e.target.value);
+                setCurrentPage(1);
+              }}
             />
-
-            <select
-              value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value)}
-            >
-              <option value="All">All Statuses</option>
-              <option value="Paid">Paid</option>
-              <option value="Partially Paid">Partially Paid</option>
-              <option value="Pending">Pending</option>
-              <option value="Failed">Failed</option>
-            </select>
-
-            <select
-              value={methodFilter}
-              onChange={(e) => setMethodFilter(e.target.value)}
-            >
-              <option value="All">All Methods</option>
-              <option value="Razorpay">Razorpay</option>
-              <option value="UPI">UPI</option>
-              <option value="Card">Card</option>
-              <option value="Cash">Cash</option>
-              <option value="Bank Transfer">Bank Transfer</option>
-            </select>
           </div>
 
-          <div className="payment-table-wrap">
-            <table className="payment-table">
-              <thead>
-                <tr>
-                  <th>Payment ID</th>
-                  <th>Student</th>
-                  <th>Course / Service</th>
-                  <th>Paid Amount</th>
-                  <th>Method</th>
-                  <th>Date</th>
-                  <th>Status</th>
-                  <th>Actions</th>
-                </tr>
-              </thead>
+          <select
+            value={statusFilter}
+            onChange={(e) => {
+              setStatusFilter(e.target.value);
+              setCurrentPage(1);
+            }}
+            aria-label="Filter payments by status"
+          >
+            <option value="All">All Statuses</option>
+            <option value="Paid">Paid</option>
+            <option value="Partially Paid">Partially Paid</option>
+            <option value="Pending">Pending</option>
+            <option value="Failed">Failed</option>
+          </select>
 
-              <tbody>
-                {!loading &&
-                  !error &&
-                  filteredPayments.map((payment) => (
+          <select
+            value={methodFilter}
+            onChange={(e) => {
+              setMethodFilter(e.target.value);
+              setCurrentPage(1);
+            }}
+            aria-label="Filter payments by method"
+          >
+            <option value="All">All Methods</option>
+            <option value="Razorpay">Razorpay</option>
+            <option value="UPI">UPI</option>
+            <option value="Card">Card</option>
+            <option value="Cash">Cash</option>
+            <option value="Bank Transfer">Bank Transfer</option>
+          </select>
+        </div>
+
+        {/* PAYMENTS TABLE — IDENTICAL TO SERVICES TABLE */}
+        <div className="service-table-wrapper">
+          <table className="service-table" style={{ minWidth: "920px" }}>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Payment ID</th>
+                <th>Student</th>
+                <th>Course / Service</th>
+                <th>Paid Amount</th>
+                <th>Method</th>
+                <th>Date</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+
+            <tbody>
+              {loading ? (
+                <tr>
+                  <td colSpan="9" className="service-no-data">
+                    Loading payments...
+                  </td>
+                </tr>
+              ) : error ? (
+                <tr>
+                  <td colSpan="9" className="service-no-data">
+                    {error}
+                    <div>
+                      <button
+                        className="payment-retry"
+                        type="button"
+                        onClick={loadPayments}
+                      >
+                        Try Again
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              ) : paginatedPayments.length > 0 ? (
+                paginatedPayments.map((payment, index) => {
+                  const rowNum = (currentPage - 1) * pageSize + index + 1;
+                  const toneIdx = index % 4;
+                  return (
                     <tr key={payment.id}>
-                      <td className="payment-id">
+                      <td>{rowNum}</td>
+
+                      <td className="payment-id-cell">
                         {String(payment.id).slice(-12)}
                       </td>
 
@@ -586,20 +489,19 @@ export default function ManagePayments() {
                         <span className="payment-person">
                           {payment.student}
                         </span>
-                        <span className="payment-email">
-                          {payment.email}
+                        <span className="payment-email">{payment.email}</span>
+                      </td>
+
+                      <td>
+                        <span className={`elora-cat-pill tone-${toneIdx}`}>
+                          <Sparkles size={12} />
+                          {payment.item}
                         </span>
                       </td>
 
-                      <td>{payment.item}</td>
-
                       <td>
-                        <strong>
-                          {formatAmount(payment.amount)}
-                        </strong>
-                        <div style={{ color: "#9b897d", marginTop: 4 }}>
-                          {payment.type}
-                        </div>
+                        <strong>{formatAmount(payment.amount)}</strong>
+                        <div className="payment-type-sub">{payment.type}</div>
                       </td>
 
                       <td>{payment.method}</td>
@@ -616,52 +518,42 @@ export default function ManagePayments() {
                       </td>
 
                       <td>
-                        <button
-                          className="payment-action"
-                          type="button"
-                          onClick={() => setSelectedPayment(payment)}
-                        >
-                          View
-                        </button>
+                        <div className="service-actions">
+                          <button
+                            className="service-action-btn service-view-btn"
+                            type="button"
+                            title="View Payment Details"
+                            aria-label="View Payment Details"
+                            onClick={() => setSelectedPayment(payment)}
+                          >
+                            <Eye size={15} />
+                          </button>
+                        </div>
                       </td>
                     </tr>
-                  ))}
-              </tbody>
-            </table>
-
-            {loading && (
-              <div className="payment-empty">
-                Loading payments...
-              </div>
-            )}
-
-            {!loading && error && (
-              <div className="payment-error">
-                {error}
-                <br />
-                <button
-                  className="payment-retry"
-                  type="button"
-                  onClick={loadPayments}
-                >
-                  Try Again
-                </button>
-              </div>
-            )}
-
-            {!loading && !error && filteredPayments.length === 0 && (
-              <div className="payment-empty">
-                {payments.length === 0
-                  ? "No payments found yet."
-                  : "No payments match your search or filters."}
-              </div>
-            )}
-          </div>
-
-          <div className="payment-footer">
-            Showing {filteredPayments.length} of {payments.length} payments
-          </div>
+                  );
+                })
+              ) : (
+                <tr>
+                  <td colSpan="9" className="service-no-data">
+                    {payments.length === 0
+                      ? "No payments found yet."
+                      : "No payments match your search or filters."}
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
         </div>
+
+        <Pagination
+          totalItems={filteredPayments.length}
+          pageSize={pageSize}
+          currentPage={currentPage}
+          onPageChange={setCurrentPage}
+          label="payments"
+          alwaysShow
+        />
 
         {selectedPayment && (
           <div
@@ -673,11 +565,12 @@ export default function ManagePayments() {
               onClick={(e) => e.stopPropagation()}
             >
               <div className="payment-modal-header">
-                <h3>Payment Details</h3>
+                <h3 className="adm-serif">Payment Details</h3>
                 <button
                   className="payment-modal-close"
                   type="button"
                   onClick={() => setSelectedPayment(null)}
+                  aria-label="Close modal"
                 >
                   ×
                 </button>

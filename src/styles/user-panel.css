@@ -67,10 +67,25 @@ html[data-theme="dark"] {
   --up-footer-muted: #C2AB93;
 }
 
-/* Smooth anchor scrolling with sticky-header clearance */
+/* Smooth anchor scrolling with sticky-header clearance & continuous viewport canvas */
 html {
+  min-height: 100%;
+  background-color: var(--up-bg);
+  overscroll-behavior-y: none;
   scroll-behavior: smooth;
   scroll-padding-top: 118px;
+}
+
+html.lenis {
+  scroll-behavior: auto;
+}
+
+body,
+#root {
+  min-height: 100vh;
+  min-height: 100dvh;
+  background-color: var(--up-bg);
+  overscroll-behavior-y: none;
 }
 
 .elora-user-shell section[id],
@@ -80,6 +95,8 @@ html {
 
 .elora-user-shell {
   min-height: 100vh;
+  min-height: 100dvh;
+  width: 100%;
   display: flex;
   flex-direction: column;
   background-color: var(--up-bg);
@@ -87,20 +104,37 @@ html {
   font-family: var(--font-sans);
   font-size: 16px;
   line-height: 1.65;
+  overflow-x: clip;
   transition: background-color 0.35s ease, color 0.35s ease;
 }
 
 .elora-user-main {
   flex: 1 0 auto;
   width: 100%;
+  display: flex;
+  flex-direction: column;
+  background-color: var(--up-bg);
 }
 
-/* Shared Section Utilities */
-.up-container {
+.elora-user-main > * {
+  flex: 1 0 auto;
   width: 100%;
-  max-width: 1340px;
-  margin: 0 auto;
-  padding-inline: clamp(18px, 5vw, 56px);
+}
+
+/* Shared Section Utilities — Wide 95% responsive container up to 1540px */
+.up-container {
+  width: min(95%, 1540px);
+  max-width: 1540px;
+  margin-left: auto;
+  margin-right: auto;
+  padding-inline: clamp(14px, 1.8vw, 24px);
+}
+
+@media (max-width: 640px) {
+  .up-container {
+    width: 100%;
+    padding-inline: 16px;
+  }
 }
 
 .up-section {
@@ -154,8 +188,38 @@ html {
   margin: 0;
 }
 
-/* Shared Luxury Buttons */
+/* Route Entry & Luxury Micro-Animations */
+@keyframes eloraRouteEnter {
+  from {
+    opacity: 0.9;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.elora-route-stage {
+  animation: eloraRouteEnter 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Global scroll-in target (never starts hidden at opacity 0 so fast scroll never shows blank space) */
+.elora-anim-target {
+  transform: translateY(14px) scale(0.992);
+  opacity: 0.9;
+  transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.55s ease;
+}
+
+.elora-anim-target.elora-anim-in {
+  transform: translateY(0) scale(1);
+  opacity: 1;
+}
+
+/* Shared Luxury Buttons with Champagne Shimmer & Icon Glide */
 .up-btn {
+  position: relative;
+  overflow: hidden;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -171,6 +235,35 @@ html {
   border: 1px solid transparent;
   transition: var(--up-transition);
   white-space: nowrap;
+}
+
+.up-btn::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -85%;
+  width: 60%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255, 250, 240, 0.34), transparent);
+  transform: skewX(-20deg);
+  transition: left 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+
+.up-btn:hover::after {
+  left: 138%;
+}
+
+.up-btn svg {
+  transition: transform 0.28s ease;
+}
+
+.up-btn:hover svg {
+  transform: translateX(3px);
+}
+
+.up-btn:active {
+  transform: translateY(0) scale(0.985) !important;
 }
 
 .up-btn-primary {
@@ -242,7 +335,7 @@ html[data-theme="dark"] .up-btn-primary:hover {
   border: 1px solid var(--border);
   border-radius: 20px;
   box-shadow: var(--up-card-shadow);
-  transition: var(--up-transition);
+  transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.35s ease, box-shadow 0.38s ease;
   overflow: hidden;
 }
 
@@ -250,6 +343,14 @@ html[data-theme="dark"] .up-btn-primary:hover {
   transform: translateY(-6px);
   border-color: var(--gold);
   box-shadow: var(--up-card-shadow-hover);
+}
+
+.up-card img {
+  transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.up-card:hover img {
+  transform: scale(1.045);
 }
 
 /* Scroll Reveal Helper */
@@ -267,6 +368,17 @@ html[data-theme="dark"] .up-btn-primary:hover {
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
+  }
+
+  .elora-route-stage,
+  .elora-anim-target,
+  .up-btn::after,
+  .up-btn svg,
+  .up-card img {
+    animation: none !important;
+    transition: none !important;
+    transform: none !important;
+    opacity: 1 !important;
   }
 
   .up-reveal {

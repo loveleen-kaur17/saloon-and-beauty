@@ -32,6 +32,8 @@ export default function Login() {
           userType: Number(res.userType ?? user.userType),
           name: user.name || res.name || "",
           email: user.email || res.email || email,
+          userId: user._id || res._id || "",
+          autoId: user.autoId || res.autoId || "",
         };
 
         if (!loginData.token) {

@@ -98,6 +98,7 @@ export default function EloraVideoPlayer({
   poster,
   aspectRatio = "16 / 9",
   playOnHover = false,
+  loop = true,
 }) {
   const containerRef = useRef(null);
   const videoRef = useRef(null);
@@ -245,11 +246,13 @@ export default function EloraVideoPlayer({
         const entry = entries[0];
         if (!entry) return;
 
-        if (entry.isIntersecting && entry.intersectionRatio >= 0.4) {
+        if (entry.isIntersecting && entry.intersectionRatio >= 0.35) {
           if (!controller.isVisible) {
             controller.isVisible = true;
             visibleVideoControllers.add(controller);
-            if (!playOnHover) scheduleActiveVideoSync();
+            if (!playOnHover && document.visibilityState !== "hidden") {
+              scheduleActiveVideoSync();
+            }
           }
         } else if (!entry.isIntersecting || entry.intersectionRatio < 0.2) {
           if (controller.isVisible) {
@@ -264,13 +267,30 @@ export default function EloraVideoPlayer({
           }
         }
       },
-      { threshold: [0, 0.2, 0.4, 0.75] }
+      { threshold: [0, 0.2, 0.35, 0.75] }
     );
 
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "hidden") {
+        controller.pausePlayback();
+        if (activeVideoController === controller) {
+          activeVideoController = null;
+        }
+      } else if (
+        controller.isVisible &&
+        !controller.userPaused &&
+        !playOnHover
+      ) {
+        scheduleActiveVideoSync();
+      }
+    };
+
     observer.observe(container);
+    document.addEventListener("visibilitychange", handleVisibilityChange);
 
     return () => {
       observer.disconnect();
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
       visibleVideoControllers.delete(controller);
       if (activeVideoController === controller) {
         activeVideoController = null;
@@ -432,6 +452,7 @@ export default function EloraVideoPlayer({
               poster={poster}
               autoPlay={isAutoplayActive}
               muted={isMuted}
+              loop={loop}
               playsInline
               preload={isAutoplayActive ? "auto" : "metadata"}
               className="elora-vp-video"

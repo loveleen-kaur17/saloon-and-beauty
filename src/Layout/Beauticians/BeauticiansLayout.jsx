@@ -80,10 +80,11 @@ export default function BeauticianLayout() {
 
         .beautician-layout {
           min-height: 100vh;
+          min-height: 100dvh;
           width: 100%;
           display: flex;
           position: relative;
-          overflow-x: hidden;
+          overflow-x: clip;
         }
 
         .bp-sidebar-shell {

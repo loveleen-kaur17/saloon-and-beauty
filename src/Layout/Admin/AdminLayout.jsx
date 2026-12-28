@@ -1,13 +1,65 @@
-import { useEffect, useState } from "react";
-import { Outlet } from "react-router-dom";
+import { useEffect, useRef, useState } from "react";
+import { Outlet, useLocation } from "react-router-dom";
+import Lenis from "lenis";
+import "lenis/dist/lenis.css";
 import AdminHeader from "./AdminHeader";
 import AdminSidebar from "./AdminSidebar";
 import AdminFooter from "./AdminFooter";
 import "../../styles/admin-panel.css";
 
 export default function AdminLayout() {
+  const { pathname } = useLocation();
+  const lenisRef = useRef(null);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
+
+  // Smooth momentum scrolling across all Admin & Edit pages
+  useEffect(() => {
+    const prefersReduced =
+      typeof window !== "undefined" &&
+      window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
+    if (prefersReduced || typeof window === "undefined") return undefined;
+
+    const lenis = new Lenis({
+      autoRaf: true,
+      smoothWheel: true,
+      lerp: 0.12,
+      duration: 1.0,
+      wheelMultiplier: 0.95,
+      touchMultiplier: 1.0,
+      allowNestedScroll: true,
+      anchors: true,
+      prevent: (node) =>
+        Boolean(
+          node?.closest?.(
+            "textarea, select, [data-lenis-prevent], .admin-sidebar-wrapper, .modal, .student-modal-overlay, .service-modal-overlay"
+          )
+        ),
+    });
+
+    lenisRef.current = lenis;
+
+    return () => {
+      lenisRef.current = null;
+      lenis.destroy();
+    };
+  }, []);
+
+  // Scroll smoothly to top when switching Admin / Edit routes
+  useEffect(() => {
+    const prefersReduced =
+      typeof window !== "undefined" &&
+      window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
+
+    if (lenisRef.current) {
+      lenisRef.current.scrollTo(0, { immediate: Boolean(prefersReduced) });
+    } else if (typeof window !== "undefined" && window.scrollTo) {
+      window.scrollTo({
+        top: 0,
+        behavior: prefersReduced ? "auto" : "smooth",
+      });
+    }
+  }, [pathname]);
 
   useEffect(() => {
     const applyTheme = (themeValue) => {
@@ -128,7 +180,7 @@ export default function AdminLayout() {
           min-height: 100vh;
           width: 100%;
           position: relative;
-          overflow-x: hidden;
+          overflow-x: clip;
         }
 
         .admin-sidebar-wrapper {
@@ -139,6 +191,8 @@ export default function AdminLayout() {
           left: 0;
           bottom: 0;
           z-index: 1200;
+          transform: translateZ(0);
+          will-change: transform;
           transition: width 0.32s cubic-bezier(0.22, 1, 0.36, 1), transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
           box-shadow: 6px 0 30px rgba(22, 10, 4, 0.35);
           border-right: 1px solid rgba(214, 163, 84, 0.22);
@@ -162,6 +216,8 @@ export default function AdminLayout() {
           pointer-events: none;
           z-index: 0;
           overflow: hidden;
+          transform: translateZ(0);
+          will-change: transform;
         }
 
         .adm-wave-top {

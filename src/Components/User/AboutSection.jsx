@@ -4,7 +4,23 @@ import { ArrowRight, Flower2, Heart, ShieldCheck, Sparkles } from "lucide-react"
 
 export default function AboutSection() {
   useEffect(() => {
-    const items = document.querySelectorAll(".elora-about .about-reveal");
+    const items = Array.from(
+      document.querySelectorAll(".elora-about .about-reveal")
+    );
+    if (!items.length) return undefined;
+
+    const revealInView = () => {
+      const limit = window.innerHeight + 180;
+      items.forEach((el) => {
+        if (!el.classList.contains("is-visible")) {
+          if (el.getBoundingClientRect().top <= limit) {
+            el.classList.add("is-visible");
+          }
+        }
+      });
+    };
+
+    revealInView();
 
     const observer = new IntersectionObserver(
       (entries) => {
@@ -15,11 +31,15 @@ export default function AboutSection() {
           }
         });
       },
-      { threshold: 0.1 }
+      { threshold: 0, rootMargin: "160px 0px 160px 0px" }
     );
 
     items.forEach((item) => observer.observe(item));
-    return () => observer.disconnect();
+    window.addEventListener("scroll", revealInView, { passive: true });
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("scroll", revealInView);
+    };
   }, []);
 
   return (

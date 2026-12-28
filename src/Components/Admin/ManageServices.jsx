@@ -25,7 +25,7 @@ export default function ManageServices() {
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("All");
   const [currentPage, setCurrentPage] = useState(1);
-  const pageSize = 8;
+  const pageSize = 5;
   const [loading, setLoading] = useState(false);
   const [updatingId, setUpdatingId] = useState(null);
   const [selectedService, setSelectedService] = useState(null);
@@ -342,7 +342,7 @@ export default function ManageServices() {
           margin-bottom: 20px;
         }
 
-        .service-filter-bar input,
+        .service-filter-bar > input,
         .service-filter-bar select {
           height: 45px;
           padding: 0 14px;
@@ -355,7 +355,7 @@ export default function ManageServices() {
           box-sizing: border-box;
         }
 
-        .service-filter-bar input {
+        .service-filter-bar > input {
           flex: 1;
           min-width: 0;
         }
@@ -365,7 +365,7 @@ export default function ManageServices() {
           cursor: pointer;
         }
 
-        .service-filter-bar input:focus,
+        .service-filter-bar > input:focus,
         .service-filter-bar select:focus {
           border-color: #6b4f3a;
         }
@@ -1143,6 +1143,7 @@ export default function ManageServices() {
           currentPage={currentPage}
           onPageChange={setCurrentPage}
           label="services"
+          alwaysShow
         />
 
         {/* SERVICE DETAILS MODAL */}

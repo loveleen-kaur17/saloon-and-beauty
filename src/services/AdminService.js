@@ -30,6 +30,14 @@ import {
   CREATE_PAYMENT_ORDER,
   VERIFY_PAYMENT,
   ENROLLMENT_ADD,
+  ENROLLMENT_MY,
+  ENROLLMENTS_ALL,
+  ENROLLMENT_SINGLE,
+  ENROLLMENT_UPDATE,
+  ENROLLMENT_TOGGLE_STATUS,
+  ENROLLMENT_DELETE,
+  STUDENT_ENROLLMENTS,
+  STUDENT_BASE_URL,
   BASE_URL,
   GET_ALL_PAYMENTS,
 } from "../endpoints";
@@ -241,10 +249,61 @@ export function AddBeautician(data) {
 // ================= ENROLLMENT APIs =================
 
 export function AddEnrollment(data) {
+  const token = localStorage.getItem("token");
   return axios.post(
     CUSTOMER_BASE_URL + ENROLLMENT_ADD,
-    data
+    data,
+    token ? getToken() : undefined
   );
+}
+
+export function GetAllEnrollments(data = {}) {
+  return axios.post(
+    ADMIN_BASE_URL + ENROLLMENTS_ALL,
+    data,
+    getToken()
+  );
+}
+
+export function GetSingleEnrollment(data) {
+  return axios.post(
+    ADMIN_BASE_URL + ENROLLMENT_SINGLE,
+    data,
+    getToken()
+  );
+}
+
+export function UpdateEnrollment(data) {
+  return axios.post(
+    ADMIN_BASE_URL + ENROLLMENT_UPDATE,
+    data,
+    getToken()
+  );
+}
+
+export function ToggleEnrollmentStatus(data) {
+  return axios.post(
+    ADMIN_BASE_URL + ENROLLMENT_TOGGLE_STATUS,
+    data,
+    getToken()
+  );
+}
+
+export function DeleteEnrollment(data) {
+  return axios.post(
+    ADMIN_BASE_URL + ENROLLMENT_DELETE,
+    data,
+    getToken()
+  );
+}
+
+export function GetMyEnrollments() {
+  const userType = Number(localStorage.getItem("userType"));
+  const url =
+    userType === 3
+      ? STUDENT_BASE_URL + STUDENT_ENROLLMENTS
+      : CUSTOMER_BASE_URL + ENROLLMENT_MY;
+  return axios.get(url, getToken());
 }
 
 // ================= PAYMENT APIs =================

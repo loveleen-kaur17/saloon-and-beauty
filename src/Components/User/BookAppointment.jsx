@@ -1572,7 +1572,7 @@ const remainingAmount = servicePrice - payableAmount;
         }
 
         .booking-container {
-          max-width: 1420px;
+          max-width: 1540px;
         }
 
         .booking-lotus-svg {

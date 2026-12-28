@@ -138,7 +138,7 @@ html[data-theme="dark"] .beautician-layout {
 .beautician-layout .me-page,
 .beautician-layout .mp-page {
   color: var(--bp-text) !important;
-  max-width: 1480px;
+  max-width: 1640px;
   margin: 0 auto;
   animation: bpFadeUp 0.42s ease both;
 }

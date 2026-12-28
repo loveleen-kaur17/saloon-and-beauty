@@ -72,6 +72,13 @@ export const DASHBOARD = "/dashboard";
 // ================= ENROLLMENT =================
 
 export const ENROLLMENT_ADD = "/enrollment/add";
+export const ENROLLMENT_MY = "/enrollment/my";
+export const ENROLLMENTS_ALL = "/enrollment/all";
+export const ENROLLMENT_SINGLE = "/enrollment/single";
+export const ENROLLMENT_UPDATE = "/enrollment/update";
+export const ENROLLMENT_TOGGLE_STATUS = "/enrollment/toggle-status";
+export const ENROLLMENT_DELETE = "/enrollment/delete";
+export const STUDENT_ENROLLMENTS = "/enrollments";
 
 // ================= PAYMENT =================
 

@@ -2,15 +2,22 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
   ArrowRight,
+  Award,
+  BookOpen,
+  Calendar,
   ChevronDown,
+  GraduationCap,
   LogOut,
   Mail,
   MapPin,
   Menu,
   Moon,
   Phone,
+  Scissors,
+  Sparkles,
   Sun,
   User,
+  Users,
   X,
 } from "lucide-react";
 
@@ -29,7 +36,7 @@ const InstagramIcon = ({ size = 14 }) => (
 );
 
 import { getmyprofile } from "../../services/AuthService";
-import { AllCourse, AllServices } from "../../services/AdminService";
+import { AllServices } from "../../services/AdminService";
 
 export default function UserHeader() {
   const navigate = useNavigate();
@@ -44,7 +51,6 @@ export default function UserHeader() {
   const [scrolled, setScrolled] = useState(false);
 
   const [navServices, setNavServices] = useState([]);
-  const [navCourses, setNavCourses] = useState([]);
 
   // LIGHT / DARK THEME (preserves existing localStorage & CustomEvent mechanism)
   const [theme, setTheme] = useState(
@@ -122,37 +128,20 @@ export default function UserHeader() {
     };
   }, [isLoggedIn, location.pathname]);
 
-  // FETCH REAL SERVICES & COURSES FOR DROPDOWNS
+  // FETCH REAL SERVICES FOR SERVICES DROPDOWN
   useEffect(() => {
     let mounted = true;
 
     const loadDropdownData = async () => {
       try {
-        const [srvRes, crsRes] = await Promise.allSettled([
-          AllServices(),
-          AllCourse({}),
-        ]);
-
+        const srvRes = await AllServices();
         if (!mounted) return;
 
-        if (
-          srvRes.status === "fulfilled" &&
-          (srvRes.value?.data?.success || srvRes.value?.data?.status)
-        ) {
-          const list = Array.isArray(srvRes.value.data.data)
-            ? srvRes.value.data.data.filter((s) => s.isDelete !== true)
+        if (srvRes?.data?.success || srvRes?.data?.status) {
+          const list = Array.isArray(srvRes.data.data)
+            ? srvRes.data.data.filter((s) => s.isDelete !== true)
             : [];
           setNavServices(list);
-        }
-
-        if (
-          crsRes.status === "fulfilled" &&
-          (crsRes.value?.data?.success || crsRes.value?.data?.status)
-        ) {
-          const list = Array.isArray(crsRes.value.data.data)
-            ? crsRes.value.data.data.filter((c) => c.isDelete !== true)
-            : [];
-          setNavCourses(list);
         }
       } catch (err) {
         console.log("Nav dropdown fetch error:", err);
@@ -251,10 +240,17 @@ export default function UserHeader() {
 
   const isAcademyActive =
     location.pathname === "/beauty" ||
+    location.pathname === "/courses" ||
+    location.pathname === "/trainers" ||
+    location.pathname === "/student-showcase" ||
     location.pathname.startsWith("/coursedetails") ||
     location.pathname.startsWith("/enrollstudent");
 
-  const isAcademyPage = location.pathname === "/beauty";
+  const isAcademyPage =
+    location.pathname === "/beauty" ||
+    location.pathname === "/courses" ||
+    location.pathname === "/trainers" ||
+    location.pathname === "/student-showcase";
 
   return (
     <>
@@ -357,27 +353,55 @@ export default function UserHeader() {
                   <ChevronDown size={15} className="elora-chevron" />
                 </button>
 
-                <div className="elora-dropdown-menu">
+                <div className="elora-dropdown-menu elora-academy-dropdown elora-services-dropdown">
                   <Link
                     to="/services"
-                    className="elora-dropdown-featured"
+                    className="elora-acad-menu-header"
                     onClick={closeMenu}
                   >
-                    <strong>All Salon Services</strong>
-                    <span>Browse our full treatment collection</span>
+                    <span className="elora-acad-cap-badge" aria-hidden="true">
+                      <Scissors size={19} />
+                    </span>
+                    <div>
+                      <strong>All Salon Services</strong>
+                      <span>Browse our full treatment collection</span>
+                    </div>
                   </Link>
 
+                  <div className="elora-acad-divider" aria-hidden="true">
+                    <span />
+                    <Sparkles size={11} />
+                    <span />
+                  </div>
+
                   {navServices.length > 0 && (
-                    <div className="elora-dropdown-list">
+                    <div className="elora-acad-menu-items elora-srv-scroll-items">
                       {navServices.slice(0, 6).map((srv) => (
                         <Link
                           key={srv._id}
                           to={`/servicedetail/${srv._id}`}
+                          className="elora-acad-item elora-srv-item"
                           onClick={closeMenu}
                         >
-                          <span>{srv.serviceName}</span>
+                          <span className="elora-acad-item-icon elora-srv-item-icon">
+                            {srv.image ? (
+                              <img
+                                src={srv.image}
+                                alt=""
+                                className="elora-srv-thumb"
+                              />
+                            ) : (
+                              <Sparkles size={15} />
+                            )}
+                          </span>
+                          <div className="elora-acad-item-copy">
+                            <strong>{srv.serviceName}</strong>
+                            {srv.duration && <small>{srv.duration}</small>}
+                          </div>
                           {srv.price != null && srv.price !== "" && (
-                            <small>₹{srv.price}</small>
+                            <span className="elora-srv-price-pill">
+                              ₹{Number(srv.price).toLocaleString("en-IN")}
+                            </span>
                           )}
                         </Link>
                       ))}
@@ -386,10 +410,12 @@ export default function UserHeader() {
 
                   <Link
                     to="/bookappointment"
-                    className="elora-dropdown-footer-link"
+                    className="elora-acad-cta-btn"
                     onClick={closeMenu}
                   >
-                    Book an Appointment <ArrowRight size={14} />
+                    <Calendar size={15} />
+                    <span>Book an Appointment</span>
+                    <ArrowRight size={15} />
                   </Link>
                 </div>
               </div>
@@ -415,37 +441,82 @@ export default function UserHeader() {
                   <ChevronDown size={15} className="elora-chevron" />
                 </button>
 
-                <div className="elora-dropdown-menu">
+                <div className="elora-dropdown-menu elora-academy-dropdown">
                   <Link
                     to="/beauty"
-                    className="elora-dropdown-featured"
+                    className="elora-acad-menu-header"
                     onClick={closeMenu}
                   >
-                    <strong>Elora Beauty Academy</strong>
-                    <span>Professional training &amp; certification</span>
+                    <span className="elora-acad-cap-badge" aria-hidden="true">
+                      <GraduationCap size={20} />
+                    </span>
+                    <div>
+                      <strong>Elora Beauty Academy</strong>
+                      <span>Professional training &amp; certification</span>
+                    </div>
                   </Link>
 
-                  <div className="elora-dropdown-list">
-                    <Link to="/beauty#courses" onClick={closeMenu}>
-                      <span>Explore All Courses</span>
-                    </Link>
-                    <Link to="/beauty#experts" onClick={closeMenu}>
-                      <span>Our Expert Trainers</span>
-                    </Link>
-                    <Link to="/beauty#student-gallery" onClick={closeMenu}>
-                      <span>Student Showcase</span>
-                    </Link>
-                    {navCourses.slice(0, 4).map((crs) => (
-                      <Link
-                        key={crs._id}
-                        to={`/coursedetails/${crs._id}`}
-                        onClick={closeMenu}
-                      >
-                        <span>{crs.courseName}</span>
-                        {crs.duration && <small>{crs.duration}</small>}
-                      </Link>
-                    ))}
+                  <div className="elora-acad-divider" aria-hidden="true">
+                    <span />
+                    <Sparkles size={11} />
+                    <span />
                   </div>
+
+                  <div className="elora-acad-menu-items">
+                    <Link
+                      to="/courses"
+                      className="elora-acad-item"
+                      onClick={closeMenu}
+                    >
+                      <span className="elora-acad-item-icon">
+                        <BookOpen size={17} />
+                      </span>
+                      <div className="elora-acad-item-copy">
+                        <strong>Courses</strong>
+                        <small>Certified beauty academy programs</small>
+                      </div>
+                      <ArrowRight size={14} className="elora-acad-item-arrow" />
+                    </Link>
+
+                    <Link
+                      to="/trainers"
+                      className="elora-acad-item"
+                      onClick={closeMenu}
+                    >
+                      <span className="elora-acad-item-icon">
+                        <Users size={17} />
+                      </span>
+                      <div className="elora-acad-item-copy">
+                        <strong>Expert Trainers</strong>
+                        <small>Learn from certified beauty mentors</small>
+                      </div>
+                      <ArrowRight size={14} className="elora-acad-item-arrow" />
+                    </Link>
+
+                    <Link
+                      to="/student-showcase"
+                      className="elora-acad-item"
+                      onClick={closeMenu}
+                    >
+                      <span className="elora-acad-item-icon">
+                        <Award size={17} />
+                      </span>
+                      <div className="elora-acad-item-copy">
+                        <strong>Student Showcase</strong>
+                        <small>Explore portfolios &amp; reels</small>
+                      </div>
+                      <ArrowRight size={14} className="elora-acad-item-arrow" />
+                    </Link>
+                  </div>
+
+                  <Link
+                    to="/courses"
+                    className="elora-acad-cta-btn"
+                    onClick={closeMenu}
+                  >
+                    <span>View All Courses</span>
+                    <ArrowRight size={15} />
+                  </Link>
                 </div>
               </div>
 
@@ -665,23 +736,20 @@ export default function UserHeader() {
                 {mobileDropdown === "academy" && (
                   <div className="elora-mobile-sublinks">
                     <Link to="/beauty" onClick={closeMenu}>
-                      Academy Overview
+                      Elora Beauty Academy
                     </Link>
-                    <Link to="/beauty#courses" onClick={closeMenu}>
-                      Explore Courses
+                    <Link to="/courses" onClick={closeMenu}>
+                      Courses
                     </Link>
-                    <Link to="/beauty#experts" onClick={closeMenu}>
-                      Our Trainers
+                    <Link to="/trainers" onClick={closeMenu}>
+                      Expert Trainers
                     </Link>
-                    {navCourses.slice(0, 4).map((crs) => (
-                      <Link
-                        key={crs._id}
-                        to={`/coursedetails/${crs._id}`}
-                        onClick={closeMenu}
-                      >
-                        {crs.courseName}
-                      </Link>
-                    ))}
+                    <Link to="/student-showcase" onClick={closeMenu}>
+                      Student Showcase
+                    </Link>
+                    <Link to="/courses" onClick={closeMenu}>
+                      View All Courses →
+                    </Link>
                   </div>
                 )}
               </div>
@@ -762,6 +830,10 @@ export default function UserHeader() {
           top: 0;
           z-index: 1050;
           width: 100%;
+          background-color: var(--up-bg);
+          transform: translateZ(0);
+          backface-visibility: hidden;
+          will-change: transform;
         }
 
         /* TOP BAR */
@@ -779,9 +851,10 @@ export default function UserHeader() {
         }
 
         .elora-topbar-inner {
-          max-width: 1340px;
+          width: min(95%, 1540px);
+          max-width: 1540px;
           margin: 0 auto;
-          padding: 7px clamp(16px, 4vw, 48px);
+          padding: 7px clamp(14px, 1.8vw, 24px);
           display: flex;
           align-items: center;
           justify-content: space-between;
@@ -869,9 +942,10 @@ export default function UserHeader() {
         }
 
         .elora-main-header {
-          max-width: 1340px;
+          width: min(95%, 1540px);
+          max-width: 1540px;
           margin: 0 auto;
-          padding: 10px clamp(16px, 4vw, 48px);
+          padding: 10px clamp(14px, 1.8vw, 24px);
           display: flex;
           align-items: center;
           justify-content: space-between;
@@ -933,15 +1007,36 @@ export default function UserHeader() {
           transition: all 0.3s ease;
         }
 
+        .elora-nav-link::after {
+          content: "";
+          position: absolute;
+          left: 16px;
+          right: 16px;
+          bottom: 5px;
+          height: 1.5px;
+          background: linear-gradient(90deg, transparent, #D6A354, transparent);
+          transform: scaleX(0);
+          transform-origin: center;
+          transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
         .elora-nav-link:hover {
           color: var(--primary);
           background: rgba(214, 163, 84, 0.12);
+        }
+
+        .elora-nav-link:hover::after {
+          transform: scaleX(1);
         }
 
         .elora-nav-link.active {
           background: linear-gradient(135deg, #C7893B 0%, #9E6222 100%);
           color: #FFFDF9;
           box-shadow: 0 6px 16px rgba(184, 121, 50, 0.28);
+        }
+
+        .elora-nav-link.active::after {
+          display: none;
         }
 
         /* ACADEMY ROUTE GLASS NAVBAR & UNDERLINE ANIMATION */
@@ -1132,6 +1227,285 @@ export default function UserHeader() {
           color: var(--brown);
         }
 
+        /* PREMIUM BEAUTY ACADEMY DROPDOWN CARD */
+        .elora-dropdown-menu.elora-academy-dropdown {
+          min-width: 344px;
+          width: min(364px, calc(100vw - 24px));
+          padding: 14px;
+          border-radius: 22px;
+          background: rgba(255, 248, 238, 0.96);
+          backdrop-filter: blur(18px);
+          -webkit-backdrop-filter: blur(18px);
+          border: 1.5px solid rgba(201, 149, 78, 0.45);
+          box-shadow: 0 22px 52px rgba(53, 32, 20, 0.16), 0 0 0 1px rgba(255, 255, 255, 0.65) inset;
+          transform: translateX(-50%) translateY(10px) scale(0.98);
+          transition: opacity 0.28s cubic-bezier(0.22, 1, 0.36, 1), transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.28s ease;
+        }
+
+        .elora-dropdown.open .elora-dropdown-menu.elora-academy-dropdown {
+          transform: translateX(-50%) translateY(0) scale(1);
+        }
+
+        html[data-theme="dark"] .elora-dropdown-menu.elora-academy-dropdown {
+          background: rgba(24, 14, 9, 0.96);
+          border-color: rgba(213, 164, 92, 0.48);
+          box-shadow: 0 24px 56px rgba(0, 0, 0, 0.62), 0 0 24px rgba(213, 164, 92, 0.14);
+        }
+
+        .elora-acad-menu-header {
+          display: flex;
+          align-items: center;
+          gap: 12px;
+          padding: 13px 15px;
+          border-radius: 15px;
+          background: linear-gradient(135deg, #F6E5CE 0%, #EED4B0 100%);
+          border: 1px solid rgba(201, 149, 78, 0.35);
+          text-decoration: none;
+          transition: transform 0.25s ease, box-shadow 0.25s ease;
+        }
+
+        .elora-acad-menu-header:hover {
+          transform: translateY(-1px);
+          box-shadow: 0 8px 20px rgba(201, 149, 78, 0.24);
+        }
+
+        html[data-theme="dark"] .elora-acad-menu-header {
+          background: linear-gradient(135deg, #2D1A10 0%, #1C1009 100%);
+          border-color: rgba(213, 164, 92, 0.4);
+        }
+
+        .elora-acad-cap-badge {
+          width: 40px;
+          height: 40px;
+          border-radius: 50%;
+          background: linear-gradient(135deg, #4B2415 0%, #2B1307 100%);
+          color: #F4CF8E;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          flex-shrink: 0;
+          box-shadow: 0 6px 14px rgba(53, 32, 20, 0.22);
+        }
+
+        html[data-theme="dark"] .elora-acad-cap-badge {
+          background: linear-gradient(135deg, #F0CB8B 0%, #C9954E 100%);
+          color: #241106;
+        }
+
+        .elora-acad-menu-header strong {
+          display: block;
+          font-family: var(--font-serif);
+          font-size: 18px;
+          font-weight: 700;
+          color: #352014;
+          line-height: 1.2;
+        }
+
+        .elora-acad-menu-header span {
+          display: block;
+          font-size: 12.2px;
+          font-style: italic;
+          color: #6E4F3B;
+          margin-top: 2px;
+        }
+
+        html[data-theme="dark"] .elora-acad-menu-header strong {
+          color: #F8E9D5;
+        }
+
+        html[data-theme="dark"] .elora-acad-menu-header span {
+          color: #D8C3AA;
+        }
+
+        .elora-acad-divider {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          margin: 10px 4px;
+          color: #C9954E;
+        }
+
+        .elora-acad-divider span {
+          flex: 1;
+          height: 1px;
+          background: linear-gradient(90deg, transparent, rgba(201, 149, 78, 0.5), transparent);
+        }
+
+        .elora-acad-menu-items {
+          display: flex;
+          flex-direction: column;
+          gap: 8px;
+          margin-bottom: 12px;
+        }
+
+        .elora-acad-item {
+          display: flex;
+          align-items: center;
+          gap: 12px;
+          padding: 10px 13px;
+          border-radius: 14px;
+          background: rgba(255, 255, 255, 0.85);
+          border: 1px solid rgba(201, 149, 78, 0.3);
+          text-decoration: none;
+          transition: transform 0.25s ease, background 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+        }
+
+        html[data-theme="dark"] .elora-acad-item {
+          background: rgba(38, 23, 14, 0.88);
+          border-color: rgba(213, 164, 92, 0.3);
+        }
+
+        .elora-acad-item:hover {
+          transform: translateX(4px) scale(1.01);
+          background: linear-gradient(135deg, #FFF5E4 0%, #F4DFBE 100%);
+          border-color: #C9954E;
+          box-shadow: 0 8px 20px rgba(201, 149, 78, 0.22);
+        }
+
+        html[data-theme="dark"] .elora-acad-item:hover {
+          background: linear-gradient(135deg, rgba(213, 164, 92, 0.24) 0%, rgba(167, 117, 50, 0.16) 100%);
+          border-color: #F4CF8E;
+        }
+
+        .elora-acad-item-icon {
+          width: 36px;
+          height: 36px;
+          border-radius: 50%;
+          background: linear-gradient(135deg, #F5DFBE 0%, #DFB371 100%);
+          color: #352014;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          flex-shrink: 0;
+          transition: transform 0.25s ease;
+        }
+
+        .elora-acad-item:hover .elora-acad-item-icon {
+          transform: scale(1.08);
+        }
+
+        .elora-acad-item-copy {
+          flex: 1;
+          min-width: 0;
+        }
+
+        .elora-acad-item-copy strong {
+          display: block;
+          font-size: 14.5px;
+          font-weight: 700;
+          color: #352014;
+          line-height: 1.2;
+        }
+
+        .elora-acad-item-copy small {
+          display: block;
+          font-size: 11.8px;
+          color: #7A5C46;
+          margin-top: 2px;
+        }
+
+        html[data-theme="dark"] .elora-acad-item-copy strong {
+          color: #F8E9D5;
+        }
+
+        html[data-theme="dark"] .elora-acad-item-copy small {
+          color: #D8C3AA;
+        }
+
+        .elora-acad-item-arrow {
+          color: #C9954E;
+          flex-shrink: 0;
+          transition: transform 0.25s ease;
+        }
+
+        .elora-acad-item:hover .elora-acad-item-arrow {
+          transform: translateX(3px);
+        }
+
+        .elora-acad-cta-btn {
+          position: relative;
+          overflow: hidden;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          gap: 8px;
+          width: 100%;
+          height: 43px;
+          border-radius: 999px;
+          background: linear-gradient(135deg, #E8BE76 0%, #C68D42 100%);
+          color: #241106;
+          font-size: 14px;
+          font-weight: 700;
+          text-decoration: none;
+          border: 1px solid rgba(255, 244, 222, 0.55);
+          box-shadow: 0 10px 24px rgba(198, 141, 66, 0.3);
+          transition: transform 0.25s ease, box-shadow 0.25s ease;
+        }
+
+        .elora-acad-cta-btn:hover {
+          transform: translateY(-2px);
+          box-shadow: 0 14px 28px rgba(198, 141, 66, 0.42);
+        }
+
+        .elora-acad-cta-btn svg {
+          transition: transform 0.25s ease;
+        }
+
+        .elora-acad-cta-btn:hover svg {
+          transform: translateX(3px);
+        }
+
+        /* SERVICES DROPDOWN ENHANCEMENTS (SHARES GLASS CARD SYSTEM) */
+        .elora-srv-scroll-items {
+          max-height: 280px;
+          overflow-y: auto;
+          padding-right: 2px;
+          scrollbar-width: thin;
+          scrollbar-color: rgba(201, 149, 78, 0.5) transparent;
+        }
+
+        .elora-srv-item {
+          padding: 9px 12px;
+        }
+
+        .elora-srv-item-icon {
+          overflow: hidden;
+        }
+
+        .elora-srv-thumb {
+          width: 100%;
+          height: 100%;
+          object-fit: cover;
+          display: block;
+        }
+
+        .elora-srv-price-pill {
+          padding: 4px 10px;
+          border-radius: 999px;
+          background: rgba(201, 149, 78, 0.16);
+          border: 1px solid rgba(201, 149, 78, 0.34);
+          color: #8E5B1E;
+          font-size: 12.2px;
+          font-weight: 700;
+          flex-shrink: 0;
+          transition: background 0.25s ease, color 0.25s ease;
+        }
+
+        html[data-theme="dark"] .elora-srv-price-pill {
+          background: rgba(213, 164, 92, 0.18);
+          color: #F4CF8E;
+        }
+
+        .elora-srv-item:hover .elora-srv-price-pill {
+          background: linear-gradient(135deg, #4B2415 0%, #2C1409 100%);
+          color: #FFF7EB;
+        }
+
+        html[data-theme="dark"] .elora-srv-item:hover .elora-srv-price-pill {
+          background: linear-gradient(135deg, #F0CB8B 0%, #C9954E 100%);
+          color: #241106;
+        }
+
         /* RIGHT ACTIONS */
         .elora-actions {
           display: flex;
@@ -1141,6 +1515,8 @@ export default function UserHeader() {
         }
 
         .elora-book-cta {
+          position: relative;
+          overflow: hidden;
           display: inline-flex;
           align-items: center;
           gap: 8px;
@@ -1154,6 +1530,30 @@ export default function UserHeader() {
           box-shadow: 0 8px 20px rgba(59, 33, 20, 0.18);
           transition: all 0.35s ease;
           white-space: nowrap;
+        }
+
+        .elora-book-cta::after {
+          content: "";
+          position: absolute;
+          top: 0;
+          left: -85%;
+          width: 58%;
+          height: 100%;
+          background: linear-gradient(90deg, transparent, rgba(255, 248, 232, 0.35), transparent);
+          transform: skewX(-20deg);
+          transition: left 0.55s ease;
+        }
+
+        .elora-book-cta:hover::after {
+          left: 138%;
+        }
+
+        .elora-book-cta svg {
+          transition: transform 0.25s ease;
+        }
+
+        .elora-book-cta:hover svg {
+          transform: translateX(3px);
         }
 
         .elora-book-cta:hover {

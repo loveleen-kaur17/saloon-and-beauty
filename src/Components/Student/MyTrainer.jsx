@@ -19,8 +19,10 @@ import {
 
 import {
   AllCourse,
-  GetAllInstructors
+  GetAllInstructors,
+  GetMyEnrollments
 } from "../../services/AdminService";
+import { subscribeEnrollmentSync } from "../../utils/enrollmentSync";
 
 export default function MyTrainer() {
   const [trainers, setTrainers] = useState([]);
@@ -30,55 +32,78 @@ export default function MyTrainer() {
 
   useEffect(() => {
     fetchTrainerDetails();
+    return subscribeEnrollmentSync(() => fetchTrainerDetails(true), 5000);
   }, []);
 
-  const fetchTrainerDetails = async () => {
+  const fetchTrainerDetails = async (silent = false) => {
     try {
-      setLoading(true);
+      if (!silent) setLoading(true);
 
-      const [courseRes, trainerRes] = await Promise.all([
+      const [enrollRes, courseRes, trainerRes] = await Promise.allSettled([
+        GetMyEnrollments(),
         AllCourse({}),
         GetAllInstructors()
       ]);
 
-      const allCourses = courseRes?.data?.data || [];
-      const allTrainers = trainerRes?.data?.data || [];
+      const allCourses =
+        courseRes.status === "fulfilled" ? courseRes.value?.data?.data || [] : [];
+      const allTrainers =
+        trainerRes.status === "fulfilled" ? trainerRes.value?.data?.data || [] : [];
+      const enrollments =
+        enrollRes.status === "fulfilled" && enrollRes.value?.data?.success
+          ? enrollRes.value.data.data || []
+          : [];
 
-      const studentId =
-        localStorage.getItem("autoId") ||
-        localStorage.getItem("userId");
+      const enrolledCourses = enrollments
+        .filter((item) => item.status !== "Cancelled")
+        .map((item) => {
+          const populatedCourse =
+            item.courseId && typeof item.courseId === "object"
+              ? item.courseId
+              : allCourses.find(
+                  (c) => String(c._id) === String(item.courseId)
+                ) || {};
 
-      // Find the student's courses only when enrollment data is supplied.
-      const enrolledCourses = allCourses.filter((course) => {
-        const enrolledStudents = course.enrolledStudents || [];
-
-        return enrolledStudents.some((student) => {
-          const enrolledId = student?._id || student;
-          return String(enrolledId) === String(studentId);
+          return {
+            ...populatedCourse,
+            _id: populatedCourse._id || item.courseId || item._id,
+            courseName: populatedCourse.courseName || item.courseName || "Course",
+            trainerId: item.trainerId || populatedCourse.trainerId
+          };
         });
-      });
 
       setCourses(enrolledCourses);
 
-      const trainerIds = enrolledCourses
-        .map((course) => course.trainerId?._id || course.trainerId)
-        .filter(Boolean)
-        .map(String);
+      const trainerMap = new Map();
+      enrolledCourses.forEach((course) => {
+        const tObj =
+          course.trainerId && typeof course.trainerId === "object"
+            ? course.trainerId
+            : null;
+        const tid = tObj?._id || course.trainerId;
+        if (!tid) return;
+        const fullTrainer =
+          allTrainers.find((t) => String(t._id) === String(tid)) || tObj;
+        if (fullTrainer && fullTrainer._id) {
+          trainerMap.set(String(fullTrainer._id), fullTrainer);
+        }
+      });
 
-      const assignedTrainers = allTrainers.filter((trainer) =>
-        trainerIds.includes(String(trainer._id))
-      );
-
+      const assignedTrainers = Array.from(trainerMap.values());
       setTrainers(assignedTrainers);
 
       if (assignedTrainers.length > 0) {
-        setSelectedTrainer(assignedTrainers[0]);
+        setSelectedTrainer((prev) =>
+          prev && assignedTrainers.some((t) => String(t._id) === String(prev._id))
+            ? prev
+            : assignedTrainers[0]
+        );
       }
     } catch (error) {
       console.error("Trainer details error:", error);
-      setTrainers([]);
+      if (!silent) setTrainers([]);
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   };
 

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, useCallback } from "react";
 import { Link } from "react-router-dom";
 import gsap from "gsap";
 import {
@@ -27,10 +27,19 @@ import {
   GetAdminDashboard,
   AllCourse,
   GetAllUsers,
+  GetAllEnrollments,
+  GetAllInstructors,
   GetAllPayments,
   ToggleUserStatus,
-  DeleteUser
+  ToggleEnrollmentStatus,
+  DeleteUser,
+  DeleteEnrollment
 } from "../../services/AdminService";
+import {
+  mergeAdminEnrollments,
+  notifyEnrollmentSync,
+  subscribeEnrollmentSync
+} from "../../utils/enrollmentSync";
 
 const ROWS_PER_PAGE = 5;
 
@@ -259,8 +268,9 @@ export default function Dashboard() {
   const toastTimerRef = useRef(null);
 
   const [dashboardData, setDashboardData] = useState(null);
+  const [enrollmentsList, setEnrollmentsList] = useState([]);
+  const [allUsers, setAllUsers] = useState([]);
   const [coursesList, setCoursesList] = useState([]);
-  const [studentsList, setStudentsList] = useState([]);
   const [trainersList, setTrainersList] = useState([]);
   const [paymentsList, setPaymentsList] = useState([]);
 
@@ -299,23 +309,36 @@ export default function Dashboard() {
     };
   }, []);
 
-  const loadDashboard = async (isRefresh = false) => {
+  const loadDashboard = useCallback(async (isRefresh = false, silent = false) => {
     try {
-      if (isRefresh) setRefreshing(true);
-      else setLoading(true);
-      setError("");
+      if (isRefresh && !silent) setRefreshing(true);
+      else if (!silent) setLoading(true);
+      if (!silent) setError("");
 
-      const [dashRes, courseRes, userRes, payRes] = await Promise.allSettled([
-        GetAdminDashboard(),
-        AllCourse({}),
-        GetAllUsers(),
-        GetAllPayments()
-      ]);
+      const [dashRes, enrollRes, courseRes, userRes, payRes, instrRes] =
+        await Promise.allSettled([
+          GetAdminDashboard(),
+          GetAllEnrollments({}),
+          AllCourse({}),
+          GetAllUsers(),
+          GetAllPayments(),
+          GetAllInstructors()
+        ]);
 
       if (dashRes.status === "fulfilled" && dashRes.value?.data?.success) {
         setDashboardData(dashRes.value.data.data || {});
-      } else if (dashRes.status === "rejected" && userRes.status === "rejected") {
+      } else if (
+        !silent &&
+        dashRes.status === "rejected" &&
+        enrollRes.status === "rejected" &&
+        userRes.status === "rejected" &&
+        payRes.status === "rejected"
+      ) {
         setError("Unable to load dashboard data. Please try again.");
+      }
+
+      if (enrollRes.status === "fulfilled" && enrollRes.value?.data?.success) {
+        setEnrollmentsList(enrollRes.value.data.data || []);
       }
 
       if (courseRes.status === "fulfilled" && courseRes.value?.data?.success) {
@@ -325,18 +348,32 @@ export default function Dashboard() {
         setCoursesList(activeCourses);
       }
 
-      if (userRes.status === "fulfilled" && userRes.value?.data?.success) {
-        const allUsers = userRes.value.data.data || [];
-        const students = allUsers
-          .filter((u) => Number(u.userType) === 3)
-          .sort(
-            (a, b) =>
-              new Date(b.createdAt || 0).getTime() -
-              new Date(a.createdAt || 0).getTime()
-          );
-        const trainers = allUsers.filter((u) => Number(u.userType) === 4);
-        setStudentsList(students);
-        setTrainersList(trainers);
+      const fetchedUsers =
+        userRes.status === "fulfilled" && userRes.value?.data?.success
+          ? userRes.value.data.data || []
+          : null;
+
+      if (fetchedUsers) {
+        setAllUsers(fetchedUsers);
+      }
+
+      const trainerMap = new Map();
+      if (fetchedUsers) {
+        fetchedUsers
+          .filter((u) => Number(u.userType) === 4)
+          .forEach((t) => trainerMap.set(String(t._id), t));
+      }
+      if (instrRes.status === "fulfilled") {
+        const instrData =
+          instrRes.value?.data?.data || instrRes.value?.data?.result || [];
+        if (Array.isArray(instrData)) {
+          instrData.forEach((t) => {
+            if (t?._id) trainerMap.set(String(t._id), t);
+          });
+        }
+      }
+      if (trainerMap.size > 0) {
+        setTrainersList(Array.from(trainerMap.values()));
       }
 
       if (payRes.status === "fulfilled" && payRes.value?.data?.status) {
@@ -344,16 +381,23 @@ export default function Dashboard() {
       }
     } catch (err) {
       console.error("Dashboard Load Error:", err);
-      setError("Something went wrong while loading the dashboard.");
+      if (!silent) {
+        setError("Something went wrong while loading the dashboard.");
+      }
     } finally {
-      setLoading(false);
-      setRefreshing(false);
+      if (!silent) {
+        setLoading(false);
+        setRefreshing(false);
+      }
     }
-  };
+  }, []);
 
   useEffect(() => {
     loadDashboard();
-  }, []);
+    return subscribeEnrollmentSync(() => {
+      loadDashboard(false, true);
+    }, 5000);
+  }, [loadDashboard]);
 
   useEffect(() => {
     if (loading || !dashboardRef.current) return;
@@ -379,74 +423,22 @@ export default function Dashboard() {
     return () => ctx.revert();
   }, [loading]);
 
-  // Match courses, trainers & payments seamlessly with students
-  const courseByNameMap = useMemo(() => {
-    const map = new Map();
-    coursesList.forEach((c) => {
-      if (c.courseName) {
-        map.set(c.courseName.trim().toLowerCase(), c);
-      }
-    });
-    return map;
-  }, [coursesList]);
+  const enrichedEnrollments = useMemo(
+    () =>
+      mergeAdminEnrollments({
+        enrollmentsList,
+        allUsers,
+        coursesList,
+        trainersList,
+        paymentsList
+      }).map((row) => ({
+        ...row,
+        formattedDate: row.enrollmentDate
+      })),
+    [enrollmentsList, allUsers, coursesList, trainersList, paymentsList]
+  );
 
-  const enrichedEnrollments = useMemo(() => {
-    return studentsList.map((student) => {
-      const courseName = (student.course || "").trim();
-      const matchedCourse = courseName
-        ? courseByNameMap.get(courseName.toLowerCase())
-        : null;
-
-      // Match payment record belonging to this student / enrollment if available
-      const matchedPayment = paymentsList.find((pay) => {
-        const payUserId = pay?.userId?._id || pay?.userId;
-        const payEnrollId = pay?.enrollmentId?._id || pay?.enrollmentId;
-        const payEmail =
-          pay?.userId?.email || pay?.enrollmentId?.email || pay?.email || "";
-        return (
-          (payUserId && payUserId === student._id) ||
-          (payEnrollId && payEnrollId === student._id) ||
-          (payEmail &&
-            student.email &&
-            payEmail.toLowerCase() === student.email.toLowerCase())
-        );
-      });
-
-      // Resolve trainer name from course.instructor, student fields, or fallback to first matching trainer specialization
-      const matchedTrainerObj =
-        (typeof matchedCourse?.instructor === "object"
-          ? matchedCourse.instructor
-          : trainersList.find((t) => t._id === matchedCourse?.instructor)) ||
-        trainersList.find((t) => t.name === matchedCourse?.trainerName) ||
-        null;
-
-      const trainerName =
-        matchedTrainerObj?.name ||
-        matchedCourse?.instructorName ||
-        matchedCourse?.trainerName ||
-        "Elora Faculty";
-
-      const trainerImage = matchedTrainerObj?.profileImage || "";
-
-      const amountValue =
-        matchedPayment?.paidAmount ??
-        matchedPayment?.totalAmount ??
-        matchedCourse?.fee ??
-        null;
-
-      return {
-        ...student,
-        courseName: courseName || "General Academy",
-        courseImage: matchedCourse?.image || "",
-        trainerName,
-        trainerImage,
-        amountValue,
-        paymentStatus: matchedPayment?.paymentStatus || null,
-        isEnrolled: student.status === true || student.status === "true",
-        formattedDate: formatDate(student.createdAt)
-      };
-    });
-  }, [studentsList, courseByNameMap, paymentsList, trainersList]);
+  const studentsList = enrichedEnrollments;
 
   // Unique course filter options (from actual backend courses + students)
   const courseFilterOptions = useMemo(() => {
@@ -564,69 +556,133 @@ export default function Dashboard() {
   const totalAppointments = numberValue(appointments.total);
 
   // Toggle Student Status handler
-  const handleToggleStatus = async (studentId) => {
-    if (updatingIds.includes(studentId)) return;
-    const target = studentsList.find((s) => s._id === studentId);
-    if (!target) return;
+  const handleToggleStatus = async (row) => {
+    const targetEnrollmentId = row?.enrollmentId;
+    const targetUserId = row?.userId;
+    if (!targetEnrollmentId && !targetUserId) {
+      showToast("No enrollment or user record found.", "error");
+      return;
+    }
+    if (updatingIds.includes(row._id)) return;
 
-    const prevStatus = target.status === true || target.status === "true";
+    const prevStatus = Boolean(row.status);
 
-    setStudentsList((prev) =>
-      prev.map((item) =>
-        item._id === studentId ? { ...item, status: !prevStatus } : item
-      )
-    );
-    setUpdatingIds((prev) => [...prev, studentId]);
+    if (targetEnrollmentId) {
+      setEnrollmentsList((prev) =>
+        prev.map((item) =>
+          String(item._id) === String(targetEnrollmentId)
+            ? { ...item, status: prevStatus ? "Inactive" : "Enrolled" }
+            : item
+        )
+      );
+    } else if (targetUserId) {
+      setAllUsers((prev) =>
+        prev.map((item) =>
+          String(item._id) === String(targetUserId)
+            ? { ...item, status: !prevStatus }
+            : item
+        )
+      );
+    }
+    setUpdatingIds((prev) => [...prev, row._id]);
 
     try {
-      const res = await ToggleUserStatus({ _id: studentId });
-      if (!res?.data?.success) {
-        throw new Error(res?.data?.message || "Unable to update status");
-      }
-      const nextStatus =
-        res.data.data?.status !== undefined
-          ? res.data.data.status === true || res.data.data.status === "true"
-          : !prevStatus;
+      if (targetEnrollmentId) {
+        const res = await ToggleEnrollmentStatus({ _id: targetEnrollmentId });
+        if (!res?.data?.success) {
+          throw new Error(res?.data?.message || "Unable to update status");
+        }
+        const nextStatusStr =
+          res.data.data?.status || (prevStatus ? "Inactive" : "Enrolled");
+        setEnrollmentsList((prev) =>
+          prev.map((item) =>
+            String(item._id) === String(targetEnrollmentId)
+              ? { ...item, status: nextStatusStr }
+              : item
+          )
+        );
+      } else {
+        const res = await ToggleUserStatus({ _id: targetUserId });
+        if (!res?.data?.success) {
+          throw new Error(res?.data?.message || "Unable to update status");
+        }
+        const nextStatus =
+          res.data.data?.status !== undefined
+            ? res.data.data.status === true || res.data.data.status === "true"
+            : !prevStatus;
 
-      setStudentsList((prev) =>
-        prev.map((item) =>
-          item._id === studentId ? { ...item, status: nextStatus } : item
-        )
-      );
+        setAllUsers((prev) =>
+          prev.map((item) =>
+            String(item._id) === String(targetUserId)
+              ? { ...item, status: nextStatus }
+              : item
+          )
+        );
+      }
+      notifyEnrollmentSync({ stage: "status_updated" });
       showToast("Enrollment status updated successfully", "success");
     } catch (err) {
-      setStudentsList((prev) =>
-        prev.map((item) =>
-          item._id === studentId ? { ...item, status: prevStatus } : item
-        )
-      );
+      if (targetEnrollmentId) {
+        setEnrollmentsList((prev) =>
+          prev.map((item) =>
+            String(item._id) === String(targetEnrollmentId)
+              ? { ...item, status: prevStatus ? "Enrolled" : "Inactive" }
+              : item
+          )
+        );
+      } else if (targetUserId) {
+        setAllUsers((prev) =>
+          prev.map((item) =>
+            String(item._id) === String(targetUserId)
+              ? { ...item, status: prevStatus }
+              : item
+          )
+        );
+      }
       showToast(
         err.response?.data?.message || err.message || "Status update failed",
         "error"
       );
     } finally {
-      setUpdatingIds((prev) => prev.filter((id) => id !== studentId));
+      setUpdatingIds((prev) => prev.filter((id) => id !== row._id));
     }
   };
 
   // Delete Student handler
   const handleDeleteStudent = async () => {
     if (!deleteTarget || deleting) return;
-    const id = deleteTarget._id;
+    const targetEnrollmentId = deleteTarget.enrollmentId;
+    const targetUserId = deleteTarget.userId;
+
+    if (!targetEnrollmentId && !targetUserId) {
+      showToast("No enrollment or user record found to delete.", "error");
+      setDeleteTarget(null);
+      return;
+    }
 
     try {
       setDeleting(true);
-      const res = await DeleteUser({ _id: id });
-      if (!res?.data?.success) {
-        throw new Error(res?.data?.message || "Unable to delete enrollment");
+      if (targetEnrollmentId) {
+        const res = await DeleteEnrollment({ _id: targetEnrollmentId });
+        if (!res?.data?.success) {
+          throw new Error(res?.data?.message || "Unable to delete enrollment");
+        }
+        setEnrollmentsList((prev) =>
+          prev.filter((item) => String(item._id) !== String(targetEnrollmentId))
+        );
+      } else {
+        const res = await DeleteUser({ _id: targetUserId });
+        if (!res?.data?.success) {
+          throw new Error(res?.data?.message || "Unable to delete enrollment");
+        }
+        setAllUsers((prev) =>
+          prev.filter((item) => String(item._id) !== String(targetUserId))
+        );
       }
-      setStudentsList((prev) => prev.filter((item) => item._id !== id));
-      if (selectedStudent?._id === id) setSelectedStudent(null);
+      if (selectedStudent?._id === deleteTarget._id) setSelectedStudent(null);
       setDeleteTarget(null);
-      showToast(
-        res.data.message || "Enrollment removed successfully",
-        "success"
-      );
+      notifyEnrollmentSync({ stage: "deleted" });
+      showToast("Enrollment removed successfully", "success");
     } catch (err) {
       showToast(
         err.response?.data?.message || err.message || "Delete failed",
@@ -1067,7 +1123,7 @@ export default function Dashboard() {
                                 row.isEnrolled ? "enrolled" : "inactive"
                               }`}
                               disabled={updatingIds.includes(row._id)}
-                              onClick={() => handleToggleStatus(row._id)}
+                              onClick={() => handleToggleStatus(row)}
                               title="Click to toggle enrollment status"
                             >
                               {row.isEnrolled ? "Enrolled" : "Inactive"}

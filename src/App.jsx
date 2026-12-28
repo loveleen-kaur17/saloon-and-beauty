@@ -10,6 +10,8 @@ import UserLayout from "./Layout/User/UserLayout";
 
 import Home from "./Components/User/Home";
 import BeautyAcademy from "./Components/User/BeautyAcademy";
+import AcademyCourses from "./Components/User/AcademyCourses";
+import ExpertTrainers from "./Components/User/ExpertTrainers";
 import Services from "./Components/User/Services";
 import ContactUs from "./Components/User/Contactus";
 import BookAppointment from "./Components/User/BookAppointment";
@@ -19,6 +21,7 @@ import WhyChooseUs from "./Components/User/WhyChooseUs";
 import ServiceDetails from "./Components/User/ServiceDetails";
 import CourseDetails from "./Components/User/CourseDetails";
 import StudentEnrollment from "./Components/User/StudentEnrollment";
+import StudentShowcase from "./Components/User/StudentShowcase";
 import UserProfile from "./Components/User/UserProfile";
 
 // ================= AUTH COMPONENTS =================
@@ -108,6 +111,12 @@ export default function App() {
           <Route path="profile" element={<UserProfile />} />
 
           <Route path="beauty" element={<BeautyAcademy />} />
+
+          <Route path="courses" element={<AcademyCourses />} />
+
+          <Route path="trainers" element={<ExpertTrainers />} />
+
+          <Route path="student-showcase" element={<StudentShowcase />} />
 
           <Route path="userprofile" element={<UserProfile />} />
 

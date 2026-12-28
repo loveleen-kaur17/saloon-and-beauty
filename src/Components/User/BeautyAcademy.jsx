@@ -129,14 +129,13 @@ export default function BeautyAcademy() {
 
   const [search, setSearch] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("All");
-  const [showAllCourses, setShowAllCourses] = useState(() =>
+  const [showAllCourses] = useState(() =>
     typeof window !== "undefined" && window.location.hash === "#all-courses"
   );
   const [allCoursesSearch, setAllCoursesSearch] = useState("");
   const [allCoursesFilter, setAllCoursesFilter] = useState("All Courses");
 
   const [activeExpert, setActiveExpert] = useState(null);
-  const [showAllTrainers, setShowAllTrainers] = useState(false);
   const [activeVideoIdx, setActiveVideoIdx] = useState(0);
   const [showPhilosophy, setShowPhilosophy] = useState(false);
 
@@ -354,12 +353,12 @@ export default function BeautyAcademy() {
     });
   }, [courses, allCoursesSearch, allCoursesFilter]);
 
-  // IntersectionObserver for scroll reveal across sections & cards
+  // IntersectionObserver + fast-scroll sweep so sections never stay blank when scrolling fast
   useEffect(() => {
     const root = pageRef.current;
     if (!root) return undefined;
 
-    const nodes = root.querySelectorAll(".acad-reveal");
+    const nodes = Array.from(root.querySelectorAll(".acad-reveal"));
     if (!nodes.length) return undefined;
 
     const prefersReduced =
@@ -371,6 +370,19 @@ export default function BeautyAcademy() {
       return undefined;
     }
 
+    const revealInOrAboveView = () => {
+      const limit = window.innerHeight + 180;
+      nodes.forEach((el) => {
+        if (!el.classList.contains("is-visible")) {
+          if (el.getBoundingClientRect().top <= limit) {
+            el.classList.add("is-visible");
+          }
+        }
+      });
+    };
+
+    revealInOrAboveView();
+
     const observer = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
@@ -380,12 +392,16 @@ export default function BeautyAcademy() {
           }
         });
       },
-      { threshold: 0.08, rootMargin: "0px 0px -24px 0px" }
+      { threshold: 0, rootMargin: "160px 0px 160px 0px" }
     );
 
     nodes.forEach((el) => observer.observe(el));
-    return () => observer.disconnect();
-  }, [filteredCourses.length, experts.length, showAllTrainers, showPhilosophy]);
+    window.addEventListener("scroll", revealInOrAboveView, { passive: true });
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("scroll", revealInOrAboveView);
+    };
+  }, [filteredCourses.length, experts.length, showPhilosophy]);
 
   const maxCourseIndex = Math.max(0, filteredCourses.length - coursesPerView);
   const safeCourseIndex = Math.min(courseIndex, maxCourseIndex);
@@ -426,23 +442,6 @@ export default function BeautyAcademy() {
     });
   };
 
-  const handleOpenAllCourses = () => {
-    setShowAllCourses(true);
-    window.history.replaceState(
-      null,
-      "",
-      `${window.location.pathname}#all-courses`
-    );
-    requestAnimationFrame(() => {
-      requestAnimationFrame(() => {
-        document.getElementById("all-courses")?.scrollIntoView({
-          behavior: "smooth",
-          block: "start",
-        });
-      });
-    });
-  };
-
   const handleBackToFeatured = () => {
     window.history.replaceState(
       null,
@@ -463,7 +462,7 @@ export default function BeautyAcademy() {
   ];
 
   const activeVideo = academyVideos[activeVideoIdx] || academyVideos[0];
-  const visibleExperts = showAllTrainers ? experts : experts.slice(0, 6);
+  const visibleExperts = experts;
 
   return (
     <main className="elora-academy-page" ref={pageRef}>
@@ -536,14 +535,29 @@ export default function BeautyAcademy() {
             </p>
 
             <div className="acad-hero-cta-row acad-hero-anim">
-              <button
-                type="button"
+              <Link
+                to="/courses"
                 className="acad-btn-gold-shimmer"
-                onClick={() => goToSection("courses")}
               >
-                <span>Explore Courses</span>
+                <span>Courses</span>
                 <ArrowRight size={15} />
-              </button>
+              </Link>
+
+              <Link
+                to="/trainers"
+                className="acad-btn-showcase-pill"
+              >
+                <span>Expert Trainers</span>
+                <ArrowRight size={14} />
+              </Link>
+
+              <Link
+                to="/student-showcase"
+                className="acad-btn-showcase-pill"
+              >
+                <Sparkles size={14} />
+                <span>Student Showcase</span>
+              </Link>
 
               <button
                 type="button"
@@ -642,14 +656,13 @@ export default function BeautyAcademy() {
                 )}
               </div>
 
-              <button
-                type="button"
+              <Link
+                to="/courses"
                 className="acad-view-courses-pill"
-                onClick={handleOpenAllCourses}
               >
                 <span>View All Courses ({courses.length})</span>
                 <ArrowRight size={14} />
-              </button>
+              </Link>
             </div>
 
             {/* RIGHT CAROUSEL TRACK */}
@@ -1229,18 +1242,14 @@ export default function BeautyAcademy() {
             </div>
 
             {experts.length > 0 && (
-              <button
-                type="button"
+              <Link
+                to="/trainers"
                 className="acad-view-trainers-btn"
-                onClick={() => setShowAllTrainers((prev) => !prev)}
+                style={{ textDecoration: "none" }}
               >
-                <span>
-                  {showAllTrainers
-                    ? "Show Featured Trainers"
-                    : `View All Trainers (${experts.length})`}
-                </span>
+                <span>Expert Trainers ({experts.length})</span>
                 <ArrowRight size={14} />
-              </button>
+              </Link>
             )}
           </div>
 
@@ -1294,7 +1303,7 @@ export default function BeautyAcademy() {
 
                     <h3>{name}</h3>
                     <span>{getExpertRole(person)}</span>
-                    {person.experience && (
+                    {Number(person.experience) > 0 && (
                       <small>{person.experience} Yrs Experience</small>
                     )}
                   </button>
@@ -1306,7 +1315,7 @@ export default function BeautyAcademy() {
       </section>
 
       {/* ====================================================================
-          5. ACADEMY GALLERY ANCHOR (PRESERVES /beauty#student-gallery)
+          5. ACADEMY GALLERY ANCHOR + STUDENT SHOWCASE ENTRY CARD
          ==================================================================== */}
       <section className="acad-gallery-strip" id="student-gallery">
         <div className="up-container">
@@ -1327,11 +1336,18 @@ export default function BeautyAcademy() {
               />
               <span>Studio Craftsmanship</span>
             </div>
-            <div className="acad-gallery-emblem acad-reveal">
+            <Link
+              to="/student-showcase"
+              className="acad-gallery-emblem acad-showcase-entry acad-reveal"
+            >
               <Award size={24} />
-              <strong>Elora Academy</strong>
-              <span>Hands-On Certification Studio</span>
-            </div>
+              <strong>Student Showcase</strong>
+              <span>Explore Student Work &amp; Reels</span>
+              <span className="acad-showcase-entry-cta">
+                <span>View Portfolio</span>
+                <ArrowRight size={13} />
+              </span>
+            </Link>
             <div className="acad-gallery-tile acad-reveal">
               <img
                 src="/images/galll3.jpg"
@@ -1657,6 +1673,7 @@ export default function BeautyAcademy() {
           color: #FFF6EA;
           font-size: 14px;
           font-weight: 600;
+          text-decoration: none;
           cursor: pointer;
           box-shadow: 0 10px 24px rgba(53, 32, 20, 0.25);
           transition: transform 0.3s ease, box-shadow 0.3s ease;
@@ -1701,6 +1718,27 @@ export default function BeautyAcademy() {
           font-weight: 600;
           cursor: pointer;
           transition: all 0.3s ease;
+        }
+
+        .acad-btn-showcase-pill {
+          display: inline-flex;
+          align-items: center;
+          gap: 7px;
+          padding: 10px 18px;
+          border-radius: 999px;
+          border: 1.5px solid var(--acad-gold);
+          background: linear-gradient(135deg, #F5D69D 0%, #C9954E 100%);
+          color: #241106;
+          font-size: 13.8px;
+          font-weight: 700;
+          text-decoration: none;
+          box-shadow: 0 8px 20px rgba(201, 149, 78, 0.25);
+          transition: transform 0.25s ease, box-shadow 0.25s ease;
+        }
+
+        .acad-btn-showcase-pill:hover {
+          transform: translateY(-2px);
+          box-shadow: 0 12px 26px rgba(201, 149, 78, 0.38);
         }
 
         .acad-btn-watch-video:hover {
@@ -2422,8 +2460,8 @@ export default function BeautyAcademy() {
 
         .acad-trainers-strip {
           display: grid;
-          grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
-          gap: 20px;
+          grid-template-columns: repeat(auto-fit, minmax(172px, 1fr));
+          gap: 18px;
         }
 
         .acad-trainer-circle-card {
@@ -2576,6 +2614,31 @@ export default function BeautyAcademy() {
         .acad-gallery-emblem span {
           font-size: 11.5px;
           color: #D8C3AA;
+        }
+
+        .acad-showcase-entry {
+          text-decoration: none;
+          cursor: pointer;
+          transition: transform 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease;
+        }
+
+        .acad-showcase-entry:hover {
+          transform: translateY(-4px);
+          border-color: #F4CF8E;
+          box-shadow: 0 16px 34px rgba(201, 149, 78, 0.32);
+        }
+
+        .acad-showcase-entry-cta {
+          margin-top: 4px;
+          display: inline-flex;
+          align-items: center;
+          gap: 5px;
+          padding: 5px 12px;
+          border-radius: 999px;
+          background: linear-gradient(135deg, #F0CB8B 0%, #C9954E 100%);
+          color: #241106 !important;
+          font-size: 11.5px !important;
+          font-weight: 700;
         }
 
         /* SHARED STATES & MODAL */

@@ -1,6 +1,16 @@
 
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
+import { toast } from "react-toastify";
+import {
+  AllCourse,
+  GetAllInstructors,
+  GetAllUsers,
+  GetSingleEnrollment,
+  ToggleUserStatus,
+  UpdateEnrollment
+} from "../../../services/AdminService";
+import { notifyEnrollmentSync } from "../../../utils/enrollmentSync";
 
 export default function EditStudent() {
   const { id } = useParams();
@@ -9,77 +19,157 @@ export default function EditStudent() {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
-  const [course, setCourse] = useState("");
+  const [courseId, setCourseId] = useState("");
+  const [trainerId, setTrainerId] = useState("");
   const [enrollmentDate, setEnrollmentDate] = useState("");
-  const [status, setStatus] = useState("Active");
+  const [status, setStatus] = useState("Enrolled");
+  const [coursesList, setCoursesList] = useState([]);
+  const [trainersList, setTrainersList] = useState([]);
+  const [isEnrollmentRecord, setIsEnrollmentRecord] = useState(true);
+  const [initialUserStatus, setInitialUserStatus] = useState(true);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
   useEffect(() => {
-    const savedStudents = JSON.parse(
-      localStorage.getItem("beautyStudents") || "[]"
-    );
+    const fetchData = async () => {
+      try {
+        setLoading(true);
+        setError("");
 
-    const student = savedStudents.find(
-      (item) => String(item.id) === String(id)
-    );
+        const [enrollRes, courseRes, trainerRes] = await Promise.allSettled([
+          GetSingleEnrollment({ _id: id }),
+          AllCourse({}),
+          GetAllInstructors()
+        ]);
 
-    if (student) {
-      setName(student.name || "");
-      setEmail(student.email || "");
-      setPhone(student.phone || "");
-      setCourse(student.course || "");
-      setEnrollmentDate(student.enrollmentDate || "");
-      setStatus(student.status || "Active");
-    } else {
-      setError("Student not found. Please add the student data first.");
+        if (courseRes.status === "fulfilled" && courseRes.value?.data?.success) {
+          setCoursesList(
+            (courseRes.value.data.data || []).filter((c) => c.isDelete !== true)
+          );
+        }
+
+        if (trainerRes.status === "fulfilled" && trainerRes.value?.data?.success) {
+          setTrainersList(trainerRes.value.data.data || []);
+        }
+
+        if (
+          enrollRes.status === "fulfilled" &&
+          enrollRes.value?.data?.success &&
+          enrollRes.value.data.data
+        ) {
+          const item = enrollRes.value.data.data;
+          setIsEnrollmentRecord(true);
+          setName(item.name || "");
+          setEmail(item.email || "");
+          setPhone(item.phone || "");
+          setCourseId(item.courseId?._id || item.courseId || "");
+          setTrainerId(
+            item.trainerId?._id ||
+              item.trainerId ||
+              item.courseId?.trainerId?._id ||
+              item.courseId?.trainerId ||
+              ""
+          );
+          const dateVal = item.preferredDate || item.createdAt || "";
+          setEnrollmentDate(dateVal ? String(dateVal).slice(0, 10) : "");
+          setStatus(
+            item.status === "Inactive" || item.status === "Cancelled"
+              ? "Inactive"
+              : "Enrolled"
+          );
+          return;
+        }
+
+        // Fallback if editing a directly-registered user account (no Enrollment doc yet)
+        const usersRes = await GetAllUsers();
+        const users = usersRes?.data?.data || [];
+        const matchedUser = users.find((u) => String(u._id) === String(id));
+
+        if (matchedUser) {
+          setIsEnrollmentRecord(false);
+          setName(matchedUser.name || "");
+          setEmail(matchedUser.email || "");
+          setPhone(matchedUser.phone || "");
+          const dateVal = matchedUser.createdAt || "";
+          setEnrollmentDate(dateVal ? String(dateVal).slice(0, 10) : "");
+          const activeFlag =
+            matchedUser.status === true || matchedUser.status === "true";
+          setInitialUserStatus(activeFlag);
+          setStatus(activeFlag ? "Enrolled" : "Inactive");
+        } else {
+          setError("Student enrollment record not found.");
+        }
+      } catch (err) {
+        console.error("Load Edit Student Error:", err);
+        setError(
+          err.response?.data?.message || "Unable to load student enrollment details."
+        );
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    if (id) {
+      fetchData();
     }
   }, [id]);
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
 
-    if (!name.trim() || !email.trim() || !phone.trim() || !course) {
+    if (!name.trim() || !email.trim() || !phone.trim()) {
       setError("Please fill all required fields.");
       return;
     }
 
-    const savedStudents = JSON.parse(
-      localStorage.getItem("beautyStudents") || "[]"
-    );
-
-    const studentExists = savedStudents.some(
-      (item) => String(item.id) === String(id)
-    );
-
-    if (!studentExists) {
-      setError(
-        "Student not found in saved data. Connect the Manage Students page first."
-      );
+    if (isEnrollmentRecord && !courseId) {
+      setError("Please select an enrolled course.");
       return;
     }
 
-    const updatedStudents = savedStudents.map((item) =>
-      String(item.id) === String(id)
-        ? {
-            ...item,
-            name: name.trim(),
-            email: email.trim(),
-            phone: phone.trim(),
-            course,
-            enrollmentDate,
-            status,
+    try {
+      setSaving(true);
+
+      if (isEnrollmentRecord) {
+        const res = await UpdateEnrollment({
+          _id: id,
+          name: name.trim(),
+          email: email.trim(),
+          phone: phone.trim(),
+          courseId,
+          trainerId: trainerId || null,
+          preferredDate: enrollmentDate || undefined,
+          status
+        });
+
+        if (!res.data?.success) {
+          throw new Error(res.data?.message || "Unable to update enrollment");
+        }
+      } else {
+        const desiredActive = status !== "Inactive";
+        if (desiredActive !== initialUserStatus) {
+          const res = await ToggleUserStatus({ _id: id });
+          if (!res.data?.success) {
+            throw new Error(res.data?.message || "Unable to update student status");
           }
-        : item
-    );
+        }
+      }
 
-    localStorage.setItem(
-      "beautyStudents",
-      JSON.stringify(updatedStudents)
-    );
-
-    alert("Student updated successfully!");
-    navigate("/admin/students");
+      notifyEnrollmentSync({ stage: "updated", enrollmentId: id });
+      toast.success("Student enrollment updated successfully!");
+      navigate("/admin/students");
+    } catch (err) {
+      const msg =
+        err.response?.data?.message ||
+        err.message ||
+        "Unable to update student enrollment.";
+      setError(msg);
+      toast.error(msg);
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -276,6 +366,9 @@ export default function EditStudent() {
               <div className="edit-student-error">{error}</div>
             )}
 
+            {loading ? (
+              <p>Loading student details...</p>
+            ) : (
             <form onSubmit={handleSubmit}>
               <div className="edit-student-form">
                 <div className="edit-student-field">
@@ -285,6 +378,7 @@ export default function EditStudent() {
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     placeholder="Enter student name"
+                    disabled={!isEnrollmentRecord}
                     required
                   />
                 </div>
@@ -296,6 +390,7 @@ export default function EditStudent() {
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="Enter email address"
+                    disabled={!isEnrollmentRecord}
                     required
                   />
                 </div>
@@ -307,42 +402,62 @@ export default function EditStudent() {
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
                     placeholder="Enter phone number"
+                    disabled={!isEnrollmentRecord}
                     required
                   />
                 </div>
 
-                <div className="edit-student-field">
-                  <label>Enrolled Course *</label>
-                  <select
-                    value={course}
-                    onChange={(e) => setCourse(e.target.value)}
-                    required
-                  >
-                    <option value="">Select Course</option>
-                    <option value="Professional Makeup">
-                      Professional Makeup
-                    </option>
-                    <option value="Hair Styling">Hair Styling</option>
-                    <option value="Skin Care">Skin Care</option>
-                  </select>
-                </div>
+                {isEnrollmentRecord && (
+                  <>
+                    <div className="edit-student-field">
+                      <label>Enrolled Course *</label>
+                      <select
+                        value={courseId}
+                        onChange={(e) => setCourseId(e.target.value)}
+                        required
+                      >
+                        <option value="">Select Course</option>
+                        {coursesList.map((item) => (
+                          <option key={item._id} value={item._id}>
+                            {item.courseName}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div className="edit-student-field">
+                      <label>Trainer</label>
+                      <select
+                        value={trainerId}
+                        onChange={(e) => setTrainerId(e.target.value)}
+                      >
+                        <option value="">Select Trainer</option>
+                        {trainersList.map((item) => (
+                          <option key={item._id} value={item._id}>
+                            {item.name}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div className="edit-student-field">
+                      <label>Preferred / Enrollment Date</label>
+                      <input
+                        type="date"
+                        value={enrollmentDate}
+                        onChange={(e) => setEnrollmentDate(e.target.value)}
+                      />
+                    </div>
+                  </>
+                )}
 
                 <div className="edit-student-field">
-                  <label>Enrollment Date</label>
-                  <input
-                    type="date"
-                    value={enrollmentDate}
-                    onChange={(e) => setEnrollmentDate(e.target.value)}
-                  />
-                </div>
-
-                <div className="edit-student-field">
-                  <label>Student Status</label>
+                  <label>Enrollment Status</label>
                   <select
                     value={status}
                     onChange={(e) => setStatus(e.target.value)}
                   >
-                    <option value="Active">Active</option>
+                    <option value="Enrolled">Enrolled</option>
                     <option value="Inactive">Inactive</option>
                   </select>
                 </div>
@@ -359,11 +474,13 @@ export default function EditStudent() {
                 <button
                   type="submit"
                   className="edit-student-save"
+                  disabled={saving}
                 >
-                  Update Student
+                  {saving ? "Updating..." : "Update Student"}
                 </button>
               </div>
             </form>
+            )}
           </div>
         </div>
       </div>

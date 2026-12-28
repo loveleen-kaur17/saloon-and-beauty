@@ -19,7 +19,8 @@ import {
   RefreshCw
 } from "lucide-react";
 
-import { AllCourse, GetAllInstructors } from "../../services/AdminService";
+import { AllCourse, GetAllInstructors, GetMyEnrollments } from "../../services/AdminService";
+import { subscribeEnrollmentSync } from "../../utils/enrollmentSync";
 
 export default function StudentDashboard() {
   const navigate = useNavigate();
@@ -33,60 +34,68 @@ export default function StudentDashboard() {
   const studentName =
     localStorage.getItem("name") || "Student";
 
-  const studentId =
-    localStorage.getItem("autoId") ||
-    localStorage.getItem("userId");
-
   useEffect(() => {
     fetchDashboard();
+    return subscribeEnrollmentSync(() => fetchDashboard(true), 5000);
   }, []);
 
-  const fetchDashboard = async () => {
+  const fetchDashboard = async (silent = false) => {
     try {
-      setError("");
-      setLoading(true);
+      if (!silent) {
+        setError("");
+        setLoading(true);
+      }
 
-      const [courseRes, trainerRes] = await Promise.all([
+      const [enrollRes, courseRes, trainerRes] = await Promise.allSettled([
+        GetMyEnrollments(),
         AllCourse({}),
         GetAllInstructors()
       ]);
 
       const allCourses =
-        courseRes?.data?.data ||
-        courseRes?.data?.courses ||
-        [];
+        courseRes.status === "fulfilled"
+          ? courseRes.value?.data?.data || courseRes.value?.data?.courses || []
+          : [];
 
       const allTrainers =
-        trainerRes?.data?.data ||
-        trainerRes?.data?.instructors ||
-        [];
+        trainerRes.status === "fulfilled"
+          ? trainerRes.value?.data?.data || trainerRes.value?.data?.instructors || []
+          : [];
 
-      // CourseModel currently has no confirmed enrollment field.
-      // Keep this list empty until the student enrollment API is connected.
-      const myCourses = studentId
-        ? allCourses.filter((course) => {
-            const enrolledStudents = course.enrolledStudents || [];
+      const enrollments =
+        enrollRes.status === "fulfilled" && enrollRes.value?.data?.success
+          ? enrollRes.value.data.data || []
+          : [];
 
-            return enrolledStudents.some((student) => {
-              const enrolledId =
-                student?._id ||
-                student?.autoId ||
-                student?.userId ||
-                student;
+      const myCourses = enrollments
+        .filter((item) => item.status !== "Cancelled")
+        .map((item) => {
+          const populatedCourse =
+            item.courseId && typeof item.courseId === "object"
+              ? item.courseId
+              : allCourses.find(
+                  (c) => String(c._id) === String(item.courseId)
+                ) || {};
 
-              return String(enrolledId) === String(studentId);
-            });
-          })
-        : [];
+          return {
+            ...populatedCourse,
+            _id: populatedCourse._id || item.courseId || item._id,
+            courseName: populatedCourse.courseName || item.courseName || "Course",
+            fee: populatedCourse.fee ?? item.courseFee ?? 0,
+            trainerId: item.trainerId || populatedCourse.trainerId
+          };
+        });
 
       setCourses(myCourses);
       setTrainers(allTrainers);
     } catch (err) {
       console.error("Student dashboard error:", err);
-      setError("Unable to load dashboard information.");
+      if (!silent) setError("Unable to load dashboard information.");
     } finally {
-      setLoading(false);
-      setRefreshing(false);
+      if (!silent) {
+        setLoading(false);
+        setRefreshing(false);
+      }
     }
   };
 

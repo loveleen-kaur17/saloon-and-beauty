@@ -24,7 +24,7 @@ export default function ManageCourses() {
   const [search, setSearch] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [currentPage, setCurrentPage] = useState(1);
-  const pageSize = 8;
+  const pageSize = 5;
   const [loading, setLoading] = useState(false);
   const [updatingId, setUpdatingId] = useState(null);
   const [selectedCourse, setSelectedCourse] = useState(null);
@@ -399,7 +399,7 @@ export default function ManageCourses() {
           margin-bottom: 20px;
         }
 
-        .course-filter-bar input,
+        .course-filter-bar > input,
         .course-filter-bar select {
           height: 45px;
           padding: 0 14px;
@@ -412,7 +412,7 @@ export default function ManageCourses() {
           box-sizing: border-box;
         }
 
-        .course-filter-bar input {
+        .course-filter-bar > input {
           flex: 1;
           min-width: 0;
         }
@@ -422,7 +422,7 @@ export default function ManageCourses() {
           cursor: pointer;
         }
 
-        .course-filter-bar input:focus,
+        .course-filter-bar > input:focus,
         .course-filter-bar select:focus {
           border-color: #a77b45;
           box-shadow: 0 0 0 3px rgba(167, 123, 69, 0.12);
@@ -1264,6 +1264,7 @@ export default function ManageCourses() {
           currentPage={currentPage}
           onPageChange={setCurrentPage}
           label="courses"
+          alwaysShow
         />
 
         {/* COURSE DETAILS MODAL */}

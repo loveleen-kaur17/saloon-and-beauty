@@ -15,45 +15,92 @@ import {
   FileText
 } from "lucide-react";
 
-import { AllCourse } from "../../services/AdminService";
+import { AllCourse, GetMyEnrollments } from "../../services/AdminService";
+import { subscribeEnrollmentSync } from "../../utils/enrollmentSync";
 
 export default function StudentPayments() {
   const [courses, setCourses] = useState([]);
+  const [paymentRecords, setPaymentRecords] = useState([]);
   const [loading, setLoading] = useState(true);
-
-  // No payment-history API has been shared yet.
-  const paymentRecords = [];
 
   useEffect(() => {
     fetchStudentCourses();
+    return subscribeEnrollmentSync(() => fetchStudentCourses(true), 5000);
   }, []);
 
-  const fetchStudentCourses = async () => {
+  const fetchStudentCourses = async (silent = false) => {
     try {
-      setLoading(true);
+      if (!silent) setLoading(true);
 
-      const response = await AllCourse({});
-      const allCourses = response?.data?.data || [];
+      const [enrollRes, courseRes] = await Promise.allSettled([
+        GetMyEnrollments(),
+        AllCourse({})
+      ]);
 
-      const studentId =
-        localStorage.getItem("autoId") ||
-        localStorage.getItem("userId");
+      const allCourses =
+        courseRes.status === "fulfilled" ? courseRes.value?.data?.data || [] : [];
+      const enrollments =
+        enrollRes.status === "fulfilled" && enrollRes.value?.data?.success
+          ? enrollRes.value.data.data || []
+          : [];
 
-      const enrolledCourses = allCourses.filter((course) => {
-        const enrolledStudents = course.enrolledStudents || [];
+      const enrolledCourses = [];
+      const records = [];
 
-        return enrolledStudents.some((student) => {
-          const enrolledId = student?._id || student;
-          return String(enrolledId) === String(studentId);
+      enrollments
+        .filter((item) => item.status !== "Cancelled")
+        .forEach((item) => {
+          const populatedCourse =
+            item.courseId && typeof item.courseId === "object"
+              ? item.courseId
+              : allCourses.find(
+                  (c) => String(c._id) === String(item.courseId)
+                ) || {};
+
+          const courseName =
+            populatedCourse.courseName || item.courseName || "Course";
+
+          enrolledCourses.push({
+            ...populatedCourse,
+            _id: populatedCourse._id || item.courseId || item._id,
+            courseName,
+            fee: populatedCourse.fee ?? item.courseFee ?? 0
+          });
+
+          if (item.payment) {
+            const p = item.payment;
+            records.push({
+              _id: p._id,
+              receiptId:
+                p.razorpayPaymentId || p.razorpayOrderId || String(p._id).slice(-8),
+              courseName,
+              date: p.createdAt
+                ? new Date(p.createdAt).toLocaleDateString("en-IN", {
+                    day: "2-digit",
+                    month: "short",
+                    year: "numeric"
+                  })
+                : "—",
+              amount: p.paidAmount ?? p.totalAmount ?? 0,
+              method: p.paymentMethod || p.paymentType || "Razorpay",
+              status:
+                p.paymentStatus === "Paid" || p.paymentStatus === "Partially Paid"
+                  ? "Paid"
+                  : p.paymentStatus || "Pending"
+            });
+          }
         });
-      });
 
       setCourses(enrolledCourses);
+      setPaymentRecords(records);
     } catch (error) {
       console.error("Student payment course error:", error);
-      setCourses([]);
+      if (!silent) {
+        setCourses([]);
+        setPaymentRecords([]);
+      }
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   };
 

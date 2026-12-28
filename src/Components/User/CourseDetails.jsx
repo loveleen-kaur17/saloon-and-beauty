@@ -364,7 +364,7 @@ export default function CourseDetails() {
 
         .elora-cd-video-wrap {
           margin-top: 30px;
-          max-width: 820px;
+          max-width: 1080px;
         }
 
         .elora-cd-actions {

@@ -16,7 +16,7 @@ export default function ManageAppointments() {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("All");
   const [currentPage, setCurrentPage] = useState(1);
-  const pageSize = 8;
+  const pageSize = 5;
   const [selectedAppointment, setSelectedAppointment] = useState(null);
   const [loading, setLoading] = useState(false);
 
@@ -77,10 +77,6 @@ export default function ManageAppointments() {
 
   const approvedCount = appointments.filter(
     (a) => a.status === "Approved"
-  ).length;
-
-  const completedCount = appointments.filter(
-    (a) => a.status === "Completed"
   ).length;
 
   // DATE FORMAT
@@ -789,6 +785,7 @@ export default function ManageAppointments() {
           currentPage={currentPage}
           onPageChange={setCurrentPage}
           label="appointments"
+          alwaysShow
         />
 
         {/* APPOINTMENT DETAILS MODAL */}

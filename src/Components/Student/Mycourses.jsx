@@ -17,8 +17,10 @@ import {
 
 import {
   AllCourse,
-  GetAllInstructors
+  GetAllInstructors,
+  GetMyEnrollments
 } from "../../services/AdminService";
+import { subscribeEnrollmentSync } from "../../utils/enrollmentSync";
 
 export default function MyCourses() {
   const navigate = useNavigate();
@@ -32,42 +34,58 @@ export default function MyCourses() {
 
   useEffect(() => {
     fetchCourses();
+    return subscribeEnrollmentSync(() => fetchCourses(true), 5000);
   }, []);
 
-  const fetchCourses = async () => {
+  const fetchCourses = async (silent = false) => {
     try {
-      setLoading(true);
+      if (!silent) setLoading(true);
 
-      const [courseRes, trainerRes] = await Promise.all([
+      const [enrollRes, courseRes, trainerRes] = await Promise.allSettled([
+        GetMyEnrollments(),
         AllCourse({}),
         GetAllInstructors()
       ]);
 
-      const allCourses = courseRes?.data?.data || [];
-      const allTrainers = trainerRes?.data?.data || [];
+      const allCourses =
+        courseRes.status === "fulfilled" ? courseRes.value?.data?.data || [] : [];
+      const allTrainers =
+        trainerRes.status === "fulfilled" ? trainerRes.value?.data?.data || [] : [];
 
       setTrainers(allTrainers);
 
-      // Match courses only when the API supplies an enrollment relationship.
-      const studentId =
-        localStorage.getItem("autoId") ||
-        localStorage.getItem("userId");
+      const enrollments =
+        enrollRes.status === "fulfilled" && enrollRes.value?.data?.success
+          ? enrollRes.value.data.data || []
+          : [];
 
-      const enrolledCourses = allCourses.filter((course) => {
-        const enrolledStudents = course.enrolledStudents || [];
+      const enrolledCourses = enrollments
+        .filter((item) => item.status !== "Cancelled")
+        .map((item) => {
+          const populatedCourse =
+            item.courseId && typeof item.courseId === "object"
+              ? item.courseId
+              : allCourses.find(
+                  (c) => String(c._id) === String(item.courseId)
+                ) || {};
 
-        return enrolledStudents.some((student) => {
-          const enrolledId = student?._id || student;
-          return String(enrolledId) === String(studentId);
+          return {
+            ...populatedCourse,
+            _id: populatedCourse._id || item.courseId || item._id,
+            enrollmentId: item._id,
+            courseName: populatedCourse.courseName || item.courseName || "Course",
+            fee: populatedCourse.fee ?? item.courseFee ?? 0,
+            trainerId: item.trainerId || populatedCourse.trainerId,
+            enrollmentStatus: item.status || "Enrolled"
+          };
         });
-      });
 
       setCourses(enrolledCourses);
     } catch (error) {
       console.error("My courses error:", error);
-      setCourses([]);
+      if (!silent) setCourses([]);
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   };
 

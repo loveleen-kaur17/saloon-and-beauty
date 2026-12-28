@@ -20,20 +20,20 @@ export function useScrollReveal(containerRef, selector, deps = []) {
 
     const ctx = gsap.context(() => {
       gsap.from(targets, {
-        y: 26,
-        opacity: 0,
-        duration: 0.72,
-        stagger: 0.08,
+        y: 18,
+        duration: 0.55,
+        stagger: 0.06,
         ease: "power2.out",
-        clearProps: "transform,opacity",
+        clearProps: "transform",
         scrollTrigger: {
           trigger: root,
-          start: "top 86%",
+          start: "top 98%",
           once: true,
         },
       });
     }, containerRef);
 
+    ScrollTrigger.refresh();
     return () => ctx.revert();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, deps);
